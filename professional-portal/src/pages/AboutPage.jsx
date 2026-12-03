@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Star, Heart, Target, Eye, ChevronRight, ArrowLeft } from 'lucide-react'
-import { BrandLogo, ThemeToggle } from '../components/Brand'
+import WebsiteHeader from '../components/layout/WebsiteHeader'
+import WebsiteFooter from '../components/layout/WebsiteFooter'
 
 const TEAM = [
   { name: 'Prateek Sharma', role: 'Founder & CEO', initials: 'PS' },
@@ -19,23 +20,10 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-auto" />
-          </button>
-          <div className="flex items-center gap-6">
-            <ThemeToggle />
-            <button onClick={() => navigate('/about')} className="text-brand text-sm font-medium">About</button>
-            <button onClick={() => navigate('/contact')} className="text-text-secondary hover:text-text-primary text-sm">Contact</button>
-            <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">Login</button>
-          </div>
-        </div>
-      </nav>
+      <WebsiteHeader />
 
       {/* Hero */}
-      <section className="pt-32 pb-16 px-6 text-center relative overflow-hidden">
+      <section className="pt-16 pb-16 px-6 text-center relative overflow-hidden">
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-brand/10 rounded-full blur-[100px] pointer-events-none" />
         <div className="max-w-3xl mx-auto relative">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">
@@ -125,22 +113,7 @@ export default function AboutPage() {
         <p className="text-text-secondary mb-8">Be part of India's most trusted platform for expert consultations.</p>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-8 px-6">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
-              <Star className="w-3 h-3 text-brand fill-brand" />
-            </div>
-            <span className="font-semibold text-sm">CounselA</span>
-          </div>
-          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
-          <div className="flex gap-4 text-sm text-text-muted">
-            <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
-            <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>
-          </div>
-        </div>
-      </footer>
+      <WebsiteFooter />
     </div>
   )
 }

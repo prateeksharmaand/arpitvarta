@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { NAV } from './SiteHeader'
+import { NAV } from './ProNav'
 
 export default function MobileNav() {
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border px-2 py-2 z-50" aria-label="Professional">
       <div className="flex items-center justify-around">
-        {NAV.map(({ to, icon: Icon, short }) => (
+        {NAV.filter((n) => !n.desktopOnly).map(({ to, icon: Icon, short }) => (
           <NavLink
             key={to}
             to={to}

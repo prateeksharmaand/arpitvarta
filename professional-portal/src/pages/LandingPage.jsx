@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { useFeatures } from '../lib/features'
 import { Star, Wallet, Radio, MessageSquare, TrendingUp, Shield, Clock, ChevronRight, Users, Award, Zap } from 'lucide-react'
-import { BrandLogo, ThemeToggle } from '../components/Brand'
+import WebsiteHeader from '../components/layout/WebsiteHeader'
+import WebsiteFooter from '../components/layout/WebsiteFooter'
 
 const FEATURES = [
   {
@@ -62,25 +63,10 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-auto" />
-          </div>
-          <div className="flex items-center gap-6">
-            <ThemeToggle />
-            <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm hidden md:block">About</button>
-            <button onClick={() => navigate('/contact')} className="text-text-secondary hover:text-text-primary text-sm hidden md:block">Contact</button>
-            <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">
-              Professional Login
-            </button>
-          </div>
-        </div>
-      </nav>
+      <WebsiteHeader />
 
       {/* Hero */}
-      <section className="pt-32 pb-20 px-6 relative overflow-hidden">
+      <section className="pt-16 pb-20 px-6 relative overflow-hidden">
         {/* Glow effects */}
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand/10 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute top-40 left-1/4 w-[300px] h-[300px] bg-gold/10 rounded-full blur-[80px] pointer-events-none" />
@@ -236,22 +222,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-8 px-6">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
-              <Star className="w-3 h-3 text-brand fill-brand" />
-            </div>
-            <span className="font-semibold text-sm">CounselA</span>
-          </div>
-          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
-          <div className="flex gap-4 text-sm text-text-muted">
-            <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
-            <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>
-          </div>
-        </div>
-      </footer>
+      <WebsiteFooter />
     </div>
   )
 }

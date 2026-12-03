@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Star, Mail, MessageCircle, Phone, Send, ChevronRight } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { BrandLogo, ThemeToggle } from '../components/Brand'
+import WebsiteHeader from '../components/layout/WebsiteHeader'
+import WebsiteFooter from '../components/layout/WebsiteFooter'
 
 const FAQS = [
   { q: 'How do I join as a professional?', a: 'Click "Join as Professional", create your account, then complete your professional profile with your specializations and rates. You can start accepting consultations immediately.' },
@@ -25,23 +26,10 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-auto" />
-          </button>
-          <div className="flex items-center gap-6">
-            <ThemeToggle />
-            <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm">About</button>
-            <button onClick={() => navigate('/contact')} className="text-brand text-sm font-medium">Contact</button>
-            <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">Login</button>
-          </div>
-        </div>
-      </nav>
+      <WebsiteHeader />
 
       {/* Hero */}
-      <section className="pt-32 pb-12 px-6 text-center">
+      <section className="pt-16 pb-12 px-6 text-center">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Get in Touch</h1>
           <p className="text-text-secondary text-lg">
@@ -147,22 +135,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-8 px-6">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
-              <Star className="w-3 h-3 text-brand fill-brand" />
-            </div>
-            <span className="font-semibold text-sm">CounselA</span>
-          </div>
-          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
-          <div className="flex gap-4 text-sm text-text-muted">
-            <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
-            <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>
-          </div>
-        </div>
-      </footer>
+      <WebsiteFooter />
     </div>
   )
 }

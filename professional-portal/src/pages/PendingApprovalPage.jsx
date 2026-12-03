@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext'
 import { Clock, XCircle, LogOut } from 'lucide-react'
-import SiteHeader from '../components/layout/SiteHeader'
+import WebsiteHeader from '../components/layout/WebsiteHeader'
+import WebsiteFooter from '../components/layout/WebsiteFooter'
 
 export default function PendingApprovalPage() {
   const { professional, logout } = useAuth()
@@ -13,7 +14,7 @@ export default function PendingApprovalPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader nav={false} />
+      <WebsiteHeader />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full text-center">
 
@@ -62,6 +63,7 @@ export default function PendingApprovalPage() {
         </button>
       </div>
       </main>
+      <WebsiteFooter />
     </div>
   )
 }

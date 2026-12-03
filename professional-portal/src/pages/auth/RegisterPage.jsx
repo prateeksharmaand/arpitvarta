@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Star, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
-import SiteHeader from '../../components/layout/SiteHeader'
+import WebsiteHeader from '../../components/layout/WebsiteHeader'
+import WebsiteFooter from '../../components/layout/WebsiteFooter'
 
 export default function RegisterPage() {
   const [showPass, setShowPass] = useState(false)
@@ -32,7 +33,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader nav={false} />
+      <WebsiteHeader />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
 
@@ -86,6 +87,7 @@ export default function RegisterPage() {
         </div>
       </div>
       </main>
+      <WebsiteFooter />
     </div>
   )
 }
