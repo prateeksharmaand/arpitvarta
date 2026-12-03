@@ -137,7 +137,7 @@ exports.getConsultationHistory = async (req, res) => {
     const proResult = await db.query('SELECT id FROM professionals WHERE user_id = $1', [req.user.id]);
     if (!proResult.rows.length) return res.status(403).json({ success: false, message: 'Not a professional' });
     const result = await db.query(
-      `SELECT c.*, u.name as user_name FROM consultations c
+      `SELECT c.*, u.name as user_name, u.avatar_url as user_avatar_url FROM consultations c
        JOIN users u ON c.user_id = u.id
        WHERE c.professional_id = $1
        ORDER BY c.created_at DESC LIMIT 50`,
@@ -435,7 +435,7 @@ exports.getProfessionalDashboard = async (req, res) => {
                   SUM(professional_earning) as total_revenue
                 FROM consultations
                 WHERE professional_id = $1 AND status = 'completed'`, [pro.id]),
-      db.query(`SELECT c.*, u.name as user_name FROM consultations c JOIN users u ON c.user_id = u.id
+      db.query(`SELECT c.*, u.name as user_name, u.avatar_url as user_avatar_url FROM consultations c JOIN users u ON c.user_id = u.id
                 WHERE c.professional_id = $1 ORDER BY c.created_at DESC LIMIT 10`, [pro.id]),
       db.query(`SELECT DATE(c.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') as date, SUM(c.professional_earning) as daily_earning
                 FROM consultations c
@@ -489,7 +489,7 @@ exports.getProfessionalTransactions = async (req, res) => {
     const offset = (page - 1) * limit;
     const result = await db.query(`
       SELECT c.id, c.created_at, c.duration_seconds, c.professional_earning as amount,
-             c.type, u.name as user_name, 'credit' as type_label
+             c.type, u.name as user_name, u.avatar_url as user_avatar_url, 'credit' as type_label
       FROM consultations c JOIN users u ON c.user_id = u.id
       WHERE c.professional_id = $1 AND c.professional_earning > 0
       ORDER BY c.created_at DESC LIMIT $2 OFFSET $3

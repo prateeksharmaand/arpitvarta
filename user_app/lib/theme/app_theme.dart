@@ -36,7 +36,7 @@ class LightColors {
   static const Color red = Color(0xFFF25D50);
   static const Color yellow = Color(0xFFFFF275);
   static const Color purple = Color(0xFF6200EE);
-  static const Color green = Color(0xFF1CDAC5);
+  static const Color green = Color(0xFF15803D); // readable on white
   static const Color white = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFF0B1A44);
   static const Color textSecondary = Color(0xFF334155);
@@ -44,7 +44,7 @@ class LightColors {
   static const Color border = Color(0xFFE2E8F0);
   static const Color divider = Color(0xFFF1F5F9);
   static const Color error = Color(0xFFF25D50);
-  static const Color success = Color(0xFF1CDAC5);
+  static const Color success = Color(0xFF15803D);
   static const Color brand = Color(0xFF2F6FEB);
 }
 

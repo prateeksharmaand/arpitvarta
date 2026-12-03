@@ -276,7 +276,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
       animation: _heroController,
       builder: (_, child) => Opacity(opacity: _heroController.value, child: child),
       child: Container(
-        height: 340 + statusBarH,
+        // Grows with its content (long names, large text); never cuts the stats off
+        constraints: BoxConstraints(minHeight: 340 + statusBarH),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -300,7 +301,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
           // Content
           Padding(
-            padding: EdgeInsets.fromLTRB(20, statusBarH + 48, 20, 0),
+            padding: EdgeInsets.fromLTRB(20, statusBarH + 48, 20, 24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               // Avatar
               Stack(alignment: Alignment.center, children: [
@@ -395,7 +396,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   _heroStat('${a.experienceYears}+', 'Years Exp.'),
                   _heroDivider(),
-                  _heroStat('${(a.totalConsultations / 1000).toStringAsFixed(1)}K', 'Clients'),
+                  _heroStat(a.totalConsultations < 1000 ? '${a.totalConsultations}' : '${(a.totalConsultations / 1000).toStringAsFixed(1)}K', 'Clients'),
                   _heroDivider(),
                   _heroStat('₹${a.perMinuteRateChat.toInt()}', '/min chat'),
                 ]),
@@ -416,7 +417,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
     )),
   );
 
-  Widget _heroStat(String val, String label) => Column(children: [
+  Widget _heroStat(String val, String label) => Column(mainAxisSize: MainAxisSize.min, children: [
     Text(val, style: TextStyle(color: context.clr.accent, fontSize: 17, fontWeight: FontWeight.bold)),
     const SizedBox(height: 2),
     Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),

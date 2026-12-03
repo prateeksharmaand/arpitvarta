@@ -36,12 +36,12 @@ export default function AppLayout() {
     <div className="min-h-screen flex flex-col">
       <WebsiteHeader />
       <main className="flex-1">
-        <div className="container-page py-8 sm:py-12">
-          <div className="mb-6">
-            <p className="text-brand text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1">Professional Account</p>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-text-primary">
+        <div className="container-page py-6">
+          <div className="mb-5 flex items-baseline gap-3 flex-wrap">
+            <h1 className="text-lg sm:text-xl font-bold text-text-primary">
               {professional?.display_name || user?.name || 'My Workspace'}
             </h1>
+            <span className="text-brand text-xs font-semibold uppercase tracking-wide">Professional Account</span>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-6">

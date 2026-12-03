@@ -212,10 +212,7 @@ class _ProfessionalDashboardView extends StatelessWidget {
                     final amount = double.tryParse(c['professional_earning']?.toString() ?? '0') ?? 0;
                     final status = c['status']?.toString() ?? '';
                     return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-                        child: Text(name[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
-                      ),
+                      leading: _ClientAvatar(name: name, url: c['user_avatar_url']?.toString()),
                       title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14)),
                       subtitle: Text(status == 'completed' ? '$type · $duration' : '$type · $status', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
                       trailing: Text(
@@ -281,4 +278,23 @@ Widget _performanceCard(BuildContext context) {
       ]),
     ),
   );
+}
+
+/// The client's photo, or their initial when there is none (or it fails to load).
+class _ClientAvatar extends StatelessWidget {
+  final String name;
+  final String? url;
+  const _ClientAvatar({required this.name, this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = CircleAvatar(
+      backgroundColor: context.clr.accent.withValues(alpha: 0.2),
+      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
+    );
+    if (url == null || url!.isEmpty) return initial;
+    return ClipOval(
+      child: Image.network(url!, width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initial),
+    );
+  }
 }

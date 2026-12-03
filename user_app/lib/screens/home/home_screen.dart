@@ -366,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         // Fixed tile height (not an aspect ratio) so two-line names and the count fit on any width
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 118),
-        itemCount: state.categories.length > 12 ? 12 : state.categories.length,
+        itemCount: state.categories.length > 8 ? 8 : state.categories.length, // two rows; See all for the rest
         itemBuilder: (_, i) {
           final c = state.categories[i];
           return GestureDetector(
@@ -388,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(color: context.clr.txtPrimary, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
                         if (c.professionalCount > 0) ...[
                           const SizedBox(height: 3),
-                          Text('${c.professionalCount} ${s.experts}', maxLines: 1, style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
+                          Text(c.professionalCount == 1 ? '1 ${s.expert}' : '${c.professionalCount} ${s.experts}', maxLines: 1, style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
                         ],
                       ]),
                     ),
