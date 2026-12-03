@@ -8,6 +8,7 @@ import { getSocket } from '../../services/socket'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
 import CallScreen from '../call/CallScreen'
+import { track } from '../../lib/analytics'
 
 const TYPE_ICON = { chat: MessageSquare, voice: Phone, video: Video }
 
@@ -40,6 +41,12 @@ export default function DashboardPage() {
 
     // Attach immediately and also re-attach on reconnect
     socket.on('new_consultation_request', handler)
+    // The request we accepted was already gone: close the call screen we opened for it
+    const onUnavailable = (data) => {
+      toast.error(data?.message || 'This request is no longer available.')
+      setActiveCall(c => (c && c.id === data?.consultation_id ? null : c))
+    }
+    socket.on('consultation_unavailable', onUnavailable)
     socket.on('connect', () => {
       socket.emit('set_role', { role: 'professional' })
     })
@@ -51,6 +58,7 @@ export default function DashboardPage() {
 
     return () => {
       socket.off('new_consultation_request', handler)
+      socket.off('consultation_unavailable', onUnavailable)
       socket.off('connect')
     }
   }, [])
@@ -59,6 +67,7 @@ export default function DashboardPage() {
     const socket = getSocket()
     if (!socket || !incomingRequest) return
     socket.emit('accept_consultation', { consultation_id: incomingRequest.consultation_id })
+    track('accept_consultation', { consultation_id: incomingRequest.consultation_id })
     toast.success(`Consultation accepted with ${incomingRequest.user?.name}`)
     const req = incomingRequest
     setIncomingRequest(null)
@@ -78,6 +87,7 @@ export default function DashboardPage() {
     const socket = getSocket()
     if (!socket || !incomingRequest) return
     socket.emit('reject_consultation', { consultation_id: incomingRequest.consultation_id })
+    track('reject_consultation', { consultation_id: incomingRequest.consultation_id })
     setIncomingRequest(null)
     toast('Request declined')
   }
@@ -115,9 +125,7 @@ export default function DashboardPage() {
   if (!professional) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-brand/20 flex items-center justify-center">
-          <Star className="w-8 h-8 text-brand" />
-        </div>
+        <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-16 h-16 rounded-xl shrink-0" />
         <div className="text-center">
           <h2 className="text-xl font-semibold mb-2">Complete Your Professional Profile</h2>
           <p className="text-text-secondary text-sm mb-6">Set up your profile to start accepting consultations</p>

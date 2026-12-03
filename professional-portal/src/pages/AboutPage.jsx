@@ -22,10 +22,8 @@ export default function AboutPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand/20 flex items-center justify-center">
-              <Star className="w-4 h-4 text-brand fill-brand" />
-            </div>
-            <span className="font-bold text-lg">ArpitVarta</span>
+            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
+            <span className="font-bold text-lg">CounselA</span>
           </button>
           <div className="flex items-center gap-6">
             <button onClick={() => navigate('/about')} className="text-brand text-sm font-medium">About</button>
@@ -46,7 +44,7 @@ export default function AboutPage() {
             </span>
           </h1>
           <p className="text-text-secondary text-lg leading-relaxed">
-            ArpitVarta was born from a simple belief — that expert advice should be one tap away
+            CounselA was born from a simple belief — that expert advice should be one tap away
             for everyone, and that skilled professionals deserve a modern platform to reach clients
             and build sustainable practices.
           </p>
@@ -133,9 +131,9 @@ export default function AboutPage() {
             <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
               <Star className="w-3 h-3 text-brand fill-brand" />
             </div>
-            <span className="font-semibold text-sm">ArpitVarta</span>
+            <span className="font-semibold text-sm">CounselA</span>
           </div>
-          <p className="text-text-muted text-sm">© 2026 ArpitVarta. All rights reserved.</p>
+          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
           <div className="flex gap-4 text-sm text-text-muted">
             <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
             <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>

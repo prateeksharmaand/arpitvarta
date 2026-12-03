@@ -3,9 +3,11 @@ import { Star, Edit2, Save, X, Camera, Loader } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { authAPI } from '../../services/api'
 import toast from 'react-hot-toast'
+import { useFeatures } from '../../lib/features'
 import { useNavigate, Link } from 'react-router-dom'
 
 export default function ProfilePage() {
+  const { video_call_enabled: videoOn } = useFeatures()
   const { user, professional, fetchProfile } = useAuth()
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -150,10 +152,10 @@ export default function ProfilePage() {
       {/* Rates */}
       <div className="card">
         <h3 className="font-semibold mb-4">Per Minute Rates</h3>
-        <div className="grid grid-cols-3 gap-4">
+        <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4`}>
           <RateCard label="Chat" value={professional.per_minute_rate_chat} />
           <RateCard label="Call" value={professional.per_minute_rate_call} />
-          <RateCard label="Video" value={professional.per_minute_rate_video} />
+          {videoOn && <RateCard label="Video" value={professional.per_minute_rate_video} />}
         </div>
       </div>
 

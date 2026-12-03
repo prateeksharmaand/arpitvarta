@@ -1,3 +1,4 @@
+import '../../widgets/coupon_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -5,6 +6,7 @@ import '../../l10n/app_strings.dart';
 import '../../models/professional.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class WalletScreen extends StatefulWidget {
   final double? initialAmount;
@@ -14,7 +16,7 @@ class WalletScreen extends StatefulWidget {
   State<WalletScreen> createState() => _WalletScreenState();
 }
 
-class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderStateMixin {
+class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   late Razorpay _razorpay;
   WalletData? _wallet;
@@ -22,6 +24,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   List<RechargeOffer> _offers = [];
   bool _isLoading = true;
   double _pendingAmount = 0;
+  String? _pendingOrderId;
 
   @override
   void initState() {
@@ -31,6 +34,8 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+    WidgetsBinding.instance.addObserver(this);
+    _reconcile(silent: true);
     _loadData().then((_) {
       if (widget.initialAmount != null && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _showAddMoneySheet(presetAmount: widget.initialAmount));
@@ -40,19 +45,53 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     _razorpay.clear();
     super.dispose();
   }
 
+  // Returning from a payment app (UPI / MobiKwik / bank page) — check for paid top-ups
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _pendingOrderId != null) _reconcile();
+  }
+
+  /// Server-side check with Razorpay; credits any paid-but-unconfirmed top-up.
+  Future<void> _reconcile({bool silent = false, int attempts = 1}) async {
+    for (var i = 0; i < attempts; i++) {
+      try {
+        final credited = await ApiService.reconcileWalletTopups();
+        if (credited > 0) {
+          _pendingOrderId = null;
+          await _loadData();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: const Text('Your recharge has been added to the wallet'),
+              backgroundColor: context.clr.success,
+            ));
+          }
+          return;
+        }
+      } catch (_) {/* offline etc. — the server also reconciles on its own */}
+      if (i < attempts - 1) await Future.delayed(const Duration(seconds: 4));
+    }
+    if (!silent && mounted && _pendingOrderId != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Payment is being confirmed. If money was deducted it will be added to your wallet automatically within a few minutes.'),
+        duration: Duration(seconds: 6),
+      ));
+    }
+  }
+
   void _onPaymentSuccess(PaymentSuccessResponse response) async {
     try {
       final updated = await ApiService.verifyAndCredit({
-        'order_id': response.orderId,
+        'order_id': response.orderId ?? _pendingOrderId,
         'payment_id': response.paymentId,
         'signature': response.signature,
-        'amount': _pendingAmount,
       });
+      _pendingOrderId = null;
       if (mounted) {
         setState(() => _wallet = updated);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -62,66 +101,65 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         _loadData();
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Payment verification failed: $e'), backgroundColor: context.clr.error),
-      );
+      // Signature missing/invalid or network issue — let the server confirm with Razorpay
+      await _reconcile(attempts: 3);
     }
   }
 
   void _onPaymentError(PaymentFailureResponse response) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Payment failed: ${response.message}'), backgroundColor: context.clr.error),
-    );
+    // Some wallets report an error/cancel even though the payment went through
+    _reconcile(silent: true, attempts: 2).then((_) {
+      if (mounted && _pendingOrderId != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Payment failed: ${response.message}'), backgroundColor: context.clr.error),
+        );
+      }
+    });
   }
 
   void _onExternalWallet(ExternalWalletResponse response) {
+    // Payment continues in another app; check when the user comes back (and now)
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('External wallet: ${response.walletName}')),
+      SnackBar(content: Text('Completing payment with ${response.walletName}…')),
     );
+    _reconcile(attempts: 3);
   }
 
-  Future<void> _loadData() async {
+  static Future<T?> _orNull<T>(Future<T> f) async {
     try {
-      final results = await Future.wait([
-        ApiService.getWallet(),
-        ApiService.getTransactions(),
-        ApiService.getRechargeOffers(),
-      ]);
-      if (mounted) setState(() {
-        _wallet = results[0] as WalletData;
-        _transactions = results[1] as List<WalletTransaction>;
-        _offers = results[2] as List<RechargeOffer>;
-        _isLoading = false;
-      });
+      return await f;
     } catch (_) {
-      if (mounted) setState(() {
-        _wallet = WalletData(id: 'demo', balance: 250, totalAdded: 500, totalSpent: 250);
-        _transactions = _demoTransactions();
-        _offers = _demoOffers();
-        _isLoading = false;
-      });
+      return null;
     }
   }
 
-  List<RechargeOffer> _demoOffers() => [
-    RechargeOffer(id: 1, amount: 50,   bonusPercent: 50, label: '50% Extra'),
-    RechargeOffer(id: 2, amount: 100,  bonusPercent: 50, label: '50% Extra'),
-    RechargeOffer(id: 3, amount: 200,  bonusPercent: 25, label: '25% Extra'),
-    RechargeOffer(id: 4, amount: 500,  bonusPercent: 20, label: '20% Extra'),
-    RechargeOffer(id: 5, amount: 1000, bonusPercent: 15, label: '15% Extra'),
-  ];
+  // Each part loads on its own: a failed history request must not hide the real
+  // balance, and nothing is ever replaced with sample data.
+  Future<void> _loadData() async {
+    final results = await Future.wait<Object?>([
+      _orNull(ApiService.getWallet()),
+      _orNull(ApiService.getTransactions()),
+      _orNull(ApiService.getRechargeOffers()),
+    ]);
+    if (!mounted) return;
+    final failed = results.any((r) => r == null);
+    setState(() {
+      _wallet = (results[0] as WalletData?) ?? _wallet;
+      _transactions = (results[1] as List<WalletTransaction>?) ?? _transactions;
+      _offers = (results[2] as List<RechargeOffer>?) ?? _offers;
+      _isLoading = false;
+    });
+    if (failed) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't load all wallet details. Check your connection and pull down to retry.")));
+    }
+  }
 
-  List<WalletTransaction> _demoTransactions() => [
-    WalletTransaction(id: '1', type: 'credit', amount: 500, description: 'Wallet recharge via Razorpay', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 2)).toIso8601String()),
-    WalletTransaction(id: '2', type: 'debit', amount: 144, description: 'Consultation - Pandit Raj Sharma (12 min)', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String()),
-    WalletTransaction(id: '3', type: 'debit', amount: 45, description: 'Consultation - Dr. Priya Nair (3 min)', status: 'success', createdAt: DateTime.now().toIso8601String()),
-    WalletTransaction(id: '4', type: 'credit', amount: 200, description: 'Wallet recharge via UPI', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 5)).toIso8601String()),
-    WalletTransaction(id: '5', type: 'refund', amount: 50, description: 'Refund for cancelled consultation', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 7)).toIso8601String()),
-  ];
+
 
 
   void _showAddMoneySheet({double? presetAmount}) {
     double selectedAmount = presetAmount ?? (_offers.isNotEmpty ? _offers[0].amount : 100);
+    AppliedCoupon? coupon; // one coupon per recharge
     final customCtrl = TextEditingController(
       text: presetAmount != null && !_offers.any((o) => o.amount == presetAmount)
           ? presetAmount.toInt().toString()
@@ -185,9 +223,11 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 ]),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+            CouponField(couponContext: 'recharge', amount: selectedAmount, onChanged: (c) => setS(() => coupon = c)),
+            const SizedBox(height: 12),
             ElevatedButton.icon(
-              onPressed: () { Navigator.pop(ctx); _confirmAndPay(selectedAmount); },
+              onPressed: () { Navigator.pop(ctx); _confirmAndPay(selectedAmount, coupon: coupon); },
               icon: const Icon(Icons.payment),
               label: Text('Pay ₹${selectedAmount.toInt()}'),
             ),
@@ -203,9 +243,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     );
   }
 
-  Future<void> _confirmAndPay(double amount) async {
+  Future<void> _confirmAndPay(double amount, {AppliedCoupon? coupon}) async {
     final offer = _offers.where((o) => o.amount == amount).firstOrNull;
-    final bonusAmount = offer?.bonusAmount ?? 0;
+    final couponBonus = ((coupon?.benefit['bonus'] as num?) ?? 0).toDouble();
+    final bonusAmount = (offer?.bonusAmount ?? 0) + couponBonus;
     final walletCredit = amount + bonusAmount;
     final gst = amount * 0.18;
     final total = amount + gst;
@@ -220,7 +261,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           _payRow('Base amount', '₹${amount.toStringAsFixed(2)}', context.clr.txtPrimary),
           if (bonusAmount > 0) ...[
             const SizedBox(height: 8),
-            _payRow('Bonus 🎁', '+₹${bonusAmount.toStringAsFixed(2)}', context.clr.success),
+            _payRow(couponBonus > 0 ? 'Bonus 🎁 (incl. ${coupon!.code})' : 'Bonus 🎁', '+₹${bonusAmount.toStringAsFixed(2)}', context.clr.success),
             const SizedBox(height: 8),
             _payRow('Wallet credit', '₹${walletCredit.toStringAsFixed(2)}', context.clr.txtPrimary, bold: true),
           ],
@@ -257,7 +298,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed == true) _processPayment(amount);
+    if (confirmed == true) _processPayment(amount, couponCode: coupon?.code);
   }
 
   Widget _payRow(String label, String value, Color valueColor, {bool bold = false}) => Row(
@@ -268,19 +309,20 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     ],
   );
 
-  Future<void> _processPayment(double amount) async {
+  Future<void> _processPayment(double amount, {String? couponCode}) async {
     try {
-      final order = await ApiService.createAddMoneyOrder(amount);
+      final order = await ApiService.createAddMoneyOrder(amount, couponCode: couponCode);
       final data = order['data'];
       // Use server-determined wallet_credit (includes bonus if applicable)
       _pendingAmount = (data['wallet_credit'] as num?)?.toDouble() ?? amount;
+      _pendingOrderId = data['order_id'] as String?;
 
       final options = {
         'key': data['key'],
         'amount': data['amount'], // already in paise from backend
         'currency': data['currency'] ?? 'INR',
         'order_id': data['order_id'],
-        'name': 'ArpitVarta',
+        'name': 'CounselA',
         'description': 'Wallet Recharge',
         'prefill': {
           'contact': '',
@@ -306,20 +348,20 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         actions: [
           TextButton.icon(
             onPressed: _showAddMoneySheet,
-            icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text('Add Money', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            icon: Icon(Icons.add, color: context.clr.accent),
+            label: Text('Add Money', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)),
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: context.clr.accent,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white.withValues(alpha: 0.65),
+          labelColor: context.clr.tabSelected,
+          unselectedLabelColor: context.clr.tabUnselected,
           tabs: [Tab(text: s.wallet), Tab(text: s.transactions)],
         ),
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.detail()
           : TabBarView(controller: _tabController, children: [
               _buildWalletTab(),
               _buildTransactionsTab(),
@@ -343,12 +385,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           child: Column(children: [
             Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
             const SizedBox(height: 8),
-            Text('₹${_wallet?.balance.toStringAsFixed(2) ?? '0.00'}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
+            Text(_wallet == null ? '—' : '₹${_wallet!.balance.toStringAsFixed(2)}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _statCol(context.s.totalAdded, '₹${_wallet?.totalAdded.toStringAsFixed(0) ?? 0}', context.clr.success),
+              _statCol(context.s.totalAdded, _wallet == null ? '—' : '₹${_wallet!.totalAdded.toStringAsFixed(0)}', context.clr.success),
               Container(height: 40, width: 1, color: context.clr.border),
-              _statCol(context.s.totalSpent, '₹${_wallet?.totalSpent.toStringAsFixed(0) ?? 0}', context.clr.error),
+              _statCol(context.s.totalSpent, _wallet == null ? '—' : '₹${_wallet!.totalSpent.toStringAsFixed(0)}', context.clr.error),
             ]),
           ]),
         ),
@@ -377,7 +419,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                   Positioned(top: 0, right: 0, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: context.clr.success, borderRadius: BorderRadius.circular(6)),
-                    child: Text('+${offer.bonusPercent}%', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                    child: Text('+${offer.bonusPercent}%', style: TextStyle(color: context.clr.onAccent, fontSize: 9, fontWeight: FontWeight.bold)),
                   )),
               ]),
             ),

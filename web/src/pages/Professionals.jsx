@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Search, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCategories } from '../hooks/useCategories'
 import ProfessionalCard from '../components/professional/ProfessionalCard'
@@ -34,7 +34,7 @@ export default function Professionals() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    setPageMeta('Professionals | ArpitVarta', 'Browse and filter verified professionals by expertise, language, price, experience and rating.')
+    setPageMeta('Professionals | CounselA', 'Browse and filter verified professionals by expertise, language, price, experience and rating.')
   }, [])
 
   const loadPage = useCallback(async (pageToLoad, { append } = {}) => {
@@ -151,9 +151,6 @@ export default function Professionals() {
             {c.icon} {c.name}
           </button>
         ))}
-        <Link to="/ask-ai" className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-brand/10 text-brand font-semibold flex items-center gap-1 whitespace-nowrap">
-          <Sparkles size={12} /> Not sure? Ask AI
-        </Link>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">

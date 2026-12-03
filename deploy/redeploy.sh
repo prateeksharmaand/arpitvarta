@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================
-# ArpitVarta — Redeploy After Code Changes
+# CounselA — Redeploy After Code Changes
 #
 # Run on the VPS after pushing new commits:
 #   cd /opt/arpitvarta && bash deploy/redeploy.sh [service ...]

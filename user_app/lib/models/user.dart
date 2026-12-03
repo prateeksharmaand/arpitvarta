@@ -1,3 +1,4 @@
+import '../services/api_service.dart';
 class User {
   final String id;
   final String email;
@@ -30,7 +31,7 @@ class User {
       id: json['id'] ?? '',
       email: json['email'] ?? '',
       name: json['name'] ?? '',
-      avatarUrl: json['avatar_url'],
+      avatarUrl: ApiService.mediaUrl(json['avatar_url']),
       phone: json['phone'],
       gender: json['gender'],
       dateOfBirth: json['date_of_birth'],

@@ -18,8 +18,8 @@ export default function Blog() {
 
   useEffect(() => {
     setPageMeta({
-      title: 'Expert Insights Blog | ArpitVarta',
-      description: 'Practical articles on health, legal rights, tax, careers and wellbeing from the ArpitVarta expert network.',
+      title: 'Expert Insights Blog | CounselA',
+      description: 'Practical articles on health, legal rights, tax, careers and wellbeing from the CounselA expert network.',
     })
   }, [])
 

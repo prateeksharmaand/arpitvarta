@@ -1,6 +1,10 @@
 import axios from 'axios'
+import { configureChatCrypto, clearChatKey } from '../lib/chatCrypto'
+import { track } from '../lib/analytics'
 
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000') + '/api'
+
+configureChatCrypto({ apiBase: BASE_URL, getToken: () => localStorage.getItem('token') })
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -23,6 +27,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !isLoginCall) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
+      clearChatKey()
       window.location.href = `${import.meta.env.BASE_URL}login` // BASE_URL = /professional-portal/
     }
     return Promise.reject(err)
@@ -45,10 +50,6 @@ export const categoryAPI = {
   list: () => api.get('/categories'),
 }
 
-export const aiAPI = {
-  profileBio: (data) => api.post('/ai/profile-bio', data),
-}
-
 export const uploadAPI = {
   documents: (files) => {
     const fd = new FormData()
@@ -62,7 +63,10 @@ export const professionalAPI = {
   getMe: () => api.get('/professionals/me'),
   updateMe: (data) => api.put('/professionals/me', data),
   getDashboard: () => api.get('/professionals/me/dashboard'),
-  updateAvailability: (is_available) => api.patch('/professionals/availability', { is_available }),
+  updateAvailability: (is_available) => api.patch('/professionals/availability', { is_available }).then((r) => {
+    track(is_available ? 'professional_go_online' : 'professional_go_offline')
+    return r
+  }),
   getConsultationHistory: () => api.get('/professionals/consultations/history'),
   getConsultationMessages: (id) => api.get(`/professionals/consultations/${id}/messages`),
 }

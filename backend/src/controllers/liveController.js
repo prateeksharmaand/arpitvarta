@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { detectContactInfo, blockedMessageText } = require('../utils/contactFilter');
 const admin = require('firebase-admin');
 
 // Both apps (com.arpitvarta.user and com.arpitvarta.pro) are in the same
@@ -41,12 +42,14 @@ const _channelIdByApp = {
   professional_app: 'arpitvarta_pro_high_importance',
 };
 
-async function _sendToTokens(messagingInstance, tokenList, title, body, data, appLabel) {
+async function _sendToTokens(messagingInstance, tokenList, title, body, data, appLabel, opts = {}) {
   if (!messagingInstance || !tokenList.length) {
     console.log(`[FCM][${appLabel}] Skipping — no instance or no tokens (tokens=${tokenList.length}, instance=${!!messagingInstance})`);
-    return;
+    return 0;
   }
-  const channelId = _channelIdByApp[appLabel] || 'arpitvarta_high_importance';
+  // The professional app can pick its ringtone per request type (its own Android channels)
+  const channelId = (appLabel === 'professional_app' && opts.professionalChannelId) || _channelIdByApp[appLabel] || 'arpitvarta_high_importance';
+  const sound = appLabel === 'professional_app' && opts.silent ? undefined : 'default';
   const stringData = {};
   for (const [k, v] of Object.entries({ ...data })) {
     stringData[k] = v == null ? '' : String(v);
@@ -55,8 +58,8 @@ async function _sendToTokens(messagingInstance, tokenList, title, body, data, ap
     tokens: tokenList,
     notification: { title, body },
     data: stringData,
-    android: { priority: 'high', notification: { channelId, priority: 'high', sound: 'default' } },
-    apns: { payload: { aps: { sound: 'default', contentAvailable: true } } },
+    android: { priority: 'high', notification: { channelId, priority: 'high', ...(sound ? { sound } : {}) } },
+    apns: { payload: { aps: { ...(sound ? { sound } : {}), contentAvailable: true } } },
   };
   console.log(`[FCM][${appLabel}] Sending to ${tokenList.length} token(s): title="${title}" data=${JSON.stringify(stringData)}`);
   try {
@@ -81,12 +84,35 @@ async function _sendToTokens(messagingInstance, tokenList, title, body, data, ap
       await db.query('DELETE FROM push_tokens WHERE token = ANY($1)', [staleTokens]);
       console.log(`[FCM][${appLabel}] Removed ${staleTokens.length} stale token(s) from DB`);
     }
+    return result.successCount;
   } catch (err) {
     console.error(`[FCM][${appLabel}] sendEachForMulticast threw:`, err.message || err);
+    return 0;
   }
 }
 
-async function sendPushNotification(userIds, title, body, data = {}) {
+// Push to raw push_tokens rows ({ token, app_type }), each through its own app's
+// Firebase instance, 500 tokens per request. Used by the admin broadcast/segment
+// sends and approve/reject. Returns how many devices FCM accepted.
+async function sendPushToTokenRows(rows, title, body, data = {}) {
+  if (!userAppFcm && !professionalAppFcm) {
+    throw new Error('Push notifications are not configured (FIREBASE_SERVICE_ACCOUNT missing)');
+  }
+  const byApp = { user_app: [], professional_app: [] };
+  for (const r of rows) {
+    (r.app_type === 'professional_app' ? byApp.professional_app : byApp.user_app).push(r.token);
+  }
+  let delivered = 0;
+  for (const [appLabel, list] of Object.entries(byApp)) {
+    const instance = appLabel === 'professional_app' ? professionalAppFcm : userAppFcm;
+    for (let i = 0; i < list.length; i += 500) {
+      delivered += await _sendToTokens(instance, list.slice(i, i + 500), title, body, data, appLabel);
+    }
+  }
+  return delivered;
+}
+
+async function sendPushNotification(userIds, title, body, data = {}, opts = {}) {
   const type = data.type || 'general';
   console.log(`[FCM] sendPushNotification: userIds=${JSON.stringify(userIds)} title="${title}" type=${type}`);
 
@@ -126,7 +152,7 @@ async function sendPushNotification(userIds, title, body, data = {}) {
 
     await Promise.all([
       _sendToTokens(userAppFcm, userTokens, title, body, data, 'user_app'),
-      _sendToTokens(professionalAppFcm, professionalTokens, title, body, data, 'professional_app'),
+      _sendToTokens(professionalAppFcm, professionalTokens, title, body, data, 'professional_app', opts),
     ]);
   } catch (err) {
     console.error('[FCM] sendPushNotification error:', err);
@@ -178,14 +204,18 @@ exports.createLiveSession = async (req, res) => {
   }
 };
 
+// Only the hosting professional may start/end their own session
+const ownSessionFilter = `professional_id = (SELECT id FROM professionals WHERE user_id = $2)`;
+
 exports.startLiveSession = async (req, res) => {
   try {
     const result = await db.query(`
       UPDATE live_sessions SET status = 'live', started_at = NOW()
-      WHERE id = $1 RETURNING *
-    `, [req.params.id]);
+      WHERE id = $1 AND ${ownSessionFilter} AND status = 'scheduled' RETURNING *
+    `, [req.params.id, req.user.id]);
 
     const session = result.rows[0];
+    if (!session) return res.status(404).json({ success: false, message: 'Live session not found or already started' });
 
     // Push to all users when live session actually starts
     const allUsers = await db.query('SELECT DISTINCT user_id FROM push_tokens');
@@ -212,8 +242,11 @@ exports.endLiveSession = async (req, res) => {
         status = 'ended',
         ended_at = NOW(),
         duration_seconds = EXTRACT(EPOCH FROM (NOW() - started_at))::INTEGER
-      WHERE id = $1 RETURNING *
-    `, [req.params.id]);
+      WHERE id = $1 AND ${ownSessionFilter} AND status IN ('scheduled', 'live') RETURNING *
+    `, [req.params.id, req.user.id]);
+    if (!result.rows.length) return res.status(404).json({ success: false, message: 'Live session not found or already ended' });
+    // Tell everyone watching so their screens close instead of freezing
+    req.io?.to(`live:${req.params.id}`).emit('live_ended', { session_id: req.params.id });
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
@@ -251,7 +284,13 @@ exports.getCommunityPosts = async (req, res) => {
 
 exports.createPost = async (req, res) => {
   try {
-    const { content, category, media_url, media_type } = req.body;
+    const { category, media_url, media_type } = req.body;
+    const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
+    if (!content && !media_url) return res.status(400).json({ success: false, message: 'Write something to post' });
+    if (content.length > 2000) return res.status(400).json({ success: false, message: 'Post is too long (max 2000 characters)' });
+    // Same rule as chat: no phone numbers / email addresses in public posts
+    const contact = detectContactInfo(content);
+    if (contact.blocked) return res.status(400).json({ success: false, code: 'contact_sharing', message: blockedMessageText(contact.detected) });
     const pro = await db.query('SELECT id FROM professionals WHERE user_id = $1', [req.user.id]);
     const result = await db.query(`
       INSERT INTO community_posts (user_id, professional_id, content, category, media_url, media_type, status)
@@ -349,6 +388,9 @@ exports.registerPushToken = async (req, res) => {
   try {
     const { token, platform, app_type = 'user_app' } = req.body;
     if (!token) return res.status(400).json({ success: false, message: 'Token required' });
+    if (!['user_app', 'professional_app'].includes(app_type)) {
+      return res.status(400).json({ success: false, message: "app_type must be 'user_app' or 'professional_app'" });
+    }
 
     // Remove all old tokens for this user+app_type, then insert fresh
     await db.query('DELETE FROM push_tokens WHERE user_id = $1 AND app_type = $2', [req.user.id, app_type]);
@@ -367,3 +409,4 @@ exports.registerPushToken = async (req, res) => {
 };
 
 module.exports.sendPushNotification = sendPushNotification;
+module.exports.sendPushToTokenRows = sendPushToTokenRows;

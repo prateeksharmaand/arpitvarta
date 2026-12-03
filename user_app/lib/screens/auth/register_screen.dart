@@ -58,7 +58,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           gradient: RadialGradient(
             center: Alignment.topCenter,
             radius: 1.5,
-            colors: [context.clr.surface, context.clr.bg],
+            colors: context.clr.pageGlow,
           ),
         ),
         child: SafeArea(
@@ -117,15 +117,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.joinCosmos, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        Text(s.joinApp, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
         const SizedBox(height: 8),
-        Text(s.createCosmicProfile, style: TextStyle(color: context.clr.txtSecondary)),
+        Text(s.createAccountSubtitle, style: TextStyle(color: context.clr.txtSecondary)),
         const SizedBox(height: 32),
         TextFormField(
           controller: _nameCtrl,
           style: TextStyle(color: context.clr.txtPrimary),
           decoration: InputDecoration(labelText: s.fullName, prefixIcon: Icon(Icons.person_outline, color: context.clr.txtMuted)),
-          validator: (v) => v!.length >= 2 ? null : s.name,
+          validator: (v) => v!.trim().length >= 2 ? null : 'Please enter your name',
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -133,7 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           keyboardType: TextInputType.emailAddress,
           style: TextStyle(color: context.clr.txtPrimary),
           decoration: InputDecoration(labelText: s.emailAddress, prefixIcon: Icon(Icons.email_outlined, color: context.clr.txtMuted)),
-          validator: (v) => v!.contains('@') ? null : s.email,
+          validator: (v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(v!.trim()) ? null : 'Enter a valid email',
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -148,7 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
             ),
           ),
-          validator: (v) => v!.length >= 6 ? null : s.password,
+          validator: (v) => v!.length >= 6 ? null : 'Password must be at least 6 characters',
         ),
         const SizedBox(height: 32),
         ElevatedButton(
@@ -175,7 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       builder: (context, auth, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.cosmicBlueprint, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text(s.aboutYouTitle, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 8),
           Text(s.birthHelpChart, style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 32),
@@ -203,7 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ElevatedButton(
             onPressed: auth.isLoading ? null : _register,
             child: auth.isLoading
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2))
                 : Text(s.beginJourney),
           ),
           const SizedBox(height: 16),

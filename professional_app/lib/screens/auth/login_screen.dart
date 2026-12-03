@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_strings.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../professional/professional_main_screen.dart';
 import '../professional/professional_setup_profile_screen.dart';
 import 'change_password_screen.dart';
+import 'forgot_password_screen.dart';
+import '../../widgets/auth_ui.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool isProfessionalMode;
@@ -20,6 +23,29 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscurePassword = true;
+  bool _remember = true;
+  static const _kRemember = 'login_remember_me';
+  static const _kEmail = 'login_remembered_email';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        _remember = p.getBool(_kRemember) ?? true;
+        if (_remember && _emailCtrl.text.isEmpty) _emailCtrl.text = p.getString(_kEmail) ?? '';
+      });
+    });
+  }
+
+  // This is the professional app: its sign-in always shows the professional badge logo
+  String get _logo => 'assets/images/logo.png';
+
+  Future<void> _forgot() async {
+    final email = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: _emailCtrl.text.trim(), logo: _logo)));
+    if (email != null && mounted) setState(() { _emailCtrl.text = email; _passCtrl.clear(); });
+  }
 
   @override
   void dispose() {
@@ -28,17 +54,37 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  bool _signingIn = false; // guards against a quick double tap starting two sign-ins
+
   Future<void> _login() async {
+    if (_signingIn) return;
     if (!_formKey.currentState!.validate()) return;
+    _signingIn = true;
+    try {
+      await _doLogin();
+    } finally {
+      _signingIn = false;
+    }
+  }
+
+  Future<void> _doLogin() async {
     final auth = context.read<AuthProvider>();
     final success = await auth.login(_emailCtrl.text.trim(), _passCtrl.text,
         loginAs: widget.isProfessionalMode ? 'professional' : 'user');
     if (!success || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kRemember, _remember);
+    _remember ? await prefs.setString(_kEmail, _emailCtrl.text.trim()) : await prefs.remove(_kEmail);
+    if (!mounted) return;
 
     if (widget.isProfessionalMode) {
       // Force password change on first login
       if (auth.user?.mustChangePassword == true) {
-        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()), (_) => false);
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => ChangePasswordScreen(temporaryPassword: _passCtrl.text)),
+          (_) => false,
+        );
         return;
       }
       if (auth.isProfessional) {
@@ -53,152 +99,85 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final s = context.s;
     final isPro = widget.isProfessionalMode;
-    const proBlue = Color(0xFF7C3AED);
-    final accentColor = isPro ? proBlue : context.clr.accent;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final words = s.welcomeBack.trim().split(' ');
     return Scaffold(
-      resizeToAvoidBottomInset: true,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isPro
-                ? isDark
-                    ? [const Color(0xFF0D1A3A), const Color(0xFF0D0D0D)]
-                    : [const Color(0xFFE6F0FF), const Color(0xFFFFFFFF)]
-                : [context.clr.surface, context.clr.bg],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-            padding: EdgeInsets.only(
-              left: 24, right: 24, top: 24,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (Navigator.canPop(context))
-                  IconButton(
-                    icon: Icon(Icons.arrow_back_ios, color: context.clr.txtPrimary),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
+      body: AuthBackground(
+        tagline: const ['Help Clients,', 'Share Your Expertise'],
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 12, 24, MediaQuery.viewInsetsOf(context).bottom + AuthBackground.footerSpace(context)),
+          child: Consumer<AuthProvider>(
+            builder: (context, auth, _) => Form(
+              key: _formKey,
+              child: AutofillGroup(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Align(alignment: Alignment.centerLeft, child: Navigator.canPop(context) ? const AuthBackButton() : const SizedBox(height: 44)),
+                  const SizedBox(height: 4),
+                  AuthHeader(
+                    logo: _logo,
+                    title: isPro ? 'Professional' : (words.length > 1 ? words.sublist(0, words.length - 1).join(' ') : s.welcomeBack),
+                    accentTitle: isPro ? 'Sign In' : (words.length > 1 ? words.last : ''),
+                    subtitle: isPro ? 'Sign in to your professional account' : s.starsWaiting,
                   ),
-                const SizedBox(height: 24),
-                _buildHeader(s, isPro, accentColor),
-                const SizedBox(height: 40),
-                _buildForm(s),
-                const SizedBox(height: 24),
-                _buildLoginButton(s, accentColor),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    'Your account is created by ArpitVarta admin.\nContact support@arpitvarta.com for help.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: context.clr.txtMuted, fontSize: 12, height: 1.5),
+                  const SizedBox(height: 30),
+                  if (auth.error != null) AuthErrorBox(auth.error!),
+                  AuthField(
+                    controller: _emailCtrl,
+                    hint: 'Email Address',
+                    icon: Icons.mail_outline_rounded,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email',
                   ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(AppStrings s, bool isPro, Color accentColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 56, height: 56,
-          decoration: BoxDecoration(
-            color: accentColor.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: accentColor.withOpacity(0.3)),
-          ),
-          child: Icon(isPro ? Icons.star_rounded : Icons.auto_awesome, color: accentColor, size: 28),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          isPro ? 'Professional Sign In' : s.welcomeBack,
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: context.clr.txtPrimary),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          isPro ? 'Sign in to your professional account' : s.starsWaiting,
-          style: TextStyle(fontSize: 15, color: context.clr.txtSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildForm(AppStrings s) {
-    return Consumer<AuthProvider>(
-      builder: (context, auth, _) => Form(
-        key: _formKey,
-        child: Column(
-          children: [
-            if (auth.error != null)
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.clr.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.clr.error.withValues(alpha: 0.3)),
-                ),
-                child: Row(children: [
-                  Icon(Icons.error_outline, color: context.clr.error, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(auth.error!, style: TextStyle(color: context.clr.error, fontSize: 13))),
+                  const SizedBox(height: 16),
+                  AuthField(
+                    controller: _passCtrl,
+                    hint: s.password,
+                    icon: Icons.lock_outline_rounded,
+                    obscure: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _login(),
+                    autofillHints: const [AutofillHints.password],
+                    suffix: IconButton(
+                      padding: const EdgeInsets.only(right: 12),
+                      icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: context.clr.txtSecondary),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                    validator: (v) => (v?.length ?? 0) >= 6 ? null : 'Password must be at least 6 characters',
+                  ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    SizedBox(
+                      width: 28,
+                      child: Checkbox(
+                        value: _remember,
+                        activeColor: context.clr.accent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                        onChanged: (v) => setState(() => _remember = v ?? true),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () => setState(() => _remember = !_remember),
+                      child: Text('Remember Me', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14.5)),
+                    ),
+                    const Spacer(),
+                    TextButton(onPressed: _forgot, child: const Text('Forgot Password?')),
+                  ]),
+                  const SizedBox(height: 20),
+                  AuthPrimaryButton(label: s.signIn, busy: auth.isLoading, onPressed: _login),
+                  const SizedBox(height: 26),
+                  AuthDividerText(
+                    child: Text('Accounts are created by CounselA', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Need help? support@arpitvarta.com', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
                 ]),
               ),
-            TextFormField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              style: TextStyle(color: context.clr.txtPrimary),
-              decoration: InputDecoration(labelText: s.email, prefixIcon: Icon(Icons.email_outlined, color: context.clr.txtMuted)),
-              validator: (v) => v!.contains('@') ? null : 'Enter a valid email',
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _passCtrl,
-              obscureText: _obscurePassword,
-              style: TextStyle(color: context.clr.txtPrimary),
-              decoration: InputDecoration(
-                labelText: s.password,
-                prefixIcon: Icon(Icons.lock_outline, color: context.clr.txtMuted),
-                suffixIcon: IconButton(
-                  icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: context.clr.txtMuted),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                ),
-              ),
-              validator: (v) => v!.length >= 6 ? null : 'Password must be at least 6 characters',
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
-
-  Widget _buildLoginButton(AppStrings s, Color accentColor) {
-    return Consumer<AuthProvider>(
-      builder: (context, auth, _) => SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: auth.isLoading ? null : _login,
-          style: ElevatedButton.styleFrom(backgroundColor: accentColor, foregroundColor: Colors.white),
-          child: auth.isLoading
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              : Text(s.signIn),
-        ),
-      ),
-    );
-  }
-
 }

@@ -1,5 +1,5 @@
 -- ============================================================
--- ArpitVarta — consolidated schema
+-- CounselA — consolidated schema
 -- Marketplace connecting users with verified professionals of any
 -- profession (doctors, lawyers, CAs, tutors, coaches, …) over paid
 -- per-minute chat / voice / video consultations.
@@ -384,15 +384,6 @@ CREATE TABLE IF NOT EXISTS user_notifications (
   created_at TIMESTAMP DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON user_notifications(user_id, is_read);
-
--- ── AI assistant log (Gemini) ────────────────────────────────
-CREATE TABLE IF NOT EXISTS ai_queries (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  query TEXT NOT NULL,
-  response JSONB,
-  created_at TIMESTAMP DEFAULT NOW()
-);
 
 -- ── Professional onboarding applications ─────────────────────
 CREATE TABLE IF NOT EXISTS agent_hirings (

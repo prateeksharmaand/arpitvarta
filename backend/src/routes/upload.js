@@ -41,10 +41,10 @@ const uploaders = {
   thumbnail: multer({ storage: makeStorage('thumbnails'),fileFilter: imageFilter,    limits: { fileSize: 5  * 1024 * 1024 } }),
 };
 
-const BASE_URL = process.env.BASE_URL || process.env.APP_URL || 'http://localhost:3000';
+const { uploadUrl } = require('../utils/publicUrl');
 
 function buildUrl(subdir, filename) {
-  return `${BASE_URL}/uploads/${subdir}/${filename}`;
+  return uploadUrl(subdir, filename);
 }
 
 // ── POST /api/upload/avatar ───────────────────────────────────────────────────

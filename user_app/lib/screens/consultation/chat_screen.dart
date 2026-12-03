@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -10,6 +11,12 @@ import '../../models/professional.dart';
 import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/secure_chat_notice.dart';
+import '../../widgets/chat_pin_sheet.dart';
+import '../../widgets/encrypted_image.dart';
+import '../../widgets/voice_note.dart';
+import '../../services/chat_crypto.dart';
+import '../../utils/contact_filter.dart';
 import 'chat_history_screen.dart';
 
 class ChatMessage {
@@ -33,18 +40,64 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  int? _prepaidLeft; // seconds left in an already-paid booked session; null = pay per minute
   final _messageCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final SocketService _socket = SocketService.instance;
   late final ChatBloc _bloc;
   bool _dialogShown = false;
 
+  // End-to-end encryption: the professional's public key for this consultation.
+  // Null when they are on an older app without encrypted chat.
+  String? _peerKey;
+  bool get _e2e => _peerKey != null && ChatCrypto.instance.isReady;
+  Map<String, dynamic>? _lastSent; // resent once if a key changed mid-chat
+  final _recorder = VoiceRecorder();
+
   @override
   void initState() {
     super.initState();
     _bloc = ChatBloc();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  /// Unlocks this device's chat key (asking for the chat PIN if needed)
+  /// before the consultation is requested, so nothing is billed if the user backs out.
+  Future<void> _start() async {
+    final ok = await ensureChatUnlocked(context);
+    if (!mounted) return;
+    if (!ok) {
+      Navigator.of(context).pop();
+      return;
+    }
     _loadHistory();
     _initSocket();
+  }
+
+  Future<void> _refreshPeerKey() async {
+    final id = _bloc.state.consultationId;
+    if (id == null) return;
+    final key = await ChatCrypto.instance.peerKey(id);
+    if (mounted) setState(() => _peerKey = key);
+  }
+
+  /// Turns a stored or received message into what the bubble shows.
+  ({String content, String type}) _decode(String? content, String type) {
+    if (type != 'e2e') return (content: content ?? '', type: type);
+    final p = content == null ? null : ChatCrypto.instance.open(content);
+    if (p == null) return (content: '🔒 This message can\'t be shown on this device', type: 'text');
+    if (p['t'] == 'image') return (content: jsonEncode(p), type: 'e2e_image');
+    if (p['t'] == 'audio') return (content: jsonEncode(p), type: 'e2e_audio');
+    return (content: p['b'] as String? ?? '', type: 'text');
+  }
+
+  void _sendPayload(String consultationId, Map<String, dynamic> payload, {String? plain, String plainType = 'text'}) {
+    if (_e2e) {
+      _lastSent = {'cid': consultationId, 'payload': payload};
+      _socket.sendMessage(consultationId, ChatCrypto.instance.seal(payload, _peerKey!), type: 'e2e');
+    } else if (plain != null) {
+      _socket.sendMessage(consultationId, plain, type: plainType);
+    }
   }
 
   String _sessionLabel(String? iso, String msgType) {
@@ -80,10 +133,10 @@ class _ChatScreenState extends State<ChatScreen> {
           id: m['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
           content: isSession
               ? _sessionLabel(m['created_at']?.toString(), msgType)
-              : (m['message'] as String? ?? m['content'] as String? ?? ''),
+              : _decode(m['message'] as String? ?? m['content'] as String?, msgType).content,
           senderType: isSession ? 'system' : (m['sender_type'] as String? ?? m['sender_role'] as String? ?? 'user'),
           timestamp: m['created_at'] != null ? DateTime.tryParse(m['created_at'].toString()) ?? DateTime.now() : DateTime.now(),
-          type: isSession ? 'text' : msgType,
+          type: isSession ? 'text' : _decode(m['message'] as String? ?? m['content'] as String?, msgType).type,
         );
       }).toList();
       if (mounted) _bloc.add(ChatHistoryLoaded(history));
@@ -116,11 +169,24 @@ class _ChatScreenState extends State<ChatScreen> {
         position: data['position'] as int? ?? 1,
         estimatedWait: data['estimated_wait'] as int? ?? 5,
       ));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPeerKey());
     });
 
     _socket.on('consultation_started', (data) {
       _bloc.add(ChatConsultationStarted());
-      _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.professional.perMinuteRateChat.toInt()}/min'));
+      _refreshPeerKey();
+      final m = data is Map ? data : const {};
+      final prepaid = m['prepaid_seconds'] as num?;
+      final couponInfo = m['coupon'];
+      final coupon = couponInfo is Map ? couponInfo['summary'] as String? : null;
+      if (prepaid != null) {
+        _prepaidLeft = prepaid.toInt();
+        _bloc.add(ChatSystemMessage('Your booked session has started (${(prepaid / 60).ceil()} min, already paid).'));
+        return; // prepaid: no per-minute charge, so no wallet balance in the bar
+      } else {
+        _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.professional.perMinuteRateChat.toInt()}/min'));
+        if (coupon != null) _bloc.add(ChatSystemMessage('🎟️ Coupon applied: $coupon'));
+      }
       // Fetch current wallet balance to display in billing bar
       ApiService.getWallet().then((wallet) {
         _bloc.add(ChatBillingCharged(wallet.balance));
@@ -129,12 +195,13 @@ class _ChatScreenState extends State<ChatScreen> {
 
     _socket.on('new_message', (data) {
       if (data['sender_type'] != 'user') {
+        final d = _decode(data['content'] as String?, (data['message_type'] ?? data['type'] ?? 'text') as String);
         _bloc.add(ChatMessageReceived(ChatMessage(
           id: data['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-          content: data['content'] ?? '',
+          content: d.content,
           senderType: data['sender_type'],
           timestamp: DateTime.now(),
-          type: data['message_type'] ?? data['type'] ?? 'text',
+          type: d.type,
         )));
         _scrollToBottom();
       }
@@ -145,6 +212,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _socket.on('billing_tick', (data) {
+      if (data is Map && data['prepaid'] == true) _prepaidLeft = (data['seconds_left'] as num?)?.toInt() ?? _prepaidLeft;
       _bloc.add(ChatBillingTick(
         seconds: data['seconds'] as int? ?? 0,
         amountCharged: (data['amount_charged'] as num?)?.toDouble() ?? 0,
@@ -158,6 +226,8 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _socket.on('consultation_ended', (data) {
+      final cid = _bloc.state.consultationId;
+      if (cid != null && data is Map && data['consultation_id'] != null && data['consultation_id'] != cid) return;
       _bloc.add(ChatConsultationEnded(Map<String, dynamic>.from(data)));
       if (!_dialogShown) {
         _dialogShown = true;
@@ -171,7 +241,9 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     });
 
-    _socket.on('consultation_rejected', (_) {
+    _socket.on('consultation_rejected', (data) {
+      final rc = _bloc.state.consultationId;
+      if (rc != null && data is Map && data['consultation_id'] != null && data['consultation_id'] != rc) return;
       _bloc.add(ChatSystemMessage('Professional is busy. Please try again later.'));
     });
 
@@ -180,14 +252,58 @@ class _ChatScreenState extends State<ChatScreen> {
       _bloc.add(ChatSystemMessage('⚠️ $msg'));
     });
 
+    _socket.on('coupon_invalid', (data) {
+      _bloc.add(ChatSystemMessage('⚠️ ${data is Map ? data['message'] : 'Coupon could not be applied'}'));
+    });
+    _socket.on('coupon_dropped', (data) {
+      _bloc.add(ChatSystemMessage('⚠️ ${data is Map ? data['message'] : 'Coupon could not be applied. Normal rates apply.'}'));
+    });
+    _socket.on('session_time_warning', (_) {
+      _bloc.add(ChatSystemMessage('⏰ 2 minutes left in your booked session.'));
+    });
+
     _socket.on('insufficient_balance', (data) {
       _bloc.add(ChatSystemMessage('⚠️ Insufficient balance. Required: ₹${data['required']}'));
     });
+
+    // A chat key changed (someone reset their chat PIN): reload keys and resend once
+    _socket.on('e2e_key_stale', (_) async {
+      final last = _lastSent;
+      _lastSent = null;
+      await ChatCrypto.instance.status();
+      await _refreshPeerKey();
+      if (last != null && _e2e) {
+        _socket.sendMessage(last['cid'] as String, ChatCrypto.instance.seal(Map<String, dynamic>.from(last['payload'] as Map), _peerKey!), type: 'e2e');
+      } else if (!ChatCrypto.instance.isReady && mounted) {
+        _bloc.add(ChatSystemMessage('⚠️ Your chat is locked on this device. Reopen the chat to unlock it.'));
+      }
+    });
+
+    // Server-side safety net for the contact-details rule
+    _socket.on('message_blocked', (data) {
+      if (!mounted) return;
+      final msg = (data is Map ? data['message'] : null) as String? ?? 'Message not sent.';
+      _bloc.add(ChatSystemMessage('⚠️ $msg'));
+      _showContactBlocked(msg);
+    });
   }
 
+  bool _requested = false;
+
   void _requestConsultation() {
+    _requested = true;
     _socket.requestConsultation(widget.professional.id, 'chat');
     _bloc.add(ChatSystemMessage('Connecting to ${widget.professional.displayName}…'));
+  }
+
+  void _showContactBlocked(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: context.clr.error,
+        duration: const Duration(seconds: 4),
+      ));
   }
 
   void _sendMessage() {
@@ -195,8 +311,17 @@ class _ChatScreenState extends State<ChatScreen> {
     final state = _bloc.state;
     if (text.isEmpty || state.consultationId == null) return;
 
+    // Phone numbers / email addresses may not be shared in chat
+    final detected = ContactFilter.detect(text);
+    if (detected.isNotEmpty) {
+      _showContactBlocked(ContactFilter.blockedMessage(detected));
+      // The server can't read encrypted chats, so the app reports the attempt itself
+      _socket.emit('report_blocked_message', {'consultation_id': state.consultationId, 'detected': detected, 'content': text});
+      return; // keep the text so the user can edit it
+    }
+
     _bloc.add(ChatMessageSent(text));
-    _socket.sendMessage(state.consultationId!, text);
+    _sendPayload(state.consultationId!, {'t': 'text', 'b': text}, plain: text);
     _socket.sendTypingStop(state.consultationId!);
     _messageCtrl.clear();
     _scrollToBottom();
@@ -216,18 +341,18 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
+                  decoration: BoxDecoration(color: context.clr.handle, borderRadius: BorderRadius.circular(2))),
               const Text('Send Image', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
-                leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.photo_library, color: Colors.white)),
+                leading: CircleAvatar(backgroundColor: context.clr.accent, child: Icon(Icons.photo_library, color: context.clr.onAccent)),
                 title: const Text('Choose from Gallery'),
                 onTap: () { Navigator.pop(context); _pickAndSendImage(ImageSource.gallery); },
               ),
               ListTile(
                 leading: CircleAvatar(
                   backgroundColor: context.clr.accent,
-                  child: Icon(_cameraDevice == CameraDevice.front ? Icons.camera_front : Icons.camera_rear, color: Colors.white),
+                  child: Icon(_cameraDevice == CameraDevice.front ? Icons.camera_front : Icons.camera_rear, color: context.clr.onAccent),
                 ),
                 title: Text(_cameraDevice == CameraDevice.front ? 'Take Selfie (Front Camera)' : 'Take Photo (Rear Camera)'),
                 trailing: IconButton(
@@ -259,12 +384,59 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
 
     try {
-      final url = await ApiService.uploadChatImage(File(picked.path));
-      _bloc.add(ChatImageUploaded(localId, url));
-      _socket.sendMessage(state.consultationId!, url, type: 'image');
+      if (_e2e) {
+        final bytes = await File(picked.path).readAsBytes();
+        final payload = await ChatCrypto.instance.uploadEncryptedImage(bytes, picked.mimeType ?? 'image/jpeg');
+        _bloc.add(ChatImageUploaded(localId, jsonEncode(payload), type: 'e2e_image'));
+        _sendPayload(state.consultationId!, payload);
+      } else {
+        final url = await ApiService.uploadChatImage(File(picked.path));
+        _bloc.add(ChatImageUploaded(localId, url));
+        _socket.sendMessage(state.consultationId!, url, type: 'image');
+      }
       _scrollToBottom();
     } catch (_) {
       _bloc.add(ChatImageUploadFailed(localId));
+    }
+  }
+
+  // ── Voice notes ──────────────────────────────────────────────────────────
+
+  Future<void> _startRecording() async {
+    final state = _bloc.state;
+    if (state.consultationId == null || state.isEnded) return;
+    final ok = await _recorder.start(onMaxReached: _sendRecording);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow microphone access in Settings to send voice notes.')));
+    }
+  }
+
+  Future<void> _sendRecording() async {
+    final rec = await _recorder.stop();
+    final state = _bloc.state;
+    if (rec == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hold on a little longer to record a voice note.'), duration: Duration(seconds: 2)));
+      return;
+    }
+    if (state.consultationId == null) return;
+    final localId = DateTime.now().millisecondsSinceEpoch.toString();
+    _bloc.add(ChatMessageSent('__uploading__', type: 'audio_uploading', id: localId));
+    _scrollToBottom();
+    try {
+      if (_e2e) {
+        final payload = await ChatCrypto.instance.uploadEncryptedAudio(await rec.file.readAsBytes(), 'audio/mp4', rec.durationMs);
+        _bloc.add(ChatImageUploaded(localId, jsonEncode(payload), type: 'e2e_audio'));
+        _sendPayload(state.consultationId!, payload);
+      } else {
+        final url = await ApiService.uploadChatAudio(rec.file);
+        _bloc.add(ChatImageUploaded(localId, url, type: 'audio'));
+        _socket.sendMessage(state.consultationId!, url, type: 'audio');
+      }
+      _scrollToBottom();
+    } catch (_) {
+      _bloc.add(ChatImageUploadFailed(localId, label: '⚠️ Voice note failed to send'));
+    } finally {
+      rec.file.delete().ignore();
     }
   }
 
@@ -393,11 +565,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _recorder.dispose();
     _messageCtrl.dispose();
     _scrollCtrl.dispose();
     final state = _bloc.state;
     if (state.consultationId != null && !state.isEnded) {
       _socket.endConsultation(state.consultationId!);
+    } else if (state.consultationId == null && _requested) {
+      // Left before the request was confirmed — make sure the professional stops ringing
+      _socket.cancelRequest(widget.professional.id);
     }
     _socket.off('consultation_queued');
     _socket.off('consultation_started');
@@ -408,7 +584,12 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.off('consultation_ended');
     _socket.off('consultation_rejected');
     _socket.off('insufficient_balance');
+    _socket.off('coupon_invalid');
+    _socket.off('coupon_dropped');
+    _socket.off('session_time_warning');
     _socket.off('error');
+    _socket.off('message_blocked');
+    _socket.off('e2e_key_stale');
     _socket.reset();
     _bloc.close();
     super.dispose();
@@ -474,7 +655,12 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             // Messages — rebuilds only when messages list changes
             Expanded(child: Stack(children: [
-              const Positioned.fill(child: CustomPaint(painter: _PatternBgPainter())),
+              Positioned.fill(child: CustomPaint(painter: _ChatBgPainter(
+                backdrop: context.clr.chatBackdrop,
+                speck: context.clr.chatSpeck,
+                glow: context.clr.chatGlow,
+                glowAlt: context.clr.chatGlowAlt,
+              ))),
               BlocBuilder<ChatBloc, ChatState>(
                 buildWhen: (prev, curr) => prev.messages != curr.messages,
                 builder: (_, state) => _buildMessages(state),
@@ -559,13 +745,20 @@ class _ChatScreenState extends State<ChatScreen> {
         Text(_formatTime(state.timerSeconds),
             style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 14)),
         const Spacer(),
-        Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
-            style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-        const SizedBox(width: 12),
-        Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
-        const SizedBox(width: 4),
-        Text('₹${state.walletBalance.toStringAsFixed(0)}',
-            style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.bold)),
+        // Advance session (already paid): the time left, no charge or wallet
+        if (_prepaidLeft != null) ...[
+          Icon(Icons.verified_rounded, color: context.clr.success, size: 14),
+          const SizedBox(width: 4),
+          Text('Prepaid · ${_formatTime(_prepaidLeft!)} left', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
+        ] else ...[
+          Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+          const SizedBox(width: 12),
+          Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
+          const SizedBox(width: 4),
+          Text('₹${state.walletBalance.toStringAsFixed(0)}',
+              style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.bold)),
+        ],
       ]),
     );
   }
@@ -573,6 +766,8 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildMessages(ChatState state) {
     if (state.messages.isEmpty) {
       return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SecureChatNotice(endToEnd: _peerKey != null || _bloc.state.consultationId == null),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.1), shape: BoxShape.circle),
@@ -600,11 +795,12 @@ class _ChatScreenState extends State<ChatScreen> {
     return ListView.builder(
       controller: _scrollCtrl,
       padding: const EdgeInsets.all(16),
-      itemCount: state.messages.length,
-      itemBuilder: (_, i) => _AnimatedBubble(
-        key: ValueKey(state.messages[i].id),
-        child: _buildMessageBubble(state.messages[i]),
-      ),
+      itemCount: state.messages.length + 1,
+      itemBuilder: (_, i) {
+        if (i == 0) return SecureChatNotice(endToEnd: _peerKey != null || _bloc.state.consultationId == null);
+        final m = state.messages[i - 1];
+        return _AnimatedBubble(key: ValueKey(m.id), child: _buildMessageBubble(m));
+      },
     );
   }
 
@@ -626,7 +822,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final isUser = msg.senderType == 'user';
     final isImage = msg.type == 'image';
+    final isE2eImage = msg.type == 'e2e_image';
     final isUploading = msg.type == 'image_uploading';
+    final isAudioUploading = msg.type == 'audio_uploading';
     final borderRadius = BorderRadius.only(
       topLeft: const Radius.circular(18),
       topRight: const Radius.circular(18),
@@ -635,12 +833,31 @@ class _ChatScreenState extends State<ChatScreen> {
     );
 
     Widget bubbleContent;
-    if (isUploading) {
+    if (msg.type == 'e2e_audio' || msg.type == 'audio') {
+      bubbleContent = VoiceNoteBubble(
+        payloadJson: msg.type == 'e2e_audio' ? msg.content : null,
+        url: msg.type == 'audio' ? msg.content : null,
+        mine: isUser,
+        time: msg.timestamp,
+      );
+    } else if (isAudioUploading) {
+      bubbleContent = Container(
+        width: 200, height: 52,
+        decoration: BoxDecoration(color: isUser ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2)),
+          const SizedBox(width: 10),
+          Text('Sending voice note…', style: TextStyle(color: context.clr.onAccent, fontSize: 12)),
+        ]),
+      );
+    } else if (isUploading) {
       bubbleContent = Container(
         width: 180, height: 140,
         decoration: BoxDecoration(color: isUser ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
-        child: const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+        child: Center(child: CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2)),
       );
+    } else if (isE2eImage) {
+      bubbleContent = EncryptedImage(payloadJson: msg.content, borderRadius: borderRadius);
     } else if (isImage) {
       bubbleContent = GestureDetector(
         onTap: () => _openFullscreen(msg.content),
@@ -667,10 +884,10 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: isUser ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(msg.content, style: TextStyle(color: isUser ? Colors.white : context.clr.txtPrimary, fontSize: 14)),
+          Text(msg.content, style: TextStyle(color: isUser ? context.clr.onAccent : context.clr.txtPrimary, fontSize: 14)),
           const SizedBox(height: 3),
           Text(DateFormat('h:mm a').format(msg.timestamp),
-              style: TextStyle(color: isUser ? Colors.white60 : context.clr.txtMuted, fontSize: 10)),
+              style: TextStyle(color: isUser ? context.clr.onAccent.withValues(alpha: 0.60) : context.clr.txtMuted, fontSize: 10)),
         ]),
       );
     }
@@ -746,9 +963,11 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: EdgeInsets.fromLTRB(12, 8, 12, bottomInset > 0 ? bottomInset : 12),
       decoration: BoxDecoration(
         color: context.clr.surface,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: context.clr.shadow, blurRadius: 10)],
       ),
-      child: Row(children: [
+      child: AnimatedBuilder(animation: _recorder, builder: (context, _) => _recorder.isRecording
+          ? VoiceRecordingBar(recorder: _recorder, onCancel: _recorder.cancel, onSend: _sendRecording)
+          : Row(children: [
         IconButton(icon: Icon(Icons.add_circle_outline, color: context.clr.txtMuted), onPressed: _showImageOptions),
         Expanded(child: TextField(
           controller: _messageCtrl,
@@ -769,20 +988,27 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         )),
         const SizedBox(width: 4),
-        Material(
-          color: state.consultationId != null ? context.clr.accent : context.clr.border,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: state.consultationId != null ? _sendMessage : null,
-            child: SizedBox(
-              width: 44, height: 44,
-              child: Icon(Icons.send_rounded,
-                  color: state.consultationId != null ? Colors.white : context.clr.txtMuted, size: 20),
-            ),
-          ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _messageCtrl,
+          builder: (context, v, _) {
+            final ready = state.consultationId != null;
+            final voice = v.text.trim().isEmpty; // empty box: the button records a voice note
+            return Material(
+              color: ready ? context.clr.accent : context.clr.border,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: ready ? (voice ? _startRecording : _sendMessage) : null,
+                child: SizedBox(
+                  width: 44, height: 44,
+                  child: Icon(voice ? Icons.mic_rounded : Icons.send_rounded,
+                      color: ready ? context.clr.onAccent : context.clr.txtMuted, size: 20),
+                ),
+              ),
+            );
+          },
         ),
-      ]),
+      ])),
     );
   }
 
@@ -852,8 +1078,10 @@ class _AnimatedBubbleState extends State<_AnimatedBubble> with SingleTickerProvi
       );
 }
 
-class _PatternBgPainter extends CustomPainter {
-  const _PatternBgPainter();
+class _ChatBgPainter extends CustomPainter {
+  final List<Color> backdrop;
+  final Color speck, glow, glowAlt;
+  const _ChatBgPainter({required this.backdrop, required this.speck, required this.glow, required this.glowAlt});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -862,13 +1090,13 @@ class _PatternBgPainter extends CustomPainter {
 
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
     canvas.drawRect(rect,
-        Paint()..shader = const LinearGradient(
+        Paint()..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0D0D0D), Color(0xFF1A0A00), Color(0xFF0D0D0D)],
+          colors: backdrop,
         ).createShader(rect));
 
-    paint.color = Colors.white.withOpacity(0.06);
+    paint.color = speck.withValues(alpha: 0.06);
     for (int i = 0; i < 60; i++) {
       canvas.drawCircle(
         Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height),
@@ -878,21 +1106,21 @@ class _PatternBgPainter extends CustomPainter {
     }
 
     for (final orb in [
-      [size.width * 0.1, size.height * 0.15, 80.0, 0x0DE8762A],
-      [size.width * 0.9, size.height * 0.4, 100.0, 0x08E8762A],
-      [size.width * 0.3, size.height * 0.75, 70.0, 0x0AE8762A],
-      [size.width * 0.8, size.height * 0.85, 90.0, 0x07FFD700],
+      [size.width * 0.1, size.height * 0.15, 80.0, glow.withValues(alpha: 0.05)],
+      [size.width * 0.9, size.height * 0.4, 100.0, glow.withValues(alpha: 0.03)],
+      [size.width * 0.3, size.height * 0.75, 70.0, glow.withValues(alpha: 0.04)],
+      [size.width * 0.8, size.height * 0.85, 90.0, glowAlt.withValues(alpha: 0.03)],
     ]) {
       canvas.drawCircle(
         Offset(orb[0] as double, orb[1] as double),
         orb[2] as double,
-        Paint()..shader = RadialGradient(colors: [Color(orb[3] as int), Colors.transparent])
+        Paint()..shader = RadialGradient(colors: [orb[3] as Color, Colors.transparent])
             .createShader(Rect.fromCircle(center: Offset(orb[0] as double, orb[1] as double), radius: orb[2] as double)),
       );
     }
 
     final linePaint = Paint()
-      ..color = Colors.white.withOpacity(0.04)
+      ..color = speck.withValues(alpha: 0.04)
       ..strokeWidth = 0.5
       ..style = PaintingStyle.stroke;
     final points = List.generate(8, (_) => Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height));
@@ -912,10 +1140,10 @@ class _FullscreenImageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: context.clr.mediaBg,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: context.clr.mediaBg,
+        iconTheme: IconThemeData(color: context.clr.onMedia),
       ),
       body: Center(
         child: InteractiveViewer(
@@ -924,8 +1152,8 @@ class _FullscreenImageScreen extends StatelessWidget {
             fit: BoxFit.contain,
             loadingBuilder: (_, child, progress) => progress == null
                 ? child
-                : const Center(child: CircularProgressIndicator(color: Colors.white)),
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white, size: 64),
+                : Center(child: CircularProgressIndicator(color: context.clr.onMedia)),
+            errorBuilder: (_, __, ___) => Icon(Icons.broken_image, color: context.clr.onMedia, size: 64),
           ),
         ),
       ),

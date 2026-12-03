@@ -36,13 +36,44 @@ const corsOptions = {
   },
   credentials: true,
 };
+// Behind exactly one reverse proxy (nginx) — use the real client IP from
+// X-Forwarded-For. Without this every visitor shares nginx's IP, so the rate
+// limiter below would throttle the whole site as if it were one person.
+app.set('trust proxy', 1);
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
 app.use(cors(corsOptions));
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false }));
+
+// Brute-force protection for credentials and one-time codes (per client IP)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+  skipSuccessfulRequests: true, // only failed attempts count
+  message: { success: false, message: 'Too many attempts. Please wait 15 minutes and try again.' },
+});
+const otpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
+  message: { success: false, message: 'Too many verification requests. Please try again in an hour.' },
+});
+app.use(['/api/auth/login', '/api/auth/register', '/api/admin/login', '/api/auth/change-password', '/api/auth/forgot-password', '/api/auth/reset-password'], authLimiter);
+app.use(['/api/hirings/send-otp', '/api/hirings/verify-otp'], otpLimiter);
 app.use(morgan('dev'));
+// Razorpay webhook needs the raw body for signature verification — must be before express.json()
+app.post('/api/wallet/razorpay-webhook', express.raw({ type: '*/*', limit: '1mb' }), require('./src/controllers/walletController').razorpayWebhook);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', require('express').static(require('path').join(__dirname, 'uploads')));
+// User uploads: never let an uploaded file run as a web page on this domain.
+// Only known image/PDF types are shown inline; everything else downloads,
+// and a locked-down CSP blocks scripts even inside SVGs.
+const INLINE_UPLOAD = /\.(jpe?g|png|gif|webp|heic|heif|pdf)$/i;
+app.use('/uploads', require('express').static(require('path').join(__dirname, 'uploads'), {
+  dotfiles: 'deny',
+  index: false,
+  setHeaders: (res, filePath) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    if (!INLINE_UPLOAD.test(filePath)) res.setHeader('Content-Disposition', 'attachment');
+  },
+}));
 
 // Attach io to req for use in controllers
 app.use((req, _, next) => { req.io = io; next(); });
@@ -52,10 +83,10 @@ const { optionalAuth } = require('./src/middleware/auth');
 app.use('/api/auth', require('./src/routes/auth'));
 app.get('/api/dashboard', optionalAuth, require('./src/controllers/categoryController').getHome);
 app.use('/api/categories', require('./src/routes/categories'));
-app.use('/api/ai', require('./src/routes/ai'));
 app.use('/api/upload', require('./src/routes/upload'));
 app.use('/api/professionals', require('./src/routes/professionals'));
 app.use('/api/threads', require('./src/routes/threads'));
+app.use('/api/chat-keys', require('./src/routes/chatKeys'));
 app.use('/api/wallet', require('./src/routes/wallet'));
 app.use('/api/live', require('./src/routes/live'));
 app.use('/api/agora', require('./src/routes/agora'));
@@ -63,18 +94,33 @@ app.use('/api/withdrawal', require('./src/routes/withdrawal'));
 app.use('/api/consultations', require('./src/routes/consultations'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/hirings', require('./src/routes/hirings'));
+app.use('/api/coupons', require('./src/routes/coupons'));
+app.use('/api/scheduled-sessions', require('./src/routes/scheduledSessions'));
+app.use('/api/settings', require('./src/routes/settings'));
 
 // Health
-app.get('/health', (_, res) => res.json({ success: true, message: 'ArpitVarta API', ts: new Date() }));
+app.get('/health', (_, res) => res.json({ success: true, message: 'CounselA API', ts: new Date() }));
 
 // Socket.io
 const { initSocket } = require('./src/socket/index');
 initSocket(io);
+require('./src/utils/scheduledSessions').setIo(io);
+
+// Advance bookings: reminders, expiry (refund) of unclaimed sessions, closing past slots
+cron.schedule('* * * * *', async () => {
+  await require('./src/utils/scheduledSessions').runScheduler();
+});
 
 // Cron: process due withdrawals every hour
 cron.schedule('0 * * * *', async () => {
   const { processDueWithdrawals } = require('./src/controllers/withdrawalController');
   await processDueWithdrawals();
+});
+
+// Cron: credit wallet top-ups that were paid but never confirmed by the app (every 5 min)
+cron.schedule('*/5 * * * *', async () => {
+  const { reconcileStaleOrders } = require('./src/controllers/walletController');
+  await reconcileStaleOrders();
 });
 
 // Cron: clear stale queued consultations every 10 minutes
@@ -108,7 +154,7 @@ cron.schedule('*/10 * * * *', async () => {
       );
 
       // Notify user via socket if still connected
-      io.to(`consultation:${row.id}`).emit('consultation_ended', {
+      io.emitToParties(row.id, 'consultation_ended', {
         consultation_id: row.id,
         reason: 'queue_timeout',
       });
@@ -127,5 +173,5 @@ app.use((err, _, res, __) => {
   res.status(500).json({ success: false, message: 'Internal server error' });
 });
 
-server.listen(PORT, () => console.log(`ArpitVarta API running on port ${PORT}`));
+server.listen(PORT, () => console.log(`CounselA API running on port ${PORT}`));
 module.exports = { app, io };

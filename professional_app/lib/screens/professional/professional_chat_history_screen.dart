@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../cubits/chat_history_cubit.dart';
 import '../../theme/app_theme.dart';
+import '../../services/chat_crypto.dart';
 import 'professional_user_thread_screen.dart';
 
 class ProfessionalChatHistoryScreen extends StatelessWidget {
@@ -43,7 +44,7 @@ class _ProfessionalChatHistoryView extends StatelessWidget {
         final cubit = context.read<ChatHistoryCubit>();
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Chat History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            title: Text('Chat History', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
           ),
           body: state.loading
               ? _buildShimmer(context)
@@ -145,7 +146,7 @@ class _ThreadTile extends StatelessWidget {
     return InkWell(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => ProfessionalUserThreadScreen(userId: userId, userName: userName)),
+        MaterialPageRoute(builder: (_) => ProfessionalUserThreadScreen(userId: userId, userName: userName, isBlocked: thread['is_blocked'] == true)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -175,7 +176,7 @@ class _ThreadTile extends StatelessWidget {
             const SizedBox(height: 3),
             Row(children: [
               Expanded(child: Text(
-                thread['last_message']?.toString() ?? 'Start a conversation',
+                thread['last_message'] == null ? 'Start a conversation' : ChatCrypto.instance.previewOf(thread['last_message']?.toString()),
                 style: TextStyle(
                   color: unread > 0 ? context.clr.txtSecondary : context.clr.txtMuted,
                   fontSize: 12,

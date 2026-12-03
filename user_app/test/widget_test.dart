@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arpitvarta/models/professional.dart';
+import 'package:arpitvarta/services/feature_flags.dart';
 
 void main() {
   test('Professional.fromJson parses profession fields', () {
@@ -20,17 +21,26 @@ void main() {
     expect(p.perMinuteRateChat, 25);
   });
 
-  test('AiAssistResult parses categories and professionals', () {
-    final r = AiAssistResult.fromJson({
-      'summary': 'Deposit dispute',
-      'urgency': 'emergency',
-      'categories': [{'id': 2, 'slug': 'legal', 'name': 'Lawyers'}],
-      'professionals': [{'id': 'p1', 'display_name': 'A'}],
-      'general_guidance': ['Keep receipts'],
+  test('Professional.canConsult follows the per-channel switches', () {
+    final p = Professional.fromJson({
+      'id': 'p1', 'user_id': 'u1', 'display_name': 'A',
+      'is_online': true, 'is_available': true,
+      'is_chat_available': true, 'is_call_available': false, 'is_video_available': false,
     });
-    expect(r.isEmergency, isTrue);
-    expect(r.categories.single.slug, 'legal');
-    expect(r.professionals, hasLength(1));
-    expect(r.guidance.single, 'Keep receipts');
+    expect(p.canConsult('chat'), isTrue);
+    expect(p.canConsult('voice'), isFalse);
+    expect(p.canConsult('video'), isFalse);
+  });
+
+  test('Video calls need the admin switch as well as the professional', () {
+    final p = Professional.fromJson({
+      'id': 'p1', 'user_id': 'u1', 'display_name': 'A',
+      'is_online': true, 'is_available': true, 'is_video_available': true,
+    });
+    FeatureFlags.video.value = false;
+    expect(p.canConsult('video'), isFalse);
+    FeatureFlags.video.value = true;
+    expect(p.canConsult('video'), isTrue);
+    FeatureFlags.video.value = false;
   });
 }

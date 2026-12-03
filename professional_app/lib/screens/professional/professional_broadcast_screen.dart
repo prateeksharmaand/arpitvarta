@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../models/professional.dart';
@@ -6,7 +7,8 @@ import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
 
-const String _agoraAppId = 'e2e9d562aa754dcca16a5219e557b133';
+// Fallback only — the backend's /agora/token response carries the App ID it signed for
+const String _agoraAppId = 'cfc5ddec9cdd48f09a301aba96991a25';
 
 class ProfessionalBroadcastScreen extends StatefulWidget {
   final LiveSession session;
@@ -85,10 +87,17 @@ class _ProfessionalBroadcastScreenState extends State<ProfessionalBroadcastScree
     // Request permissions
     final results = await [Permission.microphone, Permission.camera].request();
     final denied = results.values.any((s) => s.isDenied || s.isPermanentlyDenied);
-    if (denied && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Camera & Microphone permission required'), backgroundColor: context.clr.error),
-      );
+    if (denied) {
+      // The session was already started on the server; don't leave it listed as live with no video
+      try {
+        await ApiService.endLiveSession(widget.session.id);
+      } catch (_) {}
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: const Text('Camera & Microphone permission required to go live. Allow it in Settings and try again.'), backgroundColor: context.clr.error),
+        );
+        Navigator.of(context).maybePop();
+      }
       return;
     }
 
@@ -98,7 +107,7 @@ class _ProfessionalBroadcastScreenState extends State<ProfessionalBroadcastScree
       final token = tokenData['data']?['token'] ?? tokenData['token'];
 
       _engine = createAgoraRtcEngine();
-      await _engine!.initialize(const RtcEngineContext(appId: _agoraAppId));
+      await _engine!.initialize(RtcEngineContext(appId: (tokenData['app_id'] ?? tokenData['data']?['app_id'] ?? _agoraAppId) as String));
 
       // Set broadcaster role
       await _engine!.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
@@ -136,20 +145,29 @@ class _ProfessionalBroadcastScreenState extends State<ProfessionalBroadcastScree
   }
 
   Future<void> _endSession() async {
+    if (_ending) return;
     setState(() => _ending = true);
     try {
-      await ApiService.endLiveSession(widget.session.id);
-      await _engine?.leaveChannel();
-      SocketService.instance.emit('end_broadcast', {'session_id': widget.session.id});
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: context.clr.error),
-        );
-        setState(() => _ending = false);
-      }
+      await ApiService.endLiveSession(widget.session.id).timeout(const Duration(seconds: 15));
+    } on ApiException catch (e) {
+      // 404 = the session is already over (an earlier tap ended it, or the server
+      // did): that is what the professional wants, so just close the screen.
+      if (e.statusCode != 404) return _endFailed(e.message);
+    } catch (_) {
+      return _endFailed('Could not end the session. Check your connection and try again.');
     }
+    SocketService.instance.emit('end_broadcast', {'session_id': widget.session.id});
+    // Don't wait on the video engine here: leaveChannel could hang and keep this
+    // screen open after the session had ended. dispose() leaves and releases it.
+    if (mounted) Navigator.pop(context);
+  }
+
+  void _endFailed(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: context.clr.error),
+    );
+    setState(() => _ending = false);
   }
 
   void _sendChat() {
@@ -175,6 +193,8 @@ class _ProfessionalBroadcastScreenState extends State<ProfessionalBroadcastScree
           if (_joined && _engine != null && !_cameraOff)
             AgoraVideoView(
               controller: VideoViewController(
+                // iOS: render into Flutter so the call controls stay on top of the video
+                useFlutterTexture: defaultTargetPlatform == TargetPlatform.iOS,
                 rtcEngine: _engine!,
                 canvas: const VideoCanvas(uid: 0),
               ),

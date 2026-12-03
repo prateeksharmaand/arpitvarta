@@ -32,7 +32,7 @@ const PROS = [
   ['fitness', 'Riya Desai', 'Certified Dietitian', 7, ['M.Sc Nutrition', 'RD'], ['Diet & Nutrition', 'Weight Loss', 'PCOS Diet'], 'Surat', 10, true],
   ['fitness', 'Aman Gill', 'Personal Trainer & Yoga Coach', 9, ['ACE Certified', 'RYT 500'], ['Personal Training', 'Yoga'], 'Chandigarh', 8, true],
   ['tech', 'Siddharth Rao', 'Senior Software Architect', 15, ['B.Tech CSE', 'AWS Solutions Architect'], ['Cloud & DevOps', 'Web Development', 'System Design'], 'Bengaluru', 30, true],
-  ['business', 'Pooja Bansal', 'Startup & Marketing Consultant', 11, ['MBA (Marketing)'], ['Startup Strategy', 'Digital Marketing', 'Fundraising'], 'Noida', 25, false],
+  ['business', 'Priya Bansal', 'Startup & Marketing Consultant', 11, ['MBA (Marketing)'], ['Startup Strategy', 'Digital Marketing', 'Fundraising'], 'Noida', 25, false],
   ['property', 'Ar. Nikhil Menon', 'Architect & Interior Designer', 12, ['B.Arch', 'COA Registered'], ['Architecture', 'Interior Design'], 'Kochi', 20, true],
   ['veterinary', 'Dr. Farah Ali', 'Veterinarian', 8, ['BVSc & AH'], ['Dogs', 'Cats', 'Pet Nutrition'], 'Hyderabad', 10, true],
 ];

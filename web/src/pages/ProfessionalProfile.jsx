@@ -8,9 +8,11 @@ import Avatar from '../components/ui/Avatar'
 import { fetchProfessionalById, fetchProfessionalReviews } from '../lib/professionals'
 import { normalizeProfessional, normalizeReview } from '../lib/professionalDisplay'
 import { useRequireAuth } from '../context/RequireAuthContext'
+import { useFeatures } from '../lib/features'
 import { setPageMeta } from '../lib/demo'
 
 export default function ProfessionalProfile() {
+  const { video_call_enabled: videoOn } = useFeatures()
   const { id } = useParams()
   const navigate = useNavigate()
   const requireAuth = useRequireAuth()
@@ -50,8 +52,8 @@ export default function ProfessionalProfile() {
   useEffect(() => {
     if (professional) {
       setPageMeta({
-        title: `${professional.name} — Professional Profile | ArpitVarta`,
-        description: professional.bio || `Consult ${professional.name} on ArpitVarta.`,
+        title: `${professional.name} — Professional Profile | CounselA`,
+        description: professional.bio || `Consult ${professional.name} on CounselA.`,
         image: professional.photo,
       })
     }
@@ -214,10 +216,12 @@ export default function ProfessionalProfile() {
               <span className="flex items-center gap-2"><Phone size={18} /> Voice Call</span>
               <span className="text-sm font-normal">{pricePerMinCall > 0 ? `₹${pricePerMinCall}/min` : '—'}</span>
             </button>
-            <button type="button" onClick={startVideoCall} className="btn-outline w-full justify-between">
-              <span className="flex items-center gap-2"><Video size={18} /> Video Call</span>
-              <span className="text-sm font-normal">{pricePerMinVideo > 0 ? `₹${pricePerMinVideo}/min` : '—'}</span>
-            </button>
+            {videoOn && (
+              <button type="button" onClick={startVideoCall} className="btn-outline w-full justify-between">
+                <span className="flex items-center gap-2"><Video size={18} /> Video Call</span>
+                <span className="text-sm font-normal">{pricePerMinVideo > 0 ? `₹${pricePerMinVideo}/min` : '—'}</span>
+              </button>
+            )}
             <p className="text-[11px] text-text-muted text-center">Billed per minute from your wallet. End anytime.</p>
           </Card>
         </div>

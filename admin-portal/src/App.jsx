@@ -13,8 +13,14 @@ import NotificationsPage from './pages/NotificationsPage';
 import WithdrawalsPage from './pages/WithdrawalsPage';
 import CommunityPage from './pages/CommunityPage';
 import HiringsPage from './pages/HiringsPage';
+import AgentMessagesPage from './pages/AgentMessagesPage';
 import RechargeOffersPage from './pages/RechargeOffersPage';
 import SubadminsPage from './pages/SubadminsPage';
+import ViolatorsPage from './pages/ViolatorsPage';
+import AuditLogsPage from './pages/AuditLogsPage';
+import CouponsPage from './pages/CouponsPage';
+import ScheduledSessionsPage from './pages/ScheduledSessionsPage';
+import SettingsPage from './pages/SettingsPage';
 
 function ProtectedRoute({ children }) {
   const { admin, loading } = useAuth();
@@ -45,8 +51,14 @@ function AppRoutes() {
         <Route path="community" element={<CommunityPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="hirings" element={<HiringsPage />} />
+        <Route path="agent-messages" element={<AgentMessagesPage />} />
         <Route path="recharge-offers" element={<RechargeOffersPage />} />
+        <Route path="violators" element={<ViolatorsPage />} />
+        <Route path="coupons" element={<CouponsPage />} />
+        <Route path="scheduled-sessions" element={<ScheduledSessionsPage />} />
         <Route path="sub-admins" element={<SuperAdminRoute><SubadminsPage /></SuperAdminRoute>} />
+        <Route path="audit-logs" element={<SuperAdminRoute><AuditLogsPage /></SuperAdminRoute>} />
+        <Route path="settings" element={<SuperAdminRoute><SettingsPage /></SuperAdminRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

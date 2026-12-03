@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import '../api_service.dart';
+import '../device_id.dart';
 import 'dashboard_screen.dart';
 
 const List<String> _languages = [
@@ -16,8 +17,11 @@ const List<String> _languages = [
 
 
 class RegistrationScreen extends StatefulWidget {
+  /// Mobile and email were already verified with the emailed code on the first screen.
   final String phone;
-  const RegistrationScreen({super.key, required this.phone});
+  final String email;
+  final String verificationToken;
+  const RegistrationScreen({super.key, required this.phone, required this.email, required this.verificationToken});
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
@@ -27,7 +31,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   int _currentStep = 0;
   bool _submitting = false;
 
-  // Step 1
+  // Step 1 — personal (contact already verified)
+  String? _deviceId;
   final _nameCtrl = TextEditingController();
   DateTime? _dob;
   String _gender = '';
@@ -46,6 +51,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   @override
   void initState() {
     super.initState();
+    DeviceId.get().then((id) => _deviceId = id);
     ApiService.getCategories().then((c) {
       if (mounted) setState(() => _categories = c);
     }).catchError((_) {});
@@ -59,11 +65,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   // Step 3
   File? _profilePhoto;
-  String _phoneType = '';
-  final _emailCtrl = TextEditingController();
   final _aboutCtrl = TextEditingController();
+  final _platformsCtrl = TextEditingController();
   bool _worksOnline = false;
   int _hours = 4;
+
+  String get _phone => widget.phone;
+  String get _email => widget.email;
 
   bool _validateStep() {
     switch (_currentStep) {
@@ -81,9 +89,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         return true;
       case 2:
         if (_profilePhoto == null) { _showError('Please upload a profile photo'); return false; }
-        if (_phoneType.isEmpty) { _showError('Select your phone type'); return false; }
-        if (_emailCtrl.text.trim().isEmpty || !_emailCtrl.text.contains('@')) {
-          _showError('Enter a valid email address'); return false;
+        if (_worksOnline && _platformsCtrl.text.trim().isEmpty) {
+          _showError('Enter the online platforms you work on'); return false;
         }
         if (_aboutCtrl.text.trim().isEmpty) {
           _showError('Please fill in About Me'); return false;
@@ -203,8 +210,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       if (_profilePhoto != null) {
         photoUrl = await ApiService.uploadPhoto(_profilePhoto!);
       }
+      final phone = _phone;
       final result = await ApiService.submitApplication({
-        'phone': widget.phone,
+        'phone': phone,
         'name': _nameCtrl.text.trim(),
         'dob': _dob != null ? DateFormat('yyyy-MM-dd').format(_dob!) : null,
         'gender': _gender,
@@ -217,18 +225,22 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         'license_number': _licenseCtrl.text.trim(),
         'city': _cityCtrl.text.trim(),
         'profile_picture_url': photoUrl,
-        'phone_type': _phoneType,
-        'email': _emailCtrl.text.trim(),
+        'phone_type': DeviceId.platform, // detected, not asked
+        'email': _email,
+        'email_verification_token': widget.verificationToken,
+        'device_id': _deviceId ?? await DeviceId.get(),
+        'device_platform': DeviceId.platform,
         'works_online': _worksOnline,
+        'online_platforms': _worksOnline ? _platformsCtrl.text.trim() : null,
         'hours_available': _hours,
         'about_me': _aboutCtrl.text.trim(),
       });
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('agent_phone', widget.phone);
+      await prefs.setString('agent_phone', phone);
       await prefs.setString('agent_name', _nameCtrl.text.trim());
       await prefs.setString('agent_token', result['token_no'] as String? ?? '');
       if (mounted) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DashboardScreen(phone: widget.phone)));
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DashboardScreen(phone: phone)));
       }
     } catch (e) {
       if (mounted) { setState(() => _submitting = false); _showError(e.toString()); }
@@ -239,11 +251,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void dispose() {
     _pageController.dispose();
     _nameCtrl.dispose();
-    _emailCtrl.dispose();
     _aboutCtrl.dispose();
     for (final c in [_titleCtrl, _expCtrl, _qualCtrl, _licenseCtrl, _cityCtrl]) {
       c.dispose();
     }
+    _platformsCtrl.dispose();
     super.dispose();
   }
 
@@ -267,9 +279,33 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     );
   }
 
+  Widget _buildContactSection() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.success.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
+    ),
+    child: Row(children: [
+      const Icon(Icons.verified, color: AppColors.success),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_phone, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(_email, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+        ]),
+      ),
+      const Text('Verified', style: TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w600)),
+    ]),
+  );
+
   Widget _buildStep1() => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _buildContactSection(),
+      const SizedBox(height: 24),
       _sectionTitle('Personal Information'),
       const SizedBox(height: 20),
       TextField(controller: _nameCtrl, decoration: InputDecoration(labelText: 'Full Name *', prefixIcon: Icon(Icons.person_outline))),
@@ -420,20 +456,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       ),
       const SizedBox(height: 24),
 
-      // Phone type
-      const Text('What phone do you use? *', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-      const SizedBox(height: 10),
-      Row(children: [
-        _PhoneTypeCard(type: 'android', icon: Icons.android, label: 'Android', selected: _phoneType == 'android', onTap: () => setState(() => _phoneType = 'android')),
-        const SizedBox(width: 12),
-        _PhoneTypeCard(type: 'ios', icon: Icons.phone_iphone, label: 'iPhone (iOS)', selected: _phoneType == 'ios', onTap: () => setState(() => _phoneType = 'ios')),
-      ]),
-      const SizedBox(height: 20),
-
-      // Email
-      TextField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'Email Address *', prefixIcon: Icon(Icons.email_outlined))),
-      const SizedBox(height: 20),
-
       // About Me
       const Text('About Me *', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       const SizedBox(height: 6),
@@ -466,6 +488,20 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           activeThumbColor: AppColors.primary,
         ),
       ),
+      if (_worksOnline) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _platformsCtrl,
+          maxLength: 200,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Which platforms? *',
+            hintText: 'e.g. Practo, LinkedIn, Instagram',
+            prefixIcon: Icon(Icons.public),
+            counterText: '',
+          ),
+        ),
+      ],
       const SizedBox(height: 20),
 
       // Hours
@@ -579,34 +615,6 @@ class _RadioChip extends StatelessWidget {
         border: Border.all(color: selected ? AppColors.primary : AppColors.border),
       ),
       child: Text(label, style: TextStyle(color: selected ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.w500)),
-    ),
-  );
-}
-
-class _PhoneTypeCard extends StatelessWidget {
-  final String type, label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  const _PhoneTypeCard({required this.type, required this.icon, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary.withValues(alpha: 0.15) : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
-        ),
-        child: Column(children: [
-          Icon(icon, size: 32, color: selected ? AppColors.primary : AppColors.textMuted),
-          const SizedBox(height: 6),
-          Text(label, style: TextStyle(color: selected ? AppColors.primary : AppColors.textSecondary, fontWeight: selected ? FontWeight.w600 : FontWeight.normal, fontSize: 13), textAlign: TextAlign.center),
-        ]),
-      ),
     ),
   );
 }

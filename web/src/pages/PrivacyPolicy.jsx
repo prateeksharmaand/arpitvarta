@@ -8,14 +8,14 @@ const SECTIONS = [
     id: 'overview',
     heading: 'Overview',
     body: [
-      'ArpitVarta ("we", "us", "our") provides a professional consultation marketplace — through this website and our mobile apps — where you can consult verified doctors, lawyers, chartered accountants, therapists, coaches and other experts by chat, voice and video, use our AI assistant, and take part in live sessions and a community feed.',
-      'This Privacy Policy explains what personal information we collect, why we collect it, who we share it with, and the choices you have. By creating an account or using ArpitVarta, you agree to the practices described here. If you do not agree, please do not use the service.',
+      'CounselA ("we", "us", "our") provides a professional consultation marketplace — through this website and our mobile apps — where you can consult verified doctors, lawyers, chartered accountants, therapists, coaches and other experts by chat, voice and video, use our AI assistant, and take part in live sessions and a community feed.',
+      'This Privacy Policy explains what personal information we collect, why we collect it, who we share it with, and the choices you have. By creating an account or using CounselA, you agree to the practices described here. If you do not agree, please do not use the service.',
     ],
   },
   {
     id: 'collect',
     heading: 'Information We Collect',
-    body: ['Depending on how you use ArpitVarta, we collect the following:'],
+    body: ['Depending on how you use CounselA, we collect the following:'],
     list: [
       'Account details — your name, email address and password. Passwords are stored only in hashed form; we cannot read them.',
       'Profile details — phone number, gender, city and date of birth, if you choose to provide them, so professionals can advise you appropriately.',
@@ -23,7 +23,6 @@ const SECTIONS = [
       'Consultation content — messages and images you send to professionals in chat, and records of your consultations (professional, type, time, duration and charges). Voice and video calls are carried live through our real-time communication provider.',
       'Wallet and payment records — top-ups, per-minute charges, subscriptions and gifts sent. Payments are handled by our payment provider; we do not receive or store your card, UPI or bank credentials.',
       'Community activity — posts, comments, likes, live-session chat messages, gifts and reviews you submit. These may be visible to other users.',
-      'AI assistant queries — the problem descriptions you type into the AI assistant, so that we can suggest relevant professionals. Please do not include passwords, OTPs or bank details.',
       'Technical information — browser and device type, IP address, pages visited and basic diagnostic logs, collected automatically to run and secure the service.',
       'Support communications — anything you send us when you contact support, including through the live chat widget.',
     ],
@@ -35,7 +34,6 @@ const SECTIONS = [
       'To create and secure your account and log you in.',
       'To connect you with professionals and deliver chats, calls and personalised recommendations.',
       'To process payments, maintain your wallet balance and bill consultations accurately.',
-      'To generate AI assistant suggestions for the questions you ask.',
       'To send service messages such as consultation updates and notifications.',
       'To provide customer support, prevent fraud and abuse, and keep the platform safe.',
       'To understand how the service is used and to improve its features and performance.',
@@ -49,9 +47,9 @@ const SECTIONS = [
     list: [
       'Professionals you consult — they see the details needed to advise you (such as your name, profile details and the messages and documents you share during the consultation).',
       'Other users — anything you post publicly in the community, live sessions or reviews (reviews can be submitted anonymously).',
-      'Service providers who act on our behalf — payment processing (Razorpay), real-time voice/video (Agora), live-chat support (Tawk.to), hosting and infrastructure, and an AI provider (Google Gemini) that processes AI assistant queries. They may only use your information to provide their service to us.',
-      'Legal and safety reasons — where required by law or to protect the rights, safety and security of users, professionals or ArpitVarta.',
-      'Business transfers — if ArpitVarta is involved in a merger, acquisition or sale of assets, your information may be transferred, and we will tell you if that changes how it is handled.',
+      'Service providers who act on our behalf — payment processing (Razorpay), real-time voice/video (Agora), live-chat support (Tawk.to), hosting and infrastructure. They may only use your information to provide their service to us.',
+      'Legal and safety reasons — where required by law or to protect the rights, safety and security of users, professionals or CounselA.',
+      'Business transfers — if CounselA is involved in a merger, acquisition or sale of assets, your information may be transferred, and we will tell you if that changes how it is handled.',
     ],
   },
   {
@@ -92,7 +90,7 @@ const SECTIONS = [
     id: 'children',
     heading: 'Children\'s Privacy',
     body: [
-      'ArpitVarta is intended for people aged 18 and over. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, contact us and we will delete it.',
+      'CounselA is intended for people aged 18 and over. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, contact us and we will delete it.',
     ],
   },
   {
@@ -106,7 +104,7 @@ const SECTIONS = [
     id: 'changes',
     heading: 'Changes to This Policy',
     body: [
-      'We may update this policy from time to time. When we do, we will change the effective date above, and for significant changes we will give more prominent notice. Continued use of ArpitVarta after an update means you accept the revised policy.',
+      'We may update this policy from time to time. When we do, we will change the effective date above, and for significant changes we will give more prominent notice. Continued use of CounselA after an update means you accept the revised policy.',
     ],
   },
   {
@@ -122,7 +120,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      metaDescription="How ArpitVarta collects, uses, shares and protects your personal information, and the choices you have."
+      metaDescription="How CounselA collects, uses, shares and protects your personal information, and the choices you have."
       effectiveDate={EFFECTIVE_DATE}
       sections={SECTIONS}
       seeAlso={{ to: '/terms', label: 'Terms of Use' }}

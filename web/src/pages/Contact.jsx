@@ -25,7 +25,7 @@ const topics = [
 
 export default function Contact() {
   useEffect(() => {
-    setPageMeta('Contact Us | ArpitVarta', 'Get in touch with ArpitVarta support by live chat or email.')
+    setPageMeta('Contact Us | CounselA', 'Get in touch with CounselA support by live chat or email.')
   }, [])
 
   return (

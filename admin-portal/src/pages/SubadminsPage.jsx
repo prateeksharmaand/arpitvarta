@@ -15,6 +15,9 @@ const PERMISSIONS = [
   { key: 'notifications', label: 'Notifications' },
   { key: 'hirings', label: 'Hirings' },
   { key: 'recharge_offers', label: 'Recharge Offers' },
+  { key: 'moderation', label: 'Rule Violators' },
+  { key: 'coupons', label: 'Coupons & Offers' },
+  { key: 'scheduled_sessions', label: 'Advance Sessions' },
 ];
 
 function SubadminModal({ isOpen, onClose, onSave, mode = 'create', initialData = null }) {

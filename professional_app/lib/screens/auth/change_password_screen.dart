@@ -8,7 +8,10 @@ import '../../providers/auth_provider.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   final bool isSettings;
-  const ChangePasswordScreen({super.key, this.isSettings = false});
+  /// The temporary password the professional just signed in with. When given,
+  /// it is filled in silently so they don't have to type it a second time.
+  final String? temporaryPassword;
+  const ChangePasswordScreen({super.key, this.isSettings = false, this.temporaryPassword});
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -19,6 +22,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _currentCtrl = TextEditingController();
   final _newCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+
+  /// First-login flow with the temporary password already known from sign-in
+  bool _askTemporary = false; // set if the pre-filled temporary password was rejected
+  bool get _knowsTemporary => !widget.isSettings && !_askTemporary && (widget.temporaryPassword?.isNotEmpty ?? false);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_knowsTemporary) _currentCtrl.text = widget.temporaryPassword!;
+  }
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
@@ -57,7 +70,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         }
       }
     } catch (e) {
-      setState(() { _error = e.toString().replaceAll('Exception: ', ''); _loading = false; });
+      setState(() {
+        _error = e.toString().replaceAll('Exception: ', '');
+        _loading = false;
+        // If the pre-filled temporary password was rejected, let them type it
+        if (!widget.isSettings && !_askTemporary && (widget.temporaryPassword?.isNotEmpty ?? false)) { _askTemporary = true; _currentCtrl.clear(); }
+      });
     }
   }
 
@@ -75,13 +93,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ) : null,
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: Theme.of(context).brightness == Brightness.dark
-                ? [const Color(0xFF0D1A3A), const Color(0xFF0D0D0D)]
-                : [const Color(0xFFE6F0FF), const Color(0xFFFFFFFF)],
-          ),
+          color: Theme.of(context).brightness == Brightness.dark ? null : context.clr.bg,
+          gradient: Theme.of(context).brightness == Brightness.dark
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0D1A3A), Color(0xFF0D0D0D)],
+                )
+              : null,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -94,11 +113,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   Container(
                     width: 56, height: 56,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7C3AED).withValues(alpha: 0.15),
+                      color: context.clr.accent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.3)),
+                      border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
                     ),
-                    child: const Icon(Icons.lock_reset_rounded, color: Color(0xFF7C3AED), size: 28),
+                    child: Icon(Icons.lock_reset_rounded, color: context.clr.accent, size: 28),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -112,15 +131,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
+                      color: context.clr.accent.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.2)),
+                      border: Border.all(color: context.clr.accent.withValues(alpha: 0.2)),
                     ),
                     child: Row(children: [
-                      const Icon(Icons.info_outline, color: Color(0xFF7C3AED), size: 16),
+                      Icon(Icons.info_outline, color: context.clr.accent, size: 16),
                       const SizedBox(width: 8),
                       Expanded(child: Text(
-                        'This step is mandatory. Use the temporary password sent to your email.',
+                        _knowsTemporary
+                            ? 'This step is mandatory. Choose a new password to replace the temporary one from your email.'
+                            : 'This step is mandatory. Use the temporary password sent to your email.',
                         style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4),
                       )),
                     ]),
@@ -150,14 +171,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 Form(
                   key: _formKey,
                   child: Column(children: [
-                    _PasswordField(
-                      controller: _currentCtrl,
-                      label: widget.isSettings ? 'Current Password' : 'Temporary Password (from email)',
-                      obscure: _obscureCurrent,
-                      onToggle: () => setState(() => _obscureCurrent = !_obscureCurrent),
-                      validator: (v) => v!.isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 16),
+                    // Not asked again when the temporary password was just used to sign in
+                    if (!_knowsTemporary) ...[
+                      _PasswordField(
+                        controller: _currentCtrl,
+                        label: widget.isSettings ? 'Current Password' : 'Temporary Password (from email)',
+                        obscure: _obscureCurrent,
+                        onToggle: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                        validator: (v) => v!.isEmpty ? 'Required' : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     _PasswordField(
                       controller: _newCtrl,
                       label: 'New Password',
@@ -183,7 +207,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   child: ElevatedButton(
                     onPressed: _loading ? null : _submit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7C3AED),
+                      backgroundColor: context.clr.accent,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),

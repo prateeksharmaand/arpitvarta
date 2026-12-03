@@ -1,4 +1,4 @@
-# ArpitVarta — Deployment Guide
+# CounselA — Deployment Guide
 
 ---
 
@@ -19,7 +19,7 @@ cd arpitvartaapp
 
 ### 2. Configure backend env
 
-Create `backend/.env.local` from the example and add your Razorpay / Agora / Gemini keys (all optional locally — the app falls back to demo payments and keyword-based AI routing):
+Create `backend/.env.local` from the example and add your Razorpay / Agora keys (all optional locally — the app falls back to demo payments):
 
 ```bash
 cp backend/.env.example backend/.env.local
@@ -142,7 +142,7 @@ docker compose restart nginx
 
 ```bash
 bash deploy/redeploy.sh backend        # Backend API only
-bash deploy/redeploy.sh web            # ArpitVarta consumer site only
+bash deploy/redeploy.sh web            # CounselA consumer site only
 bash deploy/redeploy.sh professional     # Professional portal only
 bash deploy/redeploy.sh admin          # Admin portal only
 ```
@@ -186,11 +186,6 @@ RAZORPAY_KEY_ID=rzp_live_xxxx
 RAZORPAY_KEY_SECRET=your_razorpay_secret
 AGORA_APP_ID=your_agora_app_id
 AGORA_APP_CERTIFICATE=your_agora_certificate
-
-# AI assistant (server-side only)
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
-AI_FREE_DAILY_LIMIT=5
 
 # Welcome emails for newly activated professionals
 SMTP_HOST=smtp.hostinger.com
@@ -272,7 +267,7 @@ flutter build apk --release --split-per-abi
 
 ### Keystore files (not in git)
 
-Create **new** upload keystores for the ArpitVarta apps — do not reuse GrahVarta's signing keys:
+Create **new** upload keystores for the CounselA apps — do not reuse GrahVarta's signing keys:
 
 ```bash
 keytool -genkey -v -keystore android/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
@@ -290,7 +285,7 @@ storeFile=upload-keystore.jks
 
 ## Firebase Setup
 
-Create a new Firebase project for ArpitVarta and register `com.arpitvarta.user` and `com.arpitvarta.pro`. Download each app's `google-services.json` into its `android/app/` folder (the Gradle build enables the Google Services plugin only when that file exists) and put the Admin SDK service-account JSON in `FIREBASE_SERVICE_ACCOUNT` / `FIREBASE_SERVICE_ACCOUNT_PROFESSIONAL`.
+Create a new Firebase project for CounselA and register `com.arpitvarta.user` and `com.arpitvarta.pro`. Download each app's `google-services.json` into its `android/app/` folder (the Gradle build enables the Google Services plugin only when that file exists) and put the Admin SDK service-account JSON in `FIREBASE_SERVICE_ACCOUNT` / `FIREBASE_SERVICE_ACCOUNT_PROFESSIONAL`.
 
 Required files (not in git):
 - `user_app/android/app/google-services.json`

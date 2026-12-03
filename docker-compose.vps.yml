@@ -1,4 +1,4 @@
-# ArpitVarta on the GrahVarta VPS, served at https://arpitvarta.grahvarta.com
+# CounselA on the GrahVarta VPS, served at https://arpitvarta.grahvarta.com
 #
 # GrahVarta's nginx container already owns ports 80/443, so this stack has no
 # nginx and publishes no ports. The web-facing services join GrahVarta's

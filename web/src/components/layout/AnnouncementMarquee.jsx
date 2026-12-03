@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom'
+import { useFeatures } from '../../lib/features'
 
 const messages = [
-  { text: 'Chat, Call or Video with verified professionals', to: '/professionals' },
-  { text: 'Not sure whom to consult? Ask our AI assistant', to: '/ask-ai' },
+  { text: 'Chat, Call or Video with verified professionals', textNoVideo: 'Chat or Call with verified professionals', to: '/professionals' },
   { text: 'Doctors available 24×7 for quick advice', to: '/professional/doctor' },
   { text: 'Legal help for property, family & consumer issues', to: '/professional/legal' },
   { text: 'File your ITR & GST with expert CAs', to: '/professional/finance' },
   { text: 'Get 50% extra on your first wallet recharge', to: '/account' },
 ]
 
-function Track({ hidden }) {
+function Track({ hidden, videoOn }) {
   return (
     <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
       {messages.map((m) => (
@@ -19,7 +19,7 @@ function Track({ hidden }) {
             tabIndex={hidden ? -1 : undefined}
             className="px-6 text-xs sm:text-sm font-medium text-white hover:underline whitespace-nowrap"
           >
-            {m.text}
+            {!videoOn && m.textNoVideo ? m.textNoVideo : m.text}
           </Link>
           <span className="text-white/60 text-xs" aria-hidden="true">✦</span>
         </li>
@@ -29,6 +29,7 @@ function Track({ hidden }) {
 }
 
 export default function AnnouncementMarquee() {
+  const { video_call_enabled: videoOn } = useFeatures()
   return (
     <div
       className="group overflow-hidden bg-gradient-to-r from-brand-dark via-brand to-secondary py-2"
@@ -36,8 +37,8 @@ export default function AnnouncementMarquee() {
       aria-label="Highlights"
     >
       <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none">
-        <Track />
-        <Track hidden />
+        <Track videoOn={videoOn} />
+        <Track hidden videoOn={videoOn} />
       </div>
     </div>
   )

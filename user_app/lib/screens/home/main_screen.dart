@@ -1,3 +1,4 @@
+import '../../widgets/sliding_indexed_stack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:badges/badges.dart' as badges;
@@ -9,7 +10,6 @@ import '../../theme/app_theme.dart';
 import 'home_screen.dart';
 import '../marketplace/marketplace_screen.dart';
 import '../live/live_screen.dart';
-import '../ai/ai_assistant_screen.dart';
 import '../profile/profile_screen.dart';
 
 // Global notifier to switch tabs from anywhere
@@ -30,7 +30,6 @@ class _MainScreenState extends State<MainScreen> {
   static const _screens = [
     HomeScreen(),
     MarketplaceScreen(),
-    AiAssistantScreen(),
     LiveScreen(),
     ProfileScreen(),
   ];
@@ -49,7 +48,10 @@ class _MainScreenState extends State<MainScreen> {
 
   void _onTabChange() {
     final i = mainTabNotifier.value;
-    setState(() { _visited.add(i); _currentIndex = i; });
+    setState(() {
+      _visited.add(i);
+      _currentIndex = i;
+    });
   }
 
   Future<bool> _onWillPop() async {
@@ -85,10 +87,12 @@ class _MainScreenState extends State<MainScreen> {
       child: WillPopScope(
         onWillPop: _onWillPop,
         child: Scaffold(
-          body: IndexedStack(
+          // Tabs slide in / out when switching (each keeps its state, as with IndexedStack)
+          body: SlidingIndexedStack(
             index: _currentIndex,
-            children: List.generate(_screens.length, (i) =>
-              _visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
+            children: List.generate(
+              _screens.length,
+              (i) => _visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
             ),
           ),
           bottomNavigationBar: _buildBottomNav(),
@@ -97,60 +101,91 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  /// Floating pill bar: a rounded white bar with a soft shadow, floating above the page;
+  /// the open tab shows a light orange pill with its name, the others just an outline icon.
   Widget _buildBottomNav() {
     return Container(
-      decoration: BoxDecoration(
-        color: context.clr.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 20)],
-      ),
-      child: SafeArea(
+      color: context.clr.bg, // page colour around the bar, so it reads as floating
+      // Sits just above the home indicator: the bottom inset minus 14 px (34 → 20 on iPhones),
+      // at least 8 px on phones without one
+      child: Padding(
+        padding: EdgeInsets.only(bottom: (MediaQuery.viewPaddingOf(context).bottom - 14).clamp(8.0, 40.0)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _navItem(icon: Icons.home_rounded, index: 0, label: 'Home'),
-              _navItem(icon: Icons.people_rounded, index: 1, label: 'Experts'),
-              _navItem(icon: Icons.auto_awesome, index: 2, label: 'Ask AI'),
-              _navItem(icon: Icons.live_tv_rounded, index: 3, label: 'Live'),
-              _navItem(icon: Icons.person_rounded, index: 4, label: 'Profile'),
-            ],
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              color: context.clr.surface,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 18, offset: const Offset(0, 6))],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _navItem(icon: Icons.home_rounded, outline: Icons.home_outlined, index: 0, label: 'Home'),
+                _navItem(icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 1, label: 'Experts'),
+                _navItem(icon: Icons.live_tv_rounded, outline: Icons.live_tv_outlined, index: 2, label: 'Live'),
+                _navItem(icon: Icons.person_rounded, outline: Icons.person_outline_rounded, index: 3, label: 'Profile'),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _navItem({required IconData icon, required int index, required String label, String? badge}) {
+  Widget _navItem({required IconData icon, required IconData outline, required int index, required String label, String? badge}) {
     final isSelected = index == _currentIndex;
-    Widget iconWidget = Icon(icon, color: isSelected ? Colors.white : context.clr.txtMuted, size: 22);
+    Widget iconWidget = Icon(isSelected ? icon : outline, color: isSelected ? context.clr.accent : context.clr.txtMuted, size: 22);
 
     if (badge != null && !isSelected) {
       iconWidget = badges.Badge(
-        badgeContent: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 8)),
+        badgeContent: Text(badge, style: TextStyle(color: context.clr.onAccent, fontSize: 8)),
         badgeStyle: badges.BadgeStyle(badgeColor: context.clr.error),
         child: iconWidget,
       );
     }
 
-    return GestureDetector(
-      onTap: () => setState(() { _visited.add(index); _currentIndex = index; mainTabNotifier.value = index; }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? context.clr.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+    // Only the open tab is flexible: the closed icons keep their size and the open tab takes
+    // the rest, so its name fits (and shortens with an ellipsis on very narrow phones).
+    final item = Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() {
+          _visited.add(index);
+          _currentIndex = index;
+          mainTabNotifier.value = index;
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.symmetric(horizontal: isSelected ? 14 : 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: isSelected ? context.clr.accent.withValues(alpha: 0.14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            iconWidget,
+            // The open tab's name slides in next to its icon
+            Flexible(
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                child: isSelected
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ]),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          iconWidget,
-          if (isSelected) ...[
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
-          ],
-        ]),
       ),
     );
+    return isSelected ? Flexible(child: item) : item;
   }
 }

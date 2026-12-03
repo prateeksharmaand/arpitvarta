@@ -7,8 +7,10 @@ import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
 import { RequireAuthProvider } from './context/RequireAuthContext'
 import { installI18n } from '@i18n'
+import { initAnalytics } from './lib/analytics'
 
 installI18n()
+initAnalytics('web')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,4 +1,8 @@
+import '../booking/my_bookings_screen.dart';
+import '../offers/coupons_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_strings.dart';
 import '../../providers/auth_provider.dart';
@@ -8,7 +12,63 @@ import '../../theme/app_theme.dart';
 import '../auth/login_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../consultation/chat_history_screen.dart';
+import '../../utils/invite_share.dart';
 import 'edit_profile_screen.dart';
+
+class _InviteCard extends StatelessWidget {
+  final String? name;
+  const _InviteCard({this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.clr.accent;
+    return Builder(
+      builder: (btnContext) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => InviteShare.share(btnContext, inviterName: name),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [accent.withValues(alpha: 0.18), accent.withValues(alpha: 0.06)]),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 44, height: 44,
+                decoration: BoxDecoration(color: accent.withValues(alpha: 0.2), shape: BoxShape.circle),
+                child: Icon(Icons.card_giftcard_rounded, color: accent),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.s.inviteFriends, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 15)),
+                  const SizedBox(height: 2),
+                  Text(context.s.inviteSubtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                ]),
+              ),
+              Icon(Icons.share_rounded, color: accent),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the mail app addressed to support; falls back to showing the address.
+Future<void> _contactSupport(BuildContext context) async {
+  final uri = Uri(scheme: 'mailto', path: 'support@arpitvarta.com', query: 'subject=CounselA app help');
+  final fallback = context.s.helpEmailFallback;
+  final messenger = ScaffoldMessenger.of(context);
+  bool opened = false;
+  try {
+    opened = await launchUrl(uri);
+  } catch (_) {}
+  if (!opened) messenger.showSnackBar(SnackBar(content: Text(fallback)));
+}
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -34,6 +94,7 @@ class ProfileScreen extends StatelessWidget {
                 Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
               }
             },
+            style: TextButton.styleFrom(minimumSize: const Size(48, 40), maximumSize: const Size(180, 48), padding: const EdgeInsets.symmetric(horizontal: 12)),
             child: Text(s.signOut, style: TextStyle(color: accentColor)),
           ),
         ],
@@ -53,14 +114,20 @@ class ProfileScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: accentColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
                 child: Text('📍 ${user.city}', style: TextStyle(color: accentColor, fontSize: 13)),
               ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            _InviteCard(name: user?.name),
+            const SizedBox(height: 20),
             _buildSection(context, s.account, cardColor, textMuted, [
               _buildTile(context, Icons.person_outline, s.editProfile, '', textMuted, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
               _buildTile(context, Icons.account_balance_wallet_outlined, s.wallet, 'Balance, recharge & plans', accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
-              _buildTile(context, Icons.chat_bubble_outline_rounded, 'Chat History', 'All professional conversations', accentColor, accentColor,
+              _buildTile(context, Icons.chat_bubble_outline_rounded, s.chatHistory, s.allConversations, accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatHistoryScreen()))),
+              _buildTile(context, Icons.event_available_rounded, 'My bookings', 'Your advance sessions', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
+              _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen()))),
               _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textMuted, accentColor,
                   onTap: () => _showPrivacyPolicy(context, cardColor, accentColor, textMuted)),
               _buildLanguageTile(context, s, accentColor, textMuted),
@@ -68,8 +135,13 @@ class ProfileScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 16),
             _buildSection(context, s.about, cardColor, textMuted, [
-              _buildTile(context, Icons.help_outline, s.helpSupport, '', textMuted, accentColor),
-              _buildTile(context, Icons.info_outline, s.appVersion, '1.0.0', textMuted, accentColor),
+              _buildTile(context, Icons.help_outline, s.helpSupport, 'support@arpitvarta.com', textMuted, accentColor,
+                  onTap: () => _contactSupport(context)),
+              FutureBuilder<PackageInfo>(
+                future: PackageInfo.fromPlatform(),
+                builder: (context, snap) => _buildTile(context, Icons.info_outline, s.appVersion,
+                    snap.hasData ? '${snap.data!.version} (${snap.data!.buildNumber})' : '', textMuted, accentColor),
+              ),
             ]),
             const SizedBox(height: 100),
           ],
@@ -84,16 +156,17 @@ class ProfileScreen extends StatelessWidget {
     return ListTile(
       leading: Icon(isDark ? Icons.dark_mode : Icons.light_mode, color: accentColor, size: 22),
       title: Text(
-        isDark ? 'Dark Theme' : 'Light Theme',
+        isDark ? context.s.darkTheme : context.s.lightTheme,
         style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15),
       ),
       subtitle: Text(
-        isDark ? 'Switch to light mode' : 'Switch to dark mode',
+        isDark ? context.s.switchToLight : context.s.switchToDark,
         style: TextStyle(color: textMuted, fontSize: 12),
       ),
       trailing: Switch(
         value: isDark,
-        activeThumbColor: accentColor,
+        activeThumbColor: context.clr.onAccent,
+        activeTrackColor: accentColor,
         onChanged: (_) => context.read<ThemeProvider>().toggle(),
       ),
     );
@@ -130,7 +203,10 @@ class ProfileScreen extends StatelessWidget {
           color: sheetBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Column(
+        // Transparent Material so the language rows show their tap ripple
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
@@ -162,6 +238,7 @@ class ProfileScreen extends StatelessWidget {
               );
             }),
           ],
+        ),
         ),
       ),
     );
@@ -206,7 +283,7 @@ class ProfileScreen extends StatelessWidget {
                   body: 'We collect information you provide directly to us, such as your name, email address, phone number and city, the messages and files you share in consultations, and the questions you ask our AI assistant.',
                 ),
                 _PolicySection(title: '2. How We Use Your Information', accentColor: accentColor, textSecondary: textSecondary,
-                  body: 'Your personal data is used to:\n• Connect you with verified professionals on our platform\n• Suggest the right kind of expert through our AI assistant\n• Process payments for consultations and subscriptions\n• Send notifications about sessions and offers\n• Keep the platform safe and prevent fraud',
+                  body: 'Your personal data is used to:\n• Connect you with verified professionals on our platform\n• Process payments for consultations and subscriptions\n• Send notifications about sessions and offers\n• Keep the platform safe and prevent fraud',
                 ),
                 _PolicySection(title: '3. Sensitive Information', accentColor: accentColor, textSecondary: textSecondary,
                   body: 'Health, legal and financial details you share with a professional are treated as sensitive. They are visible only to the professional you consult and are never sold or shared for marketing purposes.',
@@ -242,20 +319,19 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildAvatar(BuildContext context, user, Color accentColor) {
     final name = user?.name ?? 'U';
     final gradStart = context.clr.accent;
-    final gradEnd = context.clr.accentAlt;
     return Container(
       width: 90, height: 90,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [gradStart, gradEnd]),
+        color: gradStart,
         boxShadow: [BoxShadow(color: gradStart.withValues(alpha: 0.3), blurRadius: 20, spreadRadius: 5)],
       ),
       child: user?.avatarUrl != null
           ? ClipOval(child: Image.network(user!.avatarUrl!, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Center(child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                  style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold)))))
+                  style: TextStyle(fontSize: 36, color: context.clr.onAccent, fontWeight: FontWeight.bold)))))
           : Center(child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U',
-              style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold))),
+              style: TextStyle(fontSize: 36, color: context.clr.onAccent, fontWeight: FontWeight.bold))),
     );
   }
 
@@ -265,8 +341,11 @@ class ProfileScreen extends StatelessWidget {
       children: [
         Text(title, style: TextStyle(color: textMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(16)),
+        // Material (not a decorated Container) so the tiles' tap ripple is visible
+        Material(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
           child: Column(children: children),
         ),
       ],

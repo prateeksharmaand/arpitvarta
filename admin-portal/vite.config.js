@@ -9,6 +9,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Override for local testing: VITE_API_PROXY=https://api.example.com npm run dev
       '/api': process.env.VITE_API_PROXY || 'http://localhost:3000',
     },
   },

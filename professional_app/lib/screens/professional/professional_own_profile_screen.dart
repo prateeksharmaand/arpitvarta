@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'blocked_users_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../cubits/own_profile_cubit.dart';
@@ -11,6 +12,11 @@ import '../auth/login_screen.dart';
 import '../auth/change_password_screen.dart';
 import 'professional_earnings_screen.dart';
 import 'professional_setup_profile_screen.dart';
+import 'performance_screen.dart';
+import '../settings/sound_settings_screen.dart';
+import '../settings/weekly_schedule_screen.dart';
+import '../../services/feature_flags.dart';
+import '../settings/chat_tools_screen.dart';
 
 
 class ProfessionalOwnProfileScreen extends StatelessWidget {
@@ -147,7 +153,7 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
         return Scaffold(
           appBar: AppBar(
             backgroundColor: context.clr.surface,
-            title: const Text('My Profile', style: TextStyle(color: Colors.white)),
+            title: Text('My Profile', style: TextStyle(color: context.clr.txtPrimary)),
             actions: [
               if (!state.editing)
                 IconButton(
@@ -292,6 +298,7 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
 
   Widget _infoCard(BuildContext context, String title, String content) {
     return Container(
+      width: double.infinity, // full width of the page, like the other profile cards
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
@@ -329,6 +336,7 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
 
   Widget _ratesCard(BuildContext context, ProfessionalProfile profile) {
     return Container(
+      width: double.infinity, // full width of the page, like the other profile cards
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
@@ -338,7 +346,7 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
         Row(children: [
           _rateItem(context, 'Chat', profile.perMinuteRateChat),
           _rateItem(context, 'Call', profile.perMinuteRateCall),
-          _rateItem(context, 'Video', profile.perMinuteRateVideo),
+          if (FeatureFlags.videoEnabled) _rateItem(context, 'Video', profile.perMinuteRateVideo),
         ]),
       ]),
     );
@@ -390,7 +398,7 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Earnings & Wallet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-            Text('View transactions & request withdrawal', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text('View earnings & transactions', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
           ])),
           Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
         ]),
@@ -422,6 +430,46 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen(isSettings: true))),
         ),
         const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.calendar_month_outlined,
+          title: 'Weekly schedule',
+          subtitle: 'Days and times you are available',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WeeklyScheduleScreen())),
+        ),
+        const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.notifications_active_outlined,
+          title: 'Sounds & vibration',
+          subtitle: 'Ringtones for requests and messages',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SoundSettingsScreen())),
+        ),
+        const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.waving_hand_outlined,
+          title: 'Welcome & saved replies',
+          subtitle: 'Auto welcome message and saved replies',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatToolsScreen())),
+        ),
+        const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.insights_rounded,
+          title: 'Performance',
+          subtitle: 'Detailed report of your consultations',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PerformanceScreen())),
+        ),
+        const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.block_rounded,
+          title: 'Blocked users',
+          subtitle: 'People who cannot contact you',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockedUsersScreen())),
+        ),
+        const SizedBox(height: 4),
         Row(children: [
           Container(
             width: 44, height: 44,
@@ -436,7 +484,8 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
           Switch(
             value: themeProvider.isDark,
             onChanged: (_) => themeProvider.toggle(),
-            activeThumbColor: context.clr.accent,
+            activeThumbColor: Colors.white,
+            activeTrackColor: context.clr.accent,
           ),
         ]),
       ]),

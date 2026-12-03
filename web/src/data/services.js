@@ -24,7 +24,7 @@ export const testimonials = [
   {
     id: 4,
     name: 'Suresh K.',
-    text: 'I wasn’t sure if I needed a lawyer or a CA for a GST notice. The AI assistant pointed me to a tax consultant who sorted it in one session. Very smart way to start.',
+    text: 'I wasn’t sure if I needed a lawyer or a CA for a GST notice. Browsing by category led me to a tax consultant who sorted it in one session. Very smart way to start.',
     rating: 4,
     city: 'Bengaluru',
   },

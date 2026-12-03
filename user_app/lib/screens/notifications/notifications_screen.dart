@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -24,18 +25,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final data = await ApiService.getNotifications();
       if (mounted) setState(() { _notifications = data; _isLoading = false; });
     } catch (_) {
-      if (mounted) setState(() { _notifications = _demoNotifications(); _isLoading = false; });
+      if (mounted) {
+        setState(() { _notifications = []; _isLoading = false; });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't load notifications. Check your connection.")));
+      }
     }
   }
 
-  List<Map<String, dynamic>> _demoNotifications() => [
-    {'id': '1', 'title': '✨ New experts in your city', 'body': '5 verified lawyers and CAs just joined near you.', 'type': 'new_experts', 'is_read': false, 'created_at': DateTime.now().subtract(const Duration(hours: 1)).toIso8601String()},
-    {'id': '2', 'title': '🔴 CA Neha Agarwal is Live!', 'body': 'ITR filing Q&A — join now', 'type': 'live_started', 'is_read': false, 'created_at': DateTime.now().subtract(const Duration(hours: 2)).toIso8601String()},
-    {'id': '3', 'title': '✅ Consultation completed', 'body': 'Your 12-minute session with Dr. Priya Nair — ₹180 charged', 'type': 'consultation_ended', 'is_read': true, 'created_at': DateTime.now().subtract(const Duration(days: 1)).toIso8601String()},
-    {'id': '4', 'title': '💰 Wallet credited', 'body': '₹500 added to your wallet successfully', 'type': 'wallet_credit', 'is_read': true, 'created_at': DateTime.now().subtract(const Duration(days: 2)).toIso8601String()},
-    {'id': '5', 'title': '🎁 Recharge offer', 'body': 'Get 50% extra on your next wallet recharge.', 'type': 'offer', 'is_read': true, 'created_at': DateTime.now().subtract(const Duration(days: 3)).toIso8601String()},
-    {'id': '6', 'title': '⭐ New review received', 'body': 'Rahul M. left you a 5-star review', 'type': 'review', 'is_read': true, 'created_at': DateTime.now().subtract(const Duration(days: 4)).toIso8601String()},
-  ];
 
   Future<void> _markAllRead() async {
     await ApiService.markAllNotificationsRead();
@@ -83,24 +79,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
           const Text('Notifications'),
           if (unreadCount > 0) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(12)),
-              child: Text('$unreadCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: Text('$unreadCount', style: TextStyle(color: context.clr.onAccent, fontSize: 11, fontWeight: FontWeight.bold)),
             ),
           ],
         ]),
         actions: [
           if (unreadCount > 0)
-            TextButton(onPressed: _markAllRead, child: const Text('Mark all read', style: TextStyle(color: Colors.white, fontSize: 12))),
+            TextButton(onPressed: _markAllRead, child: Text('Mark all read', style: TextStyle(color: context.clr.accent, fontSize: 12))),
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.list()
           : _notifications.isEmpty
               ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.notifications_none, size: 64, color: context.clr.txtMuted),

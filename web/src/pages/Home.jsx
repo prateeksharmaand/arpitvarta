@@ -14,6 +14,7 @@ import { normalizeProfessional } from '../lib/professionalDisplay'
 import { useCategories } from '../hooks/useCategories'
 import { testimonials } from '../data/services'
 import { blogArticles } from '../data/blog'
+import { useFeatures } from '../lib/features'
 import { setPageMeta } from '../lib/demo'
 
 const examplePrompts = [
@@ -27,7 +28,7 @@ const quickActions = [
   { label: 'Chat', hint: 'type at your pace', icon: MessageCircle, to: '/professionals' },
   { label: 'Voice Call', hint: 'talk it through', icon: Phone, to: '/professionals' },
   { label: 'Video Call', hint: 'face to face', icon: Video, to: '/professionals' },
-  { label: 'Ask AI', hint: 'find the right expert', icon: Sparkles, to: '/ask-ai' },
+  { label: 'Browse', hint: 'find the right expert', icon: Search, to: '/professionals' },
 ]
 
 const trustChips = [
@@ -37,7 +38,7 @@ const trustChips = [
 ]
 
 const steps = [
-  { icon: Search, title: 'Tell us what you need', text: 'Browse a category or describe your problem to our AI assistant — it suggests the right kind of expert.' },
+  { icon: Search, title: 'Tell us what you need', text: 'Browse a category or search for your problem to find the right kind of expert.' },
   { icon: UserRound, title: 'Pick a professional', text: 'Compare qualifications, experience, languages, ratings and per-minute rates.' },
   { icon: MessageCircle, title: 'Consult instantly', text: 'Chat, call or video. Pay per minute from your wallet and end whenever you like.' },
 ]
@@ -50,13 +51,15 @@ const whyUs = [
 ]
 
 export default function Home() {
+  const { video_call_enabled: videoOn } = useFeatures()
+  const actions = quickActions.filter((a) => videoOn || a.label !== 'Video Call')
   const navigate = useNavigate()
   const categories = useCategories()
   const [problem, setProblem] = useState('')
 
   useEffect(() => {
     setPageMeta(
-      'ArpitVarta — Talk to Doctors, Lawyers, CAs & Experts Online',
+      'CounselA — Talk to Doctors, Lawyers, CAs & Experts Online',
       'Consult verified professionals of any field over chat, voice or video. Doctors, lawyers, chartered accountants, therapists, career coaches, tutors and more — pay per minute.'
     )
   }, [])
@@ -84,7 +87,7 @@ export default function Home() {
   function submitProblem(e) {
     e.preventDefault()
     const q = problem.trim()
-    navigate(q ? `/ask-ai?q=${encodeURIComponent(q)}` : '/ask-ai')
+    navigate(q ? `/professionals?q=${encodeURIComponent(q)}` : '/professionals')
   }
 
   return (
@@ -112,7 +115,7 @@ export default function Home() {
             </p>
 
             <form onSubmit={submitProblem} className="card !p-2 flex items-center gap-2 max-w-xl mb-3 shadow-lg">
-              <Sparkles size={18} className="text-brand ml-2 shrink-0" />
+              <Search size={18} className="text-brand ml-2 shrink-0" />
               <input
                 value={problem}
                 onChange={(e) => setProblem(e.target.value)}
@@ -121,7 +124,7 @@ export default function Home() {
                 aria-label="Describe your problem"
               />
               <button type="submit" className="btn-primary !py-2.5 !px-4 text-sm shrink-0">
-                Ask AI <ArrowRight size={15} />
+                Search <ArrowRight size={15} />
               </button>
             </form>
             <div className="flex flex-wrap gap-2 mb-8 max-w-xl">
@@ -129,7 +132,7 @@ export default function Home() {
                 <button
                   key={p}
                   type="button"
-                  onClick={() => navigate(`/ask-ai?q=${encodeURIComponent(p)}`)}
+                  onClick={() => navigate(`/professionals?q=${encodeURIComponent(p)}`)}
                   className="text-xs px-3 py-1.5 rounded-full bg-surface-light text-text-secondary hover:text-brand transition-colors"
                 >
                   {p}
@@ -165,8 +168,8 @@ export default function Home() {
 
       {/* Quick actions — overlaps the hero */}
       <section className="container-page relative z-10 -mt-16 sm:-mt-20">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {quickActions.map(({ label, hint, icon: Icon, to }) => (
+        <div className={`grid grid-cols-2 ${actions.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
+          {actions.map(({ label, hint, icon: Icon, to }) => (
             <Link key={label} to={to} className="card flex items-center gap-3 hover:border-brand/50 transition-colors shadow-lg">
               <span className="w-11 h-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
                 <Icon size={20} />
@@ -248,7 +251,7 @@ export default function Home() {
 
       {/* Why us */}
       <Reveal as="section" className="container-page py-12 sm:py-16">
-        <SectionHeading eyebrow="Why ArpitVarta" title="Built to be trusted" />
+        <SectionHeading eyebrow="Why CounselA" title="Built to be trusted" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
           {whyUs.map(({ icon: Icon, title, text }) => (
             <div key={title} className="card">
@@ -273,7 +276,7 @@ export default function Home() {
             <p className="text-brand text-xs font-semibold uppercase tracking-wide mb-1">For professionals</p>
             <h2 className="text-xl sm:text-2xl font-bold mb-2">Are you an expert? Earn from every minute you consult.</h2>
             <p className="text-sm text-text-secondary max-w-2xl">
-              Join ArpitVarta as a doctor, lawyer, CA, coach, tutor or any other professional. Set your own rates,
+              Join CounselA as a doctor, lawyer, CA, coach, tutor or any other professional. Set your own rates,
               go online when you want and get paid weekly.
             </p>
           </div>
@@ -308,14 +311,14 @@ export default function Home() {
           <Sparkles size={120} className="absolute -right-4 -bottom-6 text-white/10" aria-hidden="true" />
           <h2 className="relative text-2xl sm:text-4xl font-extrabold mb-3">Get expert advice today</h2>
           <p className="relative text-white/90 max-w-xl mx-auto mb-7 text-sm sm:text-base">
-            Talk to a verified professional now, or let our AI assistant point you to the right one.
+            Talk to a verified professional now — chat or call, and pay only for the minutes you use.
           </p>
           <div className="relative flex flex-wrap justify-center gap-3">
             <Link to="/professionals" className="inline-flex items-center gap-2 bg-white text-brand-dark font-semibold py-3 px-6 rounded-xl hover:bg-white/90 transition-colors">
               <MessageCircle size={18} /> Talk to a Professional
             </Link>
-            <Link to="/ask-ai" className="inline-flex items-center gap-2 border border-white/70 text-white font-semibold py-3 px-6 rounded-xl hover:bg-white/10 transition-colors">
-              <Sparkles size={16} /> Ask AI
+            <Link to="/become-a-professional" className="inline-flex items-center gap-2 border border-white/70 text-white font-semibold py-3 px-6 rounded-xl hover:bg-white/10 transition-colors">
+              <Briefcase size={16} /> Become a Professional
             </Link>
           </div>
         </div>

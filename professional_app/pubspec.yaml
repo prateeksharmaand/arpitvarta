@@ -1,5 +1,5 @@
 name: arpitvarta_pro
-description: ArpitVarta Pro - App for professionals
+description: CounselA Pro - App for professionals
 publish_to: none
 version: 2.0.0+2
 
@@ -67,6 +67,14 @@ dependencies:
   pull_to_refresh: ^2.0.0
 
   cupertino_icons: ^1.0.2
+  pinenacl: ^0.6.0
+  cryptography: ^2.7.0
+  vibration: ^3.2.1
+  firebase_analytics: ^12.6.1
+  package_info_plus: ^10.2.2
+  record: ^7.2.0
+  path_provider: ^2.1.6
+  http_parser: ^4.1.2
 
 
 dev_dependencies:
@@ -74,16 +82,22 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
+  integration_test:
+    sdk: flutter
 
 flutter_launcher_icons:
   android: true
-  ios: false
-  image_path: "assets/images/logo.png"
+  ios: true
+  image_path: "assets/images/app_icon.png"
+  remove_alpha_ios: true
   min_sdk_android: 24
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/app_icon_fg.png"
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/images/
+    - assets/sounds/
 

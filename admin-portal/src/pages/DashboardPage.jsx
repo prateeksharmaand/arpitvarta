@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Star, MessageSquare, Wallet, Clock, TrendingUp, Activity, Sparkles } from 'lucide-react';
+import { Users, Star, MessageSquare, Wallet, Clock, TrendingUp, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { format } from 'date-fns';
@@ -51,7 +51,6 @@ export default function DashboardPage() {
         <StatCard icon={TrendingUp}    label="Revenue (This Month)"   value={fmtRs(data.revenue_this_month)}  color="green" />
         <StatCard icon={Activity}      label="DAU"                    value={fmt(data.dau)}                   sub="Daily active users" color="blue" />
         <StatCard icon={Activity}      label="MAU"                    value={fmt(data.mau)}                   sub="Monthly active users" color="purple" />
-        <StatCard icon={Sparkles}      label="AI Assistant Queries"   value={fmt(data.ai_queries_30d || 0)}   sub="Last 30 days" color="gold" />
       </div>
 
       <div className="card mb-6">

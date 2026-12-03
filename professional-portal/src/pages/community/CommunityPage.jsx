@@ -119,7 +119,7 @@ export default function CommunityPage() {
   function sharePost(post) {
     const text = `${post.content.slice(0, 100)}…`
     if (navigator.share) {
-      navigator.share({ title: 'ArpitVarta Community', text })
+      navigator.share({ title: 'CounselA Community', text })
     } else {
       navigator.clipboard.writeText(text)
       toast.success('Copied to clipboard')

@@ -6,8 +6,8 @@ import toast from 'react-hot-toast'
 const FAQS = [
   { q: 'How do I join as a professional?', a: 'Click "Join as Professional", create your account, then complete your professional profile with your specializations and rates. You can start accepting consultations immediately.' },
   { q: 'When do I get paid?', a: 'Earnings are credited to your wallet in real-time after each consultation. You can request a withdrawal anytime.' },
-  { q: 'Is there a fee to join?', a: 'No. Joining ArpitVarta is completely free. We only take a small platform fee from each consultation.' },
-  { q: 'Can I set my own rates?', a: 'Yes. You set your own per-minute rates for chat, call, and video consultations independently.' },
+  { q: 'Is there a fee to join?', a: 'No. Joining CounselA is completely free. We only take a small platform fee from each consultation.' },
+  { q: 'Can I set my own rates?', a: 'Yes. You set your own per-minute rates for each type of consultation independently.' },
   { q: 'How are users matched to me?', a: 'Users browse professionals by specialization, language, and rating. They can initiate a consultation directly from your profile.' },
 ]
 
@@ -28,10 +28,8 @@ export default function ContactPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand/20 flex items-center justify-center">
-              <Star className="w-4 h-4 text-brand fill-brand" />
-            </div>
-            <span className="font-bold text-lg">ArpitVarta</span>
+            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
+            <span className="font-bold text-lg">CounselA</span>
           </button>
           <div className="flex items-center gap-6">
             <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm">About</button>
@@ -155,9 +153,9 @@ export default function ContactPage() {
             <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
               <Star className="w-3 h-3 text-brand fill-brand" />
             </div>
-            <span className="font-semibold text-sm">ArpitVarta</span>
+            <span className="font-semibold text-sm">CounselA</span>
           </div>
-          <p className="text-text-muted text-sm">© 2026 ArpitVarta. All rights reserved.</p>
+          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
           <div className="flex gap-4 text-sm text-text-muted">
             <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
             <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>

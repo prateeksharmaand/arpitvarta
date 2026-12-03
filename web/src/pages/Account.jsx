@@ -1,3 +1,4 @@
+import { chatKeyStatus, previewOf } from '../lib/chatCrypto'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -166,7 +167,7 @@ function WalletTab() {
         amount: order.amount,
         currency: order.currency || 'INR',
         order_id: order.order_id,
-        name: 'ArpitVarta Wallet',
+        name: 'CounselA Wallet',
         description: 'Add money to wallet',
         handler: async (response) => {
           try {
@@ -668,7 +669,8 @@ function ChatHistoryTab() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    fetchChatThreads().then(setThreads).catch(() => setError(true))
+    // Load this browser's chat key (no PIN prompt) so encrypted previews can be shown
+    chatKeyStatus().catch(() => null).finally(() => fetchChatThreads().then(setThreads).catch(() => setError(true)))
   }, [])
 
   if (error) return <Card className="text-center py-10"><p className="text-sm text-text-secondary">Could not load chat history.</p></Card>
@@ -686,7 +688,7 @@ function ChatHistoryTab() {
           <Avatar src={t.professional_avatar_url} name={t.professional_name} size={44} />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{t.professional_name || 'Professional'}</p>
-            {t.last_message && <p className="text-xs text-text-muted truncate">{t.last_message}</p>}
+            {t.last_message && <p className="text-xs text-text-muted truncate">{previewOf(t.last_message)}</p>}
           </div>
           {t.unread_count > 0 && (
             <span className="w-5 h-5 rounded-full bg-brand text-white text-[10px] font-bold flex items-center justify-center shrink-0">
@@ -820,7 +822,7 @@ export default function Account() {
   const [tab, setTab] = useState('profile')
 
   useEffect(() => {
-    setPageMeta('My Account | ArpitVarta', 'Manage your ArpitVarta profile, wallet and consultation history.')
+    setPageMeta('My Account | CounselA', 'Manage your CounselA profile, wallet and consultation history.')
   }, [])
 
   if (loading) {

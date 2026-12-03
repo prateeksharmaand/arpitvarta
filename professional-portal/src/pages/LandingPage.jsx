@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom'
+import { useFeatures } from '../lib/features'
 import { Star, Wallet, Radio, MessageSquare, TrendingUp, Shield, Clock, ChevronRight, Users, Award, Zap } from 'lucide-react'
 
 const FEATURES = [
   {
     icon: MessageSquare,
     title: 'Chat & Call Consultations',
-    desc: 'Connect with users via real-time chat, voice calls, and video — all from one dashboard.',
+    desc: 'Connect with users via real-time chat and calls — all from one dashboard.',
     color: 'text-brand bg-brand/20',
   },
   {
@@ -55,6 +56,7 @@ const STEPS = [
 ]
 
 export default function LandingPage() {
+  const { video_call_enabled: videoOn } = useFeatures()
   const navigate = useNavigate()
 
   return (
@@ -63,10 +65,8 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand/20 flex items-center justify-center">
-              <Star className="w-4 h-4 text-brand fill-brand" />
-            </div>
-            <span className="font-bold text-lg">ArpitVarta</span>
+            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
+            <span className="font-bold text-lg">CounselA</span>
           </div>
           <div className="flex items-center gap-6">
             <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm hidden md:block">About</button>
@@ -98,7 +98,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-text-secondary text-lg md:text-xl max-w-2xl mx-auto mb-10">
-            Join thousands of professionals on ArpitVarta. Connect with clients who need your expertise,
+            Join thousands of professionals on CounselA. Connect with clients who need your expertise,
             host live sessions, and build a thriving practice — all from one powerful portal.
           </p>
 
@@ -192,7 +192,7 @@ export default function LandingPage() {
                 <span className="text-brand">₹1,00,000/month</span>
               </h2>
               <p className="text-text-secondary mb-6">
-                Set your own per-minute rates for chat, call and video consultations.
+                Set your own per-minute rates for each type of consultation.
                 The more you consult, the more you earn — with no platform caps.
               </p>
               <button onClick={() => navigate('/register')} className="btn-primary w-auto px-8 flex items-center gap-2">
@@ -203,7 +203,7 @@ export default function LandingPage() {
               {[
                 { label: 'Chat Rate', value: '₹10–₹50/min' },
                 { label: 'Call Rate', value: '₹15–₹80/min' },
-                { label: 'Video Rate', value: '₹20–₹100/min' },
+                ...(videoOn ? [{ label: 'Video Rate', value: '₹20–₹100/min' }] : []),
               ].map(r => (
                 <div key={r.label} className="bg-surface border border-border rounded-xl px-5 py-4 flex justify-between items-center">
                   <span className="text-text-secondary text-sm">{r.label}</span>
@@ -223,7 +223,7 @@ export default function LandingPage() {
           </div>
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-text-secondary text-lg mb-8">
-            Join the ArpitVarta family and start your journey today.
+            Join the CounselA family and start your journey today.
           </p>
           <button onClick={() => navigate('/register')} className="btn-primary w-auto px-10 py-4 text-base flex items-center gap-2 mx-auto">
             Create Professional Account <ChevronRight size={18} />
@@ -242,9 +242,9 @@ export default function LandingPage() {
             <div className="w-6 h-6 rounded-lg bg-brand/20 flex items-center justify-center">
               <Star className="w-3 h-3 text-brand fill-brand" />
             </div>
-            <span className="font-semibold text-sm">ArpitVarta</span>
+            <span className="font-semibold text-sm">CounselA</span>
           </div>
-          <p className="text-text-muted text-sm">© 2026 ArpitVarta. All rights reserved.</p>
+          <p className="text-text-muted text-sm">© 2026 CounselA. All rights reserved.</p>
           <div className="flex gap-4 text-sm text-text-muted">
             <button onClick={() => navigate('/about')} className="hover:text-text-secondary">About</button>
             <button onClick={() => navigate('/contact')} className="hover:text-text-secondary">Contact</button>

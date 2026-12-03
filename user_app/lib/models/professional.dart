@@ -1,3 +1,6 @@
+import '../services/api_service.dart';
+import '../services/feature_flags.dart';
+import '../utils/weekly_schedule.dart';
 String _toTitleCase(String s) =>
     s.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' ');
 
@@ -29,6 +32,12 @@ class Professional {
   final List<String> qualifications;
   final String? organization;
   final String? city;
+  // Per-channel availability set by the professional (chat / voice call / video call)
+  final bool isChatAvailable;
+  final bool isCallAvailable;
+  final bool isVideoAvailable;
+  /// Weekly timings the professional set (Sun–Sat, IST)
+  final WeeklySchedule weeklySchedule;
 
   Professional({
     required this.id,
@@ -58,6 +67,10 @@ class Professional {
     this.qualifications = const [],
     this.organization,
     this.city,
+    this.isChatAvailable = true,
+    this.isCallAvailable = true,
+    this.isVideoAvailable = true,
+    this.weeklySchedule = WeeklySchedule.empty,
   });
 
   factory Professional.fromJson(Map<String, dynamic> json) {
@@ -72,7 +85,7 @@ class Professional {
       userId: json['user_id'] ?? '',
       displayName: _toTitleCase(json['display_name'] ?? json['name'] ?? ''),
       bio: json['bio'],
-      avatarUrl: json['avatar_url'],
+      avatarUrl: ApiService.mediaUrl(json['avatar_url']),
       experienceYears: json['experience_years'] ?? 0,
       languages: parseList(json['languages']),
       specializations: parseList(json['specializations']),
@@ -95,12 +108,42 @@ class Professional {
       qualifications: parseList(json['qualifications']),
       organization: json['organization'],
       city: json['city'],
+      isChatAvailable: json['is_chat_available'] ?? true,
+      isCallAvailable: json['is_call_available'] ?? true,
+      isVideoAvailable: json['is_video_available'] ?? true,
+      weeklySchedule: WeeklySchedule.fromJson(json['weekly_schedule']),
     );
   }
 
   /// "Cardiologist" / "Lawyers" / "Professional" — what to show under the name.
   String get titleText => professionTitle ?? categoryName ?? 'Professional';
   String get qualificationsText => qualifications.join(', ');
+
+  /// Online and accepting this kind of consultation ('chat' | 'voice' | 'video').
+  bool canConsult(String type) {
+    if (!isOnline || !isAvailable) return false;
+    if (type == 'chat') return isChatAvailable;
+    if (type == 'voice') return isCallAvailable;
+    return FeatureFlags.videoEnabled && isVideoAvailable;
+  }
+
+  /// Apply a live presence/availability socket event
+  /// (professional_online / professional_offline / professional_availability).
+  Professional withStatus(Map<String, dynamic> e, {bool? forceOnline}) => Professional(
+    id: id, userId: userId, displayName: displayName, bio: bio, avatarUrl: avatarUrl,
+    experienceYears: experienceYears, languages: languages, specializations: specializations,
+    expertiseAreas: expertiseAreas, perMinuteRateChat: perMinuteRateChat, perMinuteRateCall: perMinuteRateCall,
+    perMinuteRateVideo: perMinuteRateVideo, totalConsultations: totalConsultations, rating: rating,
+    reviewCount: reviewCount, isVerified: isVerified, queueCount: queueCount,
+    isOnline: forceOnline ?? (e['is_online'] as bool? ?? isOnline),
+    isAvailable: e['is_available'] as bool? ?? isAvailable,
+    isChatAvailable: e['is_chat_available'] as bool? ?? isChatAvailable,
+    isCallAvailable: e['is_call_available'] as bool? ?? isCallAvailable,
+    isVideoAvailable: e['is_video_available'] as bool? ?? isVideoAvailable,
+    weeklySchedule: e.containsKey('weekly_schedule') ? WeeklySchedule.fromJson(e['weekly_schedule']) : weeklySchedule,
+    professionTitle: professionTitle, categoryId: categoryId, categorySlug: categorySlug, categoryName: categoryName,
+    categoryIcon: categoryIcon, qualifications: qualifications, organization: organization, city: city,
+  );
 
   String get statusText {
     if (!isAvailable) return 'Busy';
@@ -276,10 +319,10 @@ class LiveSession {
     id: json['id'] ?? '',
     professionalId: json['professional_id'] ?? '',
     professionalName: json['professional_name'] ?? '',
-    avatarUrl: json['avatar_url'],
+    avatarUrl: ApiService.mediaUrl(json['avatar_url']),
     title: json['title'] ?? '',
     description: json['description'],
-    thumbnailUrl: json['thumbnail_url'],
+    thumbnailUrl: ApiService.mediaUrl(json['thumbnail_url']),
     status: json['status'] ?? 'scheduled',
     viewerCount: json['viewer_count'] ?? 0,
     totalTips: double.tryParse(json['total_tips']?.toString() ?? '0') ?? 0,
@@ -418,47 +461,4 @@ class Category {
         professionalCount: int.tryParse('${json['professional_count'] ?? 0}') ?? 0,
         onlineCount: int.tryParse('${json['online_count'] ?? 0}') ?? 0,
       );
-}
-
-/// Response of POST /ai/assist — AI triage that routes a user's problem to
-/// the right profession and matching professionals.
-class AiAssistResult {
-  final String summary;
-  final String urgency; // low | medium | high | emergency
-  final String? consultationType;
-  final List<String> guidance;
-  final List<String> questionsToAsk;
-  final List<String> specializations;
-  final List<Category> categories;
-  final List<Professional> professionals;
-  final String disclaimer;
-
-  AiAssistResult({
-    required this.summary,
-    required this.urgency,
-    this.consultationType,
-    this.guidance = const [],
-    this.questionsToAsk = const [],
-    this.specializations = const [],
-    this.categories = const [],
-    this.professionals = const [],
-    this.disclaimer = '',
-  });
-
-  bool get isEmergency => urgency == 'emergency';
-
-  factory AiAssistResult.fromJson(Map<String, dynamic> json) {
-    List<String> strs(dynamic v) => (v as List? ?? []).map((e) => e.toString()).toList();
-    return AiAssistResult(
-      summary: json['summary'] ?? '',
-      urgency: json['urgency'] ?? 'medium',
-      consultationType: json['consultation_type'],
-      guidance: strs(json['general_guidance']),
-      questionsToAsk: strs(json['questions_to_ask']),
-      specializations: strs(json['specializations']),
-      categories: (json['categories'] as List? ?? []).map((c) => Category.fromJson(c)).toList(),
-      professionals: (json['professionals'] as List? ?? []).map((p) => Professional.fromJson(p)).toList(),
-      disclaimer: json['disclaimer'] ?? '',
-    );
-  }
 }

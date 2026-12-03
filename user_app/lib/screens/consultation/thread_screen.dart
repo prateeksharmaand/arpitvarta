@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/chat_crypto.dart';
+import '../../widgets/chat_pin_sheet.dart';
+import '../../widgets/encrypted_image.dart';
+import '../../widgets/voice_note.dart';
+import '../../widgets/secure_chat_notice.dart';
+import '../../widgets/app_shimmer.dart';
 
 class ThreadScreen extends StatefulWidget {
   final String professionalId;
@@ -55,7 +61,12 @@ class _ThreadScreenState extends State<ThreadScreen> {
     }
     try {
       final data = await ApiService.getThreadMessages(widget.professionalId);
-      final msgs = List<dynamic>.from(data['messages'] ?? []);
+      var msgs = List<dynamic>.from(data['messages'] ?? []);
+      // Encrypted chats need this device's chat key; ask for the PIN if it isn't unlocked yet
+      if (msgs.any((m) => m['message_type'] == 'e2e') && !ChatCrypto.instance.isReady && mounted) {
+        await ensureChatUnlocked(context);
+      }
+      msgs = ChatCrypto.instance.decryptRows(msgs);
       if (mounted) {
         setState(() {
           _messages = msgs;
@@ -76,7 +87,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     setState(() => _loadingMore = true);
     try {
       final data = await ApiService.getThreadMessages(widget.professionalId, before: _oldestTimestamp);
-      final older = List<dynamic>.from(data['messages'] ?? []);
+      final older = ChatCrypto.instance.decryptRows(List<dynamic>.from(data['messages'] ?? []));
       if (mounted) {
         setState(() {
           _messages = [...older, ..._messages];
@@ -155,14 +166,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
             ]),
           ]),
         ]),
-        actions: [
-          IconButton(icon: Icon(Icons.call_rounded, color: context.clr.txtSecondary, size: 20), onPressed: () {}),
-          IconButton(icon: Icon(Icons.videocam_rounded, color: context.clr.txtSecondary, size: 20), onPressed: () {}),
-        ],
       ),
       bottomNavigationBar: _buildReadOnlyFooter(),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.chat()
           : Column(children: [
               if (_loadingMore)
                 LinearProgressIndicator(color: context.clr.accent, backgroundColor: context.clr.surface),
@@ -175,6 +182,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
     if (_messages.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SecureChatNotice(),
+          const SizedBox(height: 12),
           Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 48),
           const SizedBox(height: 12),
           Text('No messages yet with ${widget.professionalName}', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
@@ -197,6 +206,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (i == 0) const SecureChatNotice(),
             if (showDate) _buildDateHeader(_dateHeader(msg['created_at'])),
             _buildBubble(msg),
           ],
@@ -252,6 +262,12 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final isUser = role == 'user';
     final isImage = type == 'image';
     final content = msg['message'] ?? msg['content'] ?? '';
+    final bubbleBorderRadiusE2e = BorderRadius.only(
+      topLeft: const Radius.circular(18),
+      topRight: const Radius.circular(18),
+      bottomLeft: Radius.circular(isUser ? 18 : 4),
+      bottomRight: Radius.circular(isUser ? 4 : 18),
+    );
     final bubbleBorderRadius = BorderRadius.only(
       topLeft: const Radius.circular(18),
       topRight: const Radius.circular(18),
@@ -260,7 +276,16 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
 
     Widget bubbleContent;
-    if (isImage) {
+    if (type == 'e2e_audio' || type == 'audio') {
+      bubbleContent = VoiceNoteBubble(
+        payloadJson: type == 'e2e_audio' ? content : null,
+        url: type == 'audio' ? content : null,
+        mine: isUser,
+        time: DateTime.tryParse(msg['created_at']?.toString() ?? '')?.toLocal(),
+      );
+    } else if (type == 'e2e_image') {
+      bubbleContent = EncryptedImage(payloadJson: content, borderRadius: bubbleBorderRadiusE2e);
+    } else if (isImage) {
       bubbleContent = GestureDetector(
         onTap: () => Navigator.push(context, MaterialPageRoute(
           builder: (_) => _ThreadFullscreenImage(url: content),
@@ -289,7 +314,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
           borderRadius: bubbleBorderRadius,
           border: isUser ? null : Border.all(color: context.clr.border),
         ),
-        child: Text(content, style: TextStyle(color: isUser ? Colors.white : context.clr.txtPrimary, fontSize: 13, height: 1.4)),
+        child: Text(content, style: TextStyle(color: isUser ? context.clr.onAccent : context.clr.txtPrimary, fontSize: 13, height: 1.4)),
       );
     }
 
@@ -325,7 +350,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
 
   Widget _buildReadOnlyFooter() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.viewPaddingOf(context).bottom + 12), // clear of the home indicator
       decoration: BoxDecoration(
         color: context.clr.surface,
         border: Border(top: BorderSide(color: context.clr.border)),
@@ -350,7 +375,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               color: context.clr.accent,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text('Book Now', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            child: Text('Book Now', style: TextStyle(color: context.clr.onAccent, fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         ),
       ]),
@@ -365,14 +390,14 @@ class _ThreadFullscreenImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, iconTheme: const IconThemeData(color: Colors.white)),
+      backgroundColor: context.clr.mediaBg,
+      appBar: AppBar(backgroundColor: context.clr.mediaBg, iconTheme: IconThemeData(color: context.clr.onMedia)),
       body: Center(
         child: InteractiveViewer(
           child: Image.network(
             url, fit: BoxFit.contain,
-            loadingBuilder: (_, child, p) => p == null ? child : const Center(child: CircularProgressIndicator(color: Colors.white)),
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white, size: 64),
+            loadingBuilder: (_, child, p) => p == null ? child : Center(child: CircularProgressIndicator(color: context.clr.onMedia)),
+            errorBuilder: (_, __, ___) => Icon(Icons.broken_image, color: context.clr.onMedia, size: 64),
           ),
         ),
       ),

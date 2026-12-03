@@ -15,7 +15,7 @@ const perks = [
 ]
 
 const steps = [
-  'Sign up on the professional portal or the ArpitVarta Pro app',
+  'Sign up on the professional portal or the CounselA Pro app',
   'Add your profession, qualifications, license number and rates',
   'Upload proof of your credentials for verification',
   'Get approved, go online and start consulting',
@@ -25,7 +25,7 @@ export default function BecomeProfessional() {
   const categories = useCategories()
 
   useEffect(() => {
-    setPageMeta('Become a Professional | ArpitVarta', 'Join ArpitVarta as a doctor, lawyer, CA, therapist, coach, tutor or any other expert and earn from online consultations.')
+    setPageMeta('Become a Professional | CounselA', 'Join CounselA as a doctor, lawyer, CA, therapist, coach, tutor or any other expert and earn from online consultations.')
   }, [])
 
   return (
@@ -37,14 +37,14 @@ export default function BecomeProfessional() {
           Turn your expertise into a flexible online practice
         </h1>
         <p className="text-text-secondary max-w-2xl mb-8 relative">
-          Whatever your field — medicine, law, finance, education, fitness, technology or anything else — ArpitVarta
+          Whatever your field — medicine, law, finance, education, fitness, technology or anything else — CounselA
           brings clients to you and handles payments, calls and scheduling.
         </p>
         <div className="flex flex-wrap gap-3 relative">
           <a href={`${PORTAL_URL}register`} className="btn-primary"><Globe size={16} /> Join on the web portal</a>
           <a href={`${PORTAL_URL}login`} className="btn-outline">Already registered? Sign in <ArrowRight size={15} /></a>
         </div>
-        <p className="text-xs text-text-muted mt-4 flex items-center gap-1.5 relative"><Smartphone size={13} /> Or download the ArpitVarta Pro app on Android / iOS.</p>
+        <p className="text-xs text-text-muted mt-4 flex items-center gap-1.5 relative"><Smartphone size={13} /> Or download the CounselA Pro app on Android / iOS.</p>
       </section>
 
       <SectionHeading eyebrow="Why join" title="Built for independent professionals" />

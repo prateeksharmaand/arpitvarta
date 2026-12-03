@@ -4,6 +4,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/user.dart';
 import '../models/professional.dart';
 import '../services/api_service.dart';
+import '../services/chat_crypto.dart';
+import '../services/analytics_service.dart';
 
 class ProfessionalProfile {
   final String id;
@@ -23,6 +25,9 @@ class ProfessionalProfile {
   final int totalConsultations;
   final bool isOnline;
   final bool isAvailable;
+  final bool isChatAvailable;
+  final bool isCallAvailable;
+  final bool isVideoAvailable;
   final String approvalStatus; // pending, approved, rejected
   final String? rejectionReason;
   final String? professionTitle;
@@ -54,6 +59,9 @@ class ProfessionalProfile {
     this.totalConsultations = 0,
     this.isOnline = false,
     this.isAvailable = true,
+    this.isChatAvailable = true,
+    this.isCallAvailable = true,
+    this.isVideoAvailable = true,
     this.approvalStatus = 'pending',
     this.rejectionReason,
     this.professionTitle,
@@ -80,7 +88,7 @@ class ProfessionalProfile {
       userId: json['user_id'] ?? '',
       displayName: json['display_name'] ?? json['name'] ?? '',
       bio: json['bio'],
-      avatarUrl: json['avatar_url'],
+      avatarUrl: ApiService.mediaUrl(json['avatar_url']),
       experienceYears: json['experience_years'] ?? 0,
       languages: parseList(json['languages']),
       specializations: parseList(json['specializations']),
@@ -93,6 +101,9 @@ class ProfessionalProfile {
       totalConsultations: json['total_consultations'] ?? 0,
       isOnline: json['is_online'] ?? false,
       isAvailable: json['is_available'] ?? true,
+      isChatAvailable: json['is_chat_available'] ?? true,
+      isCallAvailable: json['is_call_available'] ?? true,
+      isVideoAvailable: json['is_video_available'] ?? true,
       approvalStatus: json['approval_status'] ?? json['status'] ?? 'pending',
       rejectionReason: json['rejection_reason'],
       professionTitle: json['profession_title'],
@@ -108,7 +119,7 @@ class ProfessionalProfile {
     );
   }
 
-  ProfessionalProfile copyWith({bool? isAvailable, bool? isOnline}) => ProfessionalProfile(
+  ProfessionalProfile copyWith({bool? isAvailable, bool? isOnline, bool? isChatAvailable, bool? isCallAvailable, bool? isVideoAvailable}) => ProfessionalProfile(
     id: id,
     userId: userId,
     displayName: displayName,
@@ -126,6 +137,9 @@ class ProfessionalProfile {
     totalConsultations: totalConsultations,
     isOnline: isOnline ?? this.isOnline,
     isAvailable: isAvailable ?? this.isAvailable,
+    isChatAvailable: isChatAvailable ?? this.isChatAvailable,
+    isCallAvailable: isCallAvailable ?? this.isCallAvailable,
+    isVideoAvailable: isVideoAvailable ?? this.isVideoAvailable,
     approvalStatus: approvalStatus,
     rejectionReason: rejectionReason,
     professionTitle: professionTitle,
@@ -172,9 +186,11 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       _registerFcmToken();
       await _fetchProfessionalProfile();
+      _identify();
       return true;
     } catch (_) {
       await ApiService.clearToken();
+      await ChatCrypto.instance.clear();
       return false;
     }
   }
@@ -192,6 +208,8 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       _registerFcmToken();
       await _fetchProfessionalProfile();
+      _identify();
+      AnalyticsService.instance.logLogin(method: loginAs == 'professional' ? 'email_professional' : 'email');
       return true;
     } catch (e) {
       _error = e.toString();
@@ -222,6 +240,8 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       _registerFcmToken();
+      _identify();
+      AnalyticsService.instance.logSignUp();
       return true;
     } catch (e) {
       _error = e.toString();
@@ -231,8 +251,17 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  void _identify() {
+    final u = _user;
+    if (u == null) return;
+    AnalyticsService.instance.setUser(id: u.id, role: _professionalProfile != null ? 'professional' : 'user');
+  }
+
   Future<void> logout() async {
+    AnalyticsService.instance.log('logout');
+    AnalyticsService.instance.clearUser();
     await ApiService.clearToken();
+      await ChatCrypto.instance.clear();
     _user = null;
     _professionalProfile = null;
     notifyListeners();

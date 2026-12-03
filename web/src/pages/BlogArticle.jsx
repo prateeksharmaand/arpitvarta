@@ -23,7 +23,7 @@ export default function BlogArticle() {
   useEffect(() => {
     if (article) {
       setPageMeta({
-        title: `${article.title} | ArpitVarta Blog`,
+        title: `${article.title} | CounselA Blog`,
         description: article.excerpt,
         image: article.image,
         type: 'article',

@@ -8,7 +8,7 @@ const SECTIONS = [
     id: 'acceptance',
     heading: 'Acceptance of These Terms',
     body: [
-      'These Terms of Use ("Terms") govern your use of the ArpitVarta website and mobile app (the "Service"). By creating an account or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, please do not use the Service.',
+      'These Terms of Use ("Terms") govern your use of the CounselA website and mobile app (the "Service"). By creating an account or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, please do not use the Service.',
     ],
   },
   {
@@ -23,10 +23,10 @@ const SECTIONS = [
   },
   {
     id: 'service',
-    heading: 'What ArpitVarta Provides',
+    heading: 'What CounselA Provides',
     body: [
-      'ArpitVarta is a platform that connects you with independent, verified professionals of many fields — including doctors, lawyers, chartered accountants, financial advisors, therapists, coaches and tutors — for chat, voice and video consultations, and offers an AI assistant, live sessions and a community feed.',
-      'Professionals are independent practitioners, not employees of ArpitVarta. We provide the platform, billing and communication tools; the advice given in a consultation is the professional\'s own.',
+      'CounselA is a platform that connects you with independent, verified professionals of many fields — including doctors, lawyers, chartered accountants, financial advisors, therapists, coaches and tutors — for chat, voice and video consultations, and offers an AI assistant, live sessions and a community feed.',
+      'Professionals are independent practitioners, not employees of CounselA. We provide the platform, billing and communication tools; the advice given in a consultation is the professional\'s own.',
     ],
   },
   {
@@ -34,14 +34,14 @@ const SECTIONS = [
     heading: 'Professional Advice & Emergencies',
     body: [
       'Advice given in a consultation is the independent professional\'s own, based on the information you share. Online consultations have limits — for example, a doctor cannot physically examine you — and may not replace an in-person visit where one is needed.',
-      'The AI assistant provides general information only and is not professional advice. ArpitVarta is not an emergency service: in a medical or safety emergency, call 112 or go to the nearest hospital.',
+      'CounselA is not an emergency service: in a medical or safety emergency, call 112 or go to the nearest hospital.',
     ],
   },
   {
     id: 'wallet',
     heading: 'Wallet, Pricing and Payments',
     list: [
-      'Consultations are charged per minute at the rate shown on the professional\'s profile before you start. Charges are deducted from your ArpitVarta wallet in real time while a session is active, and a session ends automatically if your balance runs out.',
+      'Consultations are charged per minute at the rate shown on the professional\'s profile before you start. Charges are deducted from your CounselA wallet in real time while a session is active, and a session ends automatically if your balance runs out.',
       'You add money to your wallet through our payment provider (Razorpay). We do not store your card, UPI or bank credentials.',
       'Reports and other paid items are priced as shown at the time of purchase and may be paid for with wallet balance or report credits.',
       'Prices and rates may change from time to time; the rate displayed when you start a session is the rate that applies to it.',
@@ -66,14 +66,14 @@ const SECTIONS = [
     id: 'content',
     heading: 'Your Content',
     body: [
-      'You keep ownership of content you submit, such as community posts, comments and reviews. By submitting it, you give ArpitVarta a non-exclusive, worldwide, royalty-free licence to host, display and distribute it in connection with operating and promoting the Service. You confirm you have the right to share it and that it does not violate anyone\'s rights or the law.',
+      'You keep ownership of content you submit, such as community posts, comments and reviews. By submitting it, you give CounselA a non-exclusive, worldwide, royalty-free licence to host, display and distribute it in connection with operating and promoting the Service. You confirm you have the right to share it and that it does not violate anyone\'s rights or the law.',
     ],
   },
   {
     id: 'ip',
     heading: 'Our Intellectual Property',
     body: [
-      'The Service — including its design, text, graphics, logos, software and the reports and tool outputs we generate — is owned by ArpitVarta or its licensors and protected by intellectual-property laws. You may use it for your personal, non-commercial purposes only, and may not copy, modify, sell or exploit it without our written permission.',
+      'The Service — including its design, text, graphics, logos, software and the reports and tool outputs we generate — is owned by CounselA or its licensors and protected by intellectual-property laws. You may use it for your personal, non-commercial purposes only, and may not copy, modify, sell or exploit it without our written permission.',
     ],
   },
   {
@@ -94,7 +94,7 @@ const SECTIONS = [
     id: 'liability',
     heading: 'Limitation of Liability',
     body: [
-      'The Service is provided "as is" and "as available". To the fullest extent permitted by law, ArpitVarta is not liable for any indirect, incidental, special or consequential loss, or for any loss arising from decisions you make based on advice received through the Service. Our total liability for any claim relating to the Service is limited to the amount you paid us for the transaction giving rise to the claim in the three months before it arose. Nothing in these Terms limits liability that cannot be excluded by law.',
+      'The Service is provided "as is" and "as available". To the fullest extent permitted by law, CounselA is not liable for any indirect, incidental, special or consequential loss, or for any loss arising from decisions you make based on advice received through the Service. Our total liability for any claim relating to the Service is limited to the amount you paid us for the transaction giving rise to the claim in the three months before it arose. Nothing in these Terms limits liability that cannot be excluded by law.',
     ],
   },
   {
@@ -129,7 +129,7 @@ export default function TermsOfUse() {
   return (
     <LegalPage
       title="Terms of Use"
-      metaDescription="The terms that apply when you use ArpitVarta — accounts, wallet and payments, acceptable use, and our professional-advice disclaimer."
+      metaDescription="The terms that apply when you use CounselA — accounts, wallet and payments, acceptable use, and our professional-advice disclaimer."
       effectiveDate={EFFECTIVE_DATE}
       sections={SECTIONS}
       seeAlso={{ to: '/privacy', label: 'Privacy Policy' }}

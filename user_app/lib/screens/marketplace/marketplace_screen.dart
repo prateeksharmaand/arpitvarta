@@ -7,6 +7,7 @@ import '../../blocs/marketplace/marketplace_state.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/professional.dart';
 import '../../theme/app_theme.dart';
+import '../../services/feature_flags.dart';
 import 'professional_profile_screen.dart';
 
 class MarketplaceScreen extends StatefulWidget {
@@ -61,46 +62,55 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           final isLoading = state is MarketplaceLoading || state is MarketplaceInitial;
           final loaded = state is MarketplaceLoaded ? state : null;
 
-          return NestedScrollView(
-            headerSliverBuilder: (_, __) => [
-              SliverToBoxAdapter(child: _buildHeader(loaded)),
-              SliverToBoxAdapter(child: _buildSearchBar(loaded)),
-              SliverToBoxAdapter(child: _buildFilters(loaded)),
-              SliverToBoxAdapter(child: _buildSpecializationChips(loaded)),
-            ],
-            body: isLoading
-                ? _buildShimmer()
-                : RefreshIndicator(
-                    onRefresh: () => context.read<MarketplaceCubit>().load(),
-                    color: context.clr.accent,
-                    backgroundColor: context.clr.card,
-                    child: state is MarketplaceError
-                        ? ListView(children: [
-                            const SizedBox(height: 80),
-                            Center(child: Icon(Icons.error_outline, size: 64, color: context.clr.error)),
-                            const SizedBox(height: 16),
-                            Center(child: Text('Could not load professionals', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
-                            const SizedBox(height: 8),
-                            Center(child: Text('Pull down to retry', style: TextStyle(color: context.clr.txtMuted, fontSize: 13))),
-                          ])
-                        : loaded != null && loaded.professionals.isEmpty
-                            ? ListView(children: [
-                                const SizedBox(height: 80),
-                                Center(child: Icon(Icons.search_off_rounded, size: 64, color: context.clr.txtMuted)),
-                                const SizedBox(height: 16),
-                                Center(child: Text('No professionals found', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
-                                const SizedBox(height: 8),
-                                Center(child: Text('Try changing your filters or check back later', style: TextStyle(color: context.clr.txtMuted, fontSize: 13))),
-                              ])
-                            : Builder(builder: (_) {
-                                final list = _visible(loaded);
-                                return ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
-                                  itemCount: list.length,
-                                  itemBuilder: (_, i) => _buildProfessionalCard(list[i], i),
-                                );
-                              }),
-                  ),
+          // One scroll view for header + cards: a short list (e.g. 2 professionals)
+          // ends right after the last card instead of leaving a big empty area.
+          // (The bottom nav bar sits outside this body, so no extra clearance is needed.)
+          final slivers = <Widget>[
+            SliverToBoxAdapter(child: _buildHeader(loaded)),
+            SliverToBoxAdapter(child: _buildSearchBar(loaded)),
+            SliverToBoxAdapter(child: _buildFilters(loaded)),
+            SliverToBoxAdapter(child: _buildSpecializationChips(loaded)),
+            if (isLoading)
+              SliverToBoxAdapter(child: _buildShimmer())
+            else if (state is MarketplaceError)
+              SliverToBoxAdapter(child: Column(children: [
+                const SizedBox(height: 80),
+                Icon(Icons.error_outline, size: 64, color: context.clr.error),
+                const SizedBox(height: 16),
+                Text('Could not load professionals', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text('Pull down to retry', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+              ]))
+            else if (loaded != null && loaded.professionals.isEmpty)
+              SliverToBoxAdapter(child: Column(children: [
+                const SizedBox(height: 80),
+                Icon(Icons.search_off_rounded, size: 64, color: context.clr.txtMuted),
+                const SizedBox(height: 16),
+                Text('No professionals found', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text('Try changing your filters or check back later', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+              ]))
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                sliver: Builder(builder: (_) {
+                  final list = _visible(loaded);
+                  return SliverList.builder(
+                    itemCount: list.length,
+                    itemBuilder: (_, i) => _buildProfessionalCard(list[i], i),
+                  );
+                }),
+              ),
+          ];
+
+          return RefreshIndicator(
+            onRefresh: () => context.read<MarketplaceCubit>().load(),
+            color: context.clr.accent,
+            backgroundColor: context.clr.card,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: slivers,
+            ),
           );
         },
       ),
@@ -123,7 +133,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
       baseColor: context.clr.surface,
       highlightColor: context.clr.surfaceLight,
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
+        // lives inside the page's CustomScrollView now
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         itemCount: 5,
         itemBuilder: (_, __) => Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -172,12 +185,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   Widget _buildHeader(MarketplaceLoaded? loaded) {
     final onlineCount = loaded?.professionals.where((a) => a.isOnline).length ?? 0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 8),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 8), // below the status bar / notch
+      // Centred title like every app bar; an empty slot on the left balances the filter button
       child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.s.talkToProfessionals, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        const SizedBox(width: 48),
+        Expanded(child: Column(children: [
+          Text(context.s.talkToProfessionals, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 2),
-          Text('$onlineCount online now', style: TextStyle(color: context.clr.accent, fontSize: 13)),
+          Text('$onlineCount online now', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: 13)),
         ])),
         IconButton(icon: Icon(Icons.tune_rounded, color: context.clr.txtPrimary), onPressed: () => _showFilterSheet(loaded)),
       ]),
@@ -230,7 +245,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: isSelected ? context.clr.accent : context.clr.border),
                     ),
-                    child: Text(s['label']!, style: TextStyle(color: isSelected ? Colors.white : context.clr.txtSecondary, fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
+                    child: Text(s['label']!, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
                   ),
                 ),
               );
@@ -319,6 +334,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           ]),
           const SizedBox(height: 12),
           _buildSpecChips(professional),
+          // Offline: when they usually come back (from their weekly timings)
+          if (!professional.isOnline && professional.weeklySchedule.nextAvailableLabel() != null) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(Icons.schedule_rounded, size: 14, color: context.clr.accentAlt),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(professional.weeklySchedule.nextAvailableLabel()!,
+                    style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ],
           const SizedBox(height: 12),
           _buildConsultButtons(professional),
         ]),
@@ -426,9 +453,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
     return Row(children: [
       Expanded(child: _consultBtn(Icons.chat_bubble_outline, 'Chat', context.clr.accent, () => _startConsultation(professional, 'chat'))),
       const SizedBox(width: 8),
-      Expanded(child: _consultBtn(Icons.phone_outlined, 'Call', const Color(0xFF4CAF50), () => _startConsultation(professional, 'voice'))),
-      const SizedBox(width: 8),
-      Expanded(child: _consultBtn(Icons.videocam_outlined, 'Video', const Color(0xFF2196F3), () => _startConsultation(professional, 'video'))),
+      Expanded(child: _consultBtn(Icons.phone_outlined, 'Call', context.clr.voice, () => _startConsultation(professional, 'voice'))),
+      if (FeatureFlags.videoEnabled) const SizedBox(width: 8),
+      if (FeatureFlags.videoEnabled) Expanded(child: _consultBtn(Icons.videocam_outlined, 'Video', context.clr.video, () => _startConsultation(professional, 'video'))),
     ]);
   }
 
@@ -439,9 +466,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: Colors.white, size: 15),
+          Icon(icon, color: context.clr.onAccent, size: 15),
           const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(color: context.clr.onAccent, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -491,7 +518,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: isSel ? context.clr.accent : context.clr.border),
                       ),
-                      child: Text(s['label']!, style: TextStyle(color: isSel ? Colors.white : context.clr.txtSecondary, fontSize: 13, fontWeight: isSel ? FontWeight.w600 : FontWeight.normal)),
+                      child: Text(s['label']!, style: TextStyle(color: isSel ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 13, fontWeight: isSel ? FontWeight.w600 : FontWeight.normal)),
                     ),
                   );
                 }).toList(),

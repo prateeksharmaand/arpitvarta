@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { recordEnd } = require('../utils/consultationEnd');
 
 const PUBLIC_FILTER = `(a.is_banned = FALSE OR a.is_banned IS NULL) AND a.status = 'approved'`;
 
@@ -92,7 +93,23 @@ exports.getProfessionalReviews = async (req, res) => {
 
 exports.submitReview = async (req, res) => {
   try {
-    const { rating, review_text, consultation_id, is_anonymous } = req.body;
+    const { review_text, consultation_id, is_anonymous } = req.body;
+    const rating = Number(req.body.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ success: false, message: 'Rating must be a whole number from 1 to 5' });
+    }
+    if (review_text != null && String(review_text).length > 2000) {
+      return res.status(400).json({ success: false, message: 'Review is too long (max 2000 characters)' });
+    }
+    // Only someone who actually consulted this professional can review that session
+    if (!consultation_id) return res.status(400).json({ success: false, message: 'consultation_id is required' });
+    const own = await db.query(
+      `SELECT 1 FROM consultations WHERE id = $1 AND user_id = $2 AND professional_id = $3 AND status = 'completed'`,
+      [consultation_id, req.user.id, req.params.id]
+    ).catch(() => ({ rows: [] }));
+    if (!own.rows.length) {
+      return res.status(403).json({ success: false, message: 'You can only review a completed consultation with this professional' });
+    }
 
     await db.query(`
       INSERT INTO professional_reviews (professional_id, user_id, consultation_id, rating, review_text, is_anonymous)
@@ -169,6 +186,10 @@ const PROFILE_FIELDS = ['display_name', 'profession_title', 'bio', 'experience_y
   'organization', 'city', 'languages', 'specializations', 'expertise_areas', 'category_id',
   'per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video'];
 
+// Per-minute rates: positive rupees, capped to catch typos (e.g. 100000)
+const MAX_RATE = 10000;
+const badRate = (v) => v !== undefined && v !== null && v !== '' && !(Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= MAX_RATE);
+
 exports.registerAsProfessional = async (req, res) => {
   try {
     const b = req.body;
@@ -176,6 +197,19 @@ exports.registerAsProfessional = async (req, res) => {
 
     const existing = await db.query('SELECT id FROM professionals WHERE user_id = $1', [req.user.id]);
     if (existing.rows.length) return res.status(409).json({ success: false, message: 'Already registered as professional' });
+
+    // Same rules as the app's setup form
+    const bad = (message) => res.status(400).json({ success: false, message });
+    if (String(b.display_name).trim().length < 2) return bad('Display name is required');
+    if (!b.bio || !String(b.bio).trim()) return bad('Bio is required');
+    if (!Array.isArray(b.languages) || !b.languages.length) return bad('Please select at least one language');
+    if (b.experience_years != null && b.experience_years !== '') {
+      const y = Number(b.experience_years);
+      if (!Number.isInteger(y) || y < 0 || y > 80) return bad('Experience must be between 0 and 80 years');
+    }
+    if ([b.per_minute_rate_chat, b.per_minute_rate_call, b.per_minute_rate_video].some(badRate)) {
+      return bad(`Rates must be numbers between ₹1 and ₹${MAX_RATE} per minute`);
+    }
 
     const result = await db.query(`
       INSERT INTO professionals (user_id, display_name, profession_title, bio, experience_years, qualifications,
@@ -215,6 +249,9 @@ exports.getMyProfile = async (req, res) => {
 // via PUT /admin/professionals/:id/rates, so they are editable here too.
 exports.updateMyProfile = async (req, res) => {
   try {
+    if (['per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video'].some((k) => badRate(req.body[k]))) {
+      return res.status(400).json({ success: false, message: `Rates must be numbers between ₹1 and ₹${MAX_RATE} per minute` });
+    }
     const sets = [];
     const params = [];
     for (const f of PROFILE_FIELDS) {
@@ -238,16 +275,148 @@ exports.updateMyProfile = async (req, res) => {
   }
 };
 
+// PATCH /professionals/availability
+// Body (all optional): { is_available, is_chat_available, is_call_available, is_video_available }
+//  - is_available is the master Online/Offline switch
+//  - the per-channel flags decide which of chat / voice call / video call users can start
 exports.updateAvailability = async (req, res) => {
   try {
-    const { is_available } = req.body;
-    const pro = await db.query('SELECT id, status FROM professionals WHERE user_id = $1', [req.user.id]);
-    if (!proRow.rows.length) return res.status(403).json({ success: false, message: 'Not a professional' });
-    if (proRow.rows[0].status !== 'approved') {
+    const pro = await db.query(
+      `SELECT a.id, a.status, a.is_banned, u.hold_until FROM professionals a JOIN users u ON u.id = a.user_id WHERE a.user_id = $1`,
+      [req.user.id]
+    );
+    if (!pro.rows.length) return res.status(403).json({ success: false, message: 'Not a professional' });
+    const a = pro.rows[0];
+    if (a.status !== 'approved') {
       return res.status(403).json({ success: false, message: 'Your account is pending approval' });
     }
-    await db.query('UPDATE professionals SET is_available = $1, is_online = $1 WHERE user_id = $2', [is_available, req.user.id]);
-    res.json({ success: true, message: 'Availability updated' });
+    const onHold = a.hold_until && new Date(a.hold_until).getTime() > Date.now();
+    if (req.body.is_available === true && (a.is_banned || onHold)) {
+      return res.status(403).json({
+        success: false,
+        code: onHold ? 'ACCOUNT_ON_HOLD' : 'ACCOUNT_BANNED',
+        message: onHold ? 'Your account is on hold. You cannot go online until the hold ends.' : 'Your account has been banned.',
+      });
+    }
+
+    const sets = [];
+    const params = [];
+    for (const k of ['is_available', 'is_chat_available', 'is_call_available', 'is_video_available']) {
+      if (typeof req.body[k] === 'boolean') { params.push(req.body[k]); sets.push(`${k} = $${params.length}`); }
+    }
+    if (!sets.length) return res.status(400).json({ success: false, message: 'Nothing to update' });
+
+    // Online = the master switch is on AND the professional app is actually connected
+    const connected = req.io?.isProfessionalConnected ? req.io.isProfessionalConnected(a.id) : true;
+    params.push(connected);
+    sets.push(`is_online = (COALESCE(${typeof req.body.is_available === 'boolean' ? '$1' : 'is_available'}, FALSE) AND $${params.length})`);
+    params.push(a.id);
+    const updated = await db.query(
+      `UPDATE professionals SET ${sets.join(', ')} WHERE id = $${params.length}
+       RETURNING id, is_online, is_available, is_chat_available, is_call_available, is_video_available`,
+      params
+    );
+    if (req.io?.broadcastProfessionalStatus) await req.io.broadcastProfessionalStatus(a.id);
+    res.json({ success: true, message: 'Availability updated', data: updated.rows[0] });
+  } catch (err) {
+    console.error('updateAvailability error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// ─── Blocking users ───────────────────────────────────────────────────────────
+
+async function myProfessionalId(userId) {
+  const r = await db.query('SELECT id FROM professionals WHERE user_id = $1', [userId]);
+  return r.rows[0]?.id || null;
+}
+
+// GET /professionals/me/blocked-users
+exports.listBlockedUsers = async (req, res) => {
+  try {
+    const proId = await myProfessionalId(req.user.id);
+    if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
+    const r = await db.query(
+      `SELECT b.user_id, b.reason, b.created_at, u.name AS user_name, u.avatar_url AS user_avatar
+       FROM professional_blocked_users b JOIN users u ON u.id = b.user_id
+       WHERE b.professional_id = $1 ORDER BY b.created_at DESC`,
+      [proId]
+    );
+    res.json({ success: true, data: r.rows });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// POST /professionals/me/blocked-users/:userId  { reason? }
+exports.blockUser = async (req, res) => {
+  try {
+    const proId = await myProfessionalId(req.user.id);
+    if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
+    const { userId } = req.params;
+    if (userId === req.user.id) return res.status(400).json({ success: false, message: 'You cannot block yourself' });
+    const u = await db.query('SELECT id FROM users WHERE id = $1', [userId]);
+    if (!u.rows.length) return res.status(404).json({ success: false, message: 'User not found' });
+
+    await db.query(
+      `INSERT INTO professional_blocked_users (professional_id, user_id, reason) VALUES ($1, $2, $3)
+       ON CONFLICT (professional_id, user_id) DO UPDATE SET reason = EXCLUDED.reason`,
+      [proId, userId, (req.body?.reason || '').trim() || null]
+    );
+
+    // Drop any waiting request from this user and end a session in progress
+    const open = await db.query(
+      `SELECT id, status FROM consultations WHERE professional_id = $1 AND user_id = $2 AND status IN ('queued', 'active')`,
+      [proId, userId]
+    );
+    for (const c of open.rows) {
+      if (c.status === 'queued') {
+        await db.query(`UPDATE consultations SET status = 'cancelled', ended_at = NOW() WHERE id = $1`, [c.id]);
+        await recordEnd(c.id, 'blocked', 'professional');
+        await db.query(`UPDATE consultation_queue SET status = 'cancelled' WHERE consultation_id = $1`, [c.id]);
+        await db.query('UPDATE professionals SET queue_count = GREATEST(queue_count - 1, 0) WHERE id = $1', [proId]);
+        req.io?.to(`consultation:${c.id}`).emit('consultation_rejected', { consultation_id: c.id, reason: 'blocked' });
+      }
+    }
+    res.json({ success: true, message: 'User blocked', active_consultation_ids: open.rows.filter(c => c.status === 'active').map(c => c.id) });
+  } catch (err) {
+    console.error('blockUser error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// DELETE /professionals/me/blocked-users/:userId
+exports.unblockUser = async (req, res) => {
+  try {
+    const proId = await myProfessionalId(req.user.id);
+    if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
+    await db.query('DELETE FROM professional_blocked_users WHERE professional_id = $1 AND user_id = $2', [proId, req.params.userId]);
+    res.json({ success: true, message: 'User unblocked' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// ─── Call transcripts ─────────────────────────────────────────────────────────
+
+// GET /professionals/consultations/:id/transcript — the professional of that consultation only
+exports.getConsultationTranscript = async (req, res) => {
+  try {
+    const proId = await myProfessionalId(req.user.id);
+    if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
+    const c = await db.query(
+      `SELECT c.id, c.type, c.started_at, c.ended_at, c.duration_seconds, u.name AS user_name
+       FROM consultations c JOIN users u ON u.id = c.user_id
+       WHERE c.id = $1 AND c.professional_id = $2`,
+      [req.params.id, proId]
+    );
+    if (!c.rows.length) return res.status(404).json({ success: false, message: 'Consultation not found' });
+    const t = await db.query(
+      `SELECT id, speaker_role, text, language, start_ms, spoken_at FROM consultation_transcripts
+       WHERE consultation_id = $1 ORDER BY spoken_at ASC, start_ms ASC NULLS LAST, id ASC`,
+      [req.params.id]
+    );
+    res.json({ success: true, data: { consultation: c.rows[0], segments: t.rows } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -268,12 +437,12 @@ exports.getProfessionalDashboard = async (req, res) => {
                 WHERE professional_id = $1 AND status = 'completed'`, [pro.id]),
       db.query(`SELECT c.*, u.name as user_name FROM consultations c JOIN users u ON c.user_id = u.id
                 WHERE c.professional_id = $1 ORDER BY c.created_at DESC LIMIT 10`, [pro.id]),
-      db.query(`SELECT DATE(c.created_at) as date, SUM(c.professional_earning) as daily_earning
+      db.query(`SELECT DATE(c.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') as date, SUM(c.professional_earning) as daily_earning
                 FROM consultations c
                 WHERE c.professional_id = $1
                   AND c.status = 'completed'
                   AND c.created_at > NOW() - INTERVAL '30 days'
-                GROUP BY DATE(c.created_at)
+                GROUP BY DATE(c.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')
                 ORDER BY date`, [pro.id]),
     ]);
 
@@ -344,7 +513,8 @@ exports.getChatThreads = async (req, res) => {
         ct.last_message,
         ct.last_message_at,
         u.name AS user_name,
-        u.avatar_url AS user_avatar
+        u.avatar_url AS user_avatar,
+        EXISTS (SELECT 1 FROM professional_blocked_users b WHERE b.professional_id = ct.professional_id AND b.user_id = ct.user_id) AS is_blocked
       FROM chat_threads ct
       JOIN users u ON u.id = ct.user_id
       WHERE ct.professional_id = $1
@@ -383,8 +553,10 @@ exports.getUserThreadMessages = async (req, res) => {
     const result = await db.query(`
       SELECT * FROM (
         SELECT tm.id, tm.thread_id, tm.consultation_id, tm.sender_id, tm.sender_role,
-               tm.message, tm.message_type, tm.created_at
+               tm.message, tm.message_type, tm.created_at,
+               c.type AS consultation_type, COALESCE(c.has_transcript, FALSE) AS has_transcript
         FROM thread_messages tm
+        LEFT JOIN consultations c ON c.id = tm.consultation_id
         WHERE tm.thread_id = $1
           ${beforeClause}
         ORDER BY tm.created_at DESC

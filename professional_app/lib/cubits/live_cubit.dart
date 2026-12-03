@@ -63,6 +63,11 @@ class LiveCubit extends Cubit<LiveState> {
       await ApiService.endLiveSession(id);
       await load();
       return true;
+    } on ApiException catch (e) {
+      // 404: already ended — refresh the list and report success
+      if (e.statusCode != 404) return false;
+      await load();
+      return true;
     } catch (_) {
       return false;
     }

@@ -46,7 +46,7 @@ for (const file of [...walk(path.join(ROOT, 'src/pages')), ...walk(path.join(ROO
 
 // Mock/decorative or non-copy strings that must not be translated.
 const EXCLUDE = new Set([
-  'AK', 'Arpit', 'Varta', 'R', 's', 'Today · 9:38 AM', 'Online · ₹25/min',
+  'AK', 'Counsel', 'A', 'R', 's', 'Today · 9:38 AM', 'Online · ₹25/min',
   'This page is translated for your convenience. If anything differs, the English version applies.',
 ])
 // Strings that live in plain arrays/objects or are built at runtime.

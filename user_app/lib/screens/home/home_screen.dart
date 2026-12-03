@@ -14,6 +14,10 @@ import '../marketplace/professional_profile_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../widgets/coupon_widgets.dart';
+import '../offers/coupons_screen.dart';
+import '../booking/book_session_screen.dart';
+import '../booking/my_bookings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,6 +27,40 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  Key _bannerKey = UniqueKey();
+
+  /// All available coupons; "View all coupons" opens the coupons screen.
+  Widget _couponBanner() => CouponBanner(
+        key: _bannerKey,
+        onViewAll: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen())),
+      );
+
+  Widget _buildQuickActions() {
+    Widget item(IconData icon, String label, Color color, Widget screen) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+              child: Column(children: [
+                CircleAvatar(radius: 20, backgroundColor: color.withValues(alpha: 0.15), child: Icon(icon, color: color, size: 20)),
+                const SizedBox(height: 8),
+                Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 20, 15, 0),
+      child: Row(children: [
+        item(Icons.event_available_rounded, 'Book a\nsession', context.clr.accent, const BookSessionScreen()),
+        item(Icons.calendar_month_rounded, 'My\nbookings', context.clr.video, const MyBookingsScreen()),
+      ]),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -38,20 +76,27 @@ class _HomeScreenState extends State<HomeScreen> {
       body: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return RefreshIndicator(
-            onRefresh: () => context.read<HomeCubit>().refresh(),
+            onRefresh: () {
+              setState(() => _bannerKey = UniqueKey()); // reload the coupon banner too
+              return context.read<HomeCubit>().refresh();
+            },
             color: context.clr.accent,
             backgroundColor: context.clr.card,
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(user, s)),
+                // Order: offers for you (all available coupons) → categories → online professionals
+                // → booking tiles → top rated.
+                SliverToBoxAdapter(child: _couponBanner()),
                 if (state is HomeLoading)
                   SliverToBoxAdapter(child: _buildShimmer())
-                else if (state is HomeError)
-                  SliverToBoxAdapter(child: _buildError(s))
-                else if (state is HomeLoaded) ...[
-                  SliverToBoxAdapter(child: _buildAiCard(s)),
+                else if (state is HomeError) ...[
+                  SliverToBoxAdapter(child: _buildError(s)),
+                  SliverToBoxAdapter(child: _buildQuickActions()),
+                ] else if (state is HomeLoaded) ...[
                   SliverToBoxAdapter(child: _buildCategories(state, s)),
                   SliverToBoxAdapter(child: _buildOnlineProfessionals(state, s)),
+                  SliverToBoxAdapter(child: _buildQuickActions()),
                   SliverToBoxAdapter(child: _buildTopRated(state, s)),
                   const SliverToBoxAdapter(child: SizedBox(height: 100)),
                 ] else ...[
@@ -120,13 +165,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 20),
             // Score circles row
-            Row(children: List.generate(3, (i) => Expanded(
-              child: Container(
-                margin: EdgeInsets.only(right: i < 2 ? 12 : 0),
-                height: 110,
-                decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16)),
-              ),
-            ))),
+            Row(
+                children: List.generate(
+                    3,
+                    (i) => Expanded(
+                          child: Container(
+                            margin: EdgeInsets.only(right: i < 2 ? 12 : 0),
+                            height: 110,
+                            decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16)),
+                          ),
+                        ))),
             const SizedBox(height: 20),
             // CTA button
             Container(height: 52, decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16))),
@@ -138,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader(User? user, AppStrings s) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 0), // below the status bar / notch
       child: Row(children: [
         GestureDetector(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
@@ -146,15 +194,22 @@ class _HomeScreenState extends State<HomeScreen> {
             radius: 20,
             backgroundImage: user?.avatarUrl != null ? NetworkImage(user!.avatarUrl!) : null,
             backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-            child: user?.avatarUrl == null
-                ? Text(user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'U',
-                    style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold))
-                : null,
+            child: user?.avatarUrl == null ? Text(user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'U', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)) : null,
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text('${user?.greeting ?? 'Hi'}, ${user?.name ?? ''}',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
+        // One line: greeting + first name, shrunk slightly if a long name still doesn't fit
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${user?.greeting ?? 'Hi'}, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
+              maxLines: 1,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary),
+            ),
+          ),
+        ),
         GestureDetector(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
           child: Container(
@@ -182,62 +237,72 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildOnlineProfessionals(HomeLoaded state, AppStrings s) {
     final professionals = state.onlineProfessionals;
     final isRefreshing = state.professionalsRefreshing;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(s.onlineProfessionals, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
-          Row(children: [
-            GestureDetector(
-              onTap: () => context.read<HomeCubit>().refreshProfessionals(),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(8), border: Border.all(color: context.clr.border)),
-                child: isRefreshing
-                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.accent))
-                    : Icon(Icons.refresh, color: context.clr.accent, size: 16),
+    // Same card style as the booking tiles: white, rounded, thin border
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: Container(
+        decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: context.clr.border)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                // Flexible + ellipsis so large system text can't push the buttons off-screen
+                Flexible(
+                  child: Text(s.onlineProfessionals, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+                ),
+                Row(children: [
+                  GestureDetector(
+                    onTap: () => context.read<HomeCubit>().refreshProfessionals(),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(8), border: Border.all(color: context.clr.border)),
+                      child: isRefreshing
+                          ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.accent))
+                          : Icon(Icons.refresh, color: context.clr.accent, size: 16),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => mainTabNotifier.value = 1,
+                    child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: 14)),
+                  ),
+                ]),
+              ]),
+            ),
+            if (professionals.isEmpty && !isRefreshing)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(children: [
+                  Icon(Icons.people_outline, color: context.clr.txtMuted, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.noProfessionalsOnline, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
+                    Text('Browse all professionals by category', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  ])),
+                  GestureDetector(
+                    onTap: () => mainTabNotifier.value = 1,
+                    child: Text('Browse', style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+              )
+            else
+              SizedBox(
+                height: 124,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
+                  itemCount: professionals.length,
+                  itemBuilder: (_, i) => _buildProfessionalMini(professionals[i]),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => mainTabNotifier.value = 1,
-              child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: 14)),
-            ),
           ]),
-        ]),
-      ),
-      if (professionals.isEmpty && !isRefreshing)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-            child: Row(children: [
-              Icon(Icons.people_outline, color: context.clr.txtMuted, size: 32),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.noProfessionalsOnline, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
-                const SizedBox(height: 2),
-                Text('Browse all professionals or ask our AI assistant', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-              ])),
-              GestureDetector(
-                onTap: () => mainTabNotifier.value = 1,
-                child: Text('Browse', style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
-            ]),
-          ),
-        )
-      else
-        SizedBox(
-          height: 150,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            itemCount: professionals.length,
-            itemBuilder: (_, i) => _buildProfessionalMini(professionals[i]),
-          ),
         ),
-    ]);
+      ),
+    );
   }
 
   // "Dr. Ananya Mehta" -> "Dr. Ananya"; "Rahul Verma" -> "Rahul"
@@ -260,60 +325,23 @@ class _HomeScreenState extends State<HomeScreen> {
               radius: 30,
               backgroundImage: professional.avatarUrl != null ? NetworkImage(professional.avatarUrl!) : null,
               backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-              child: professional.avatarUrl == null
-                  ? Text(initials, style: TextStyle(color: context.clr.accent, fontSize: 20, fontWeight: FontWeight.bold))
-                  : null,
+              child: professional.avatarUrl == null ? Text(initials, style: TextStyle(color: context.clr.accent, fontSize: 20, fontWeight: FontWeight.bold)) : null,
             ),
             if (professional.isOnline)
-              Positioned(bottom: 2, right: 2, child: Container(
-                width: 12, height: 12,
-                decoration: BoxDecoration(color: context.clr.success, shape: BoxShape.circle, border: Border.all(color: context.clr.bg, width: 2)),
-              )),
+              Positioned(
+                  bottom: 2,
+                  right: 2,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(color: context.clr.success, shape: BoxShape.circle, border: Border.all(color: context.clr.card, width: 2)),
+                  )),
           ]),
           const SizedBox(height: 6),
           Text(_shortName(professional.displayName), textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis, maxLines: 1),
           Text(professional.titleText, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
           Text('₹${professional.perMinuteRateChat.toInt()}/min', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w600)),
         ]),
-      ),
-    );
-  }
-
-  // ── AI assistant prompt ─────────────────────────────────────
-  Widget _buildAiCard(AppStrings s) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: GestureDetector(
-        onTap: () => mainTabNotifier.value = 2,
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [context.clr.accent, context.clr.secondary]),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text(s.todaysHoroscope, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
-            ]),
-            const SizedBox(height: 6),
-            Text(s.todaysOutlook, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-              child: Row(children: [
-                Icon(Icons.search, color: context.clr.accent, size: 18),
-                const SizedBox(width: 8),
-                Expanded(child: Text(s.describeProblem, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFF64748B), fontSize: 13))),
-                Text(s.askAi, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 13)),
-              ]),
-            ),
-          ]),
-        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../models/professional.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/feature_flags.dart';
 import 'professional_main_screen.dart';
 
 const _languages = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati', 'Punjabi', 'Urdu', 'Odia'];
@@ -42,7 +43,6 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
   double _callRate = 15;
   double _videoRate = 20;
   bool _loading = false;
-  bool _aiLoading = false;
   bool _uploading = false;
 
   bool get _isEdit => context.read<AuthProvider>().professionalProfile != null;
@@ -99,32 +99,6 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
     final text = ctrl.text.trim();
     if (text.isEmpty || list.contains(text)) return;
     setState(() { list.add(text); ctrl.clear(); });
-  }
-
-  Future<void> _writeBioWithAi() async {
-    if (_titleCtrl.text.trim().isEmpty) return _snack('Add your profession title first', error: true);
-    setState(() => _aiLoading = true);
-    try {
-      final out = await ApiService.generateBio({
-        'display_name': _nameCtrl.text.trim(),
-        'profession_title': _titleCtrl.text.trim(),
-        'experience_years': int.tryParse(_expCtrl.text) ?? 0,
-        'qualifications': _qualifications,
-        'specializations': _selectedSpecializations,
-        'organization': _orgCtrl.text.trim(),
-        'notes': _bioCtrl.text.trim(),
-      });
-      setState(() {
-        _bioCtrl.text = (out['bio'] ?? '').toString();
-        final tags = (out['suggested_specializations'] as List? ?? []).map((e) => e.toString());
-        if (_expertiseAreas.isEmpty) _expertiseAreas.addAll(tags);
-      });
-      _snack('Bio drafted — review and edit before saving');
-    } catch (e) {
-      _snack(e.toString(), error: true);
-    } finally {
-      if (mounted) setState(() => _aiLoading = false);
-    }
   }
 
   Future<void> _uploadDocuments() async {
@@ -231,21 +205,13 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
                 const SizedBox(height: 12),
                 _field(_cityCtrl, 'City', 'e.g. Pune'),
                 const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: Text('Bio *', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
-                  TextButton.icon(
-                    onPressed: _aiLoading ? null : _writeBioWithAi,
-                    icon: _aiLoading
-                        ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.accent))
-                        : Icon(Icons.auto_awesome, size: 16, color: context.clr.accent),
-                    label: Text('Write with AI', style: TextStyle(color: context.clr.accent, fontSize: 13)),
-                  ),
-                ]),
+                Text('Bio *', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _bioCtrl,
                   maxLines: 5,
                   style: TextStyle(color: context.clr.txtPrimary),
-                  decoration: _inputDecoration('', 'Tell clients how you help. Jot a few notes and tap “Write with AI”.'),
+                  decoration: _inputDecoration('', 'Tell clients about your expertise and how you help.'),
                   validator: (v) => v!.trim().isEmpty ? 'Bio is required' : null,
                 ),
               ]),
@@ -281,7 +247,7 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
               _section('Per Minute Rates (₹)', [
                 _rateSlider('Chat', _chatRate, (v) => setState(() => _chatRate = v)),
                 _rateSlider('Voice Call', _callRate, (v) => setState(() => _callRate = v)),
-                _rateSlider('Video Call', _videoRate, (v) => setState(() => _videoRate = v)),
+                if (FeatureFlags.videoEnabled) _rateSlider('Video Call', _videoRate, (v) => setState(() => _videoRate = v)),
                 Text('You keep 80% of every consultation minute.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
               ]),
               const SizedBox(height: 24),

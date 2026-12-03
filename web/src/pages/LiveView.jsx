@@ -38,7 +38,7 @@ export default function LiveView() {
 
   useEffect(() => {
     if (session) {
-      setPageMeta(`${session.professional_name} is Live | ArpitVarta`, session.title)
+      setPageMeta(`${session.professional_name} is Live | CounselA`, session.title)
     }
   }, [session])
 

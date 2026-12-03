@@ -10,7 +10,7 @@ class BecomeProfessionalScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: context.clr.surface,
-        title: const Text('Become a Professional', style: TextStyle(color: Colors.white)),
+        title: Text('Become a Professional', style: TextStyle(color: context.clr.txtPrimary)),
         iconTheme: IconThemeData(color: context.clr.txtPrimary),
       ),
       body: SingleChildScrollView(
@@ -52,7 +52,7 @@ class BecomeProfessionalScreen extends StatelessWidget {
                   _Step(num: '1', text: 'Create your professional profile'),
                   _Step(num: '2', text: 'Wait for admin approval (24-48hrs)'),
                   _Step(num: '3', text: 'Go online and start accepting consultations'),
-                  _Step(num: '4', text: 'Earn per minute for chat, call & video'),
+                  _Step(num: '4', text: 'Earn per minute for chat and calls'),
                 ],
               ),
             ),
@@ -72,9 +72,9 @@ class BecomeProfessionalScreen extends StatelessWidget {
   }
 
   static const _benefits = [
-    ('₹ Earn Per Minute', 'Set your own rates for chat, call, and video consultations', Icons.monetization_on_outlined),
+    ('₹ Earn Per Minute', 'Set your own rates for chat and call consultations', Icons.monetization_on_outlined),
     ('🌟 Build Your Brand', 'Grow your reputation with ratings and reviews', Icons.star_border),
-    ('📱 Mobile Dashboard', 'Manage everything from your phone — accept/reject, go live, withdraw', Icons.phone_android),
+    ('📱 Mobile Dashboard', 'Manage everything from your phone — accept/reject, go live, track earnings', Icons.phone_android),
     ('🔴 Live Sessions', 'Host live Q&A sessions and workshops and earn tips from viewers', Icons.live_tv_outlined),
   ];
 

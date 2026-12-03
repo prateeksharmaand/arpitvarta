@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sparkles, Briefcase, Sun, Moon, ChevronDown, UserRound, LogOut } from 'lucide-react'
+import { Menu, X, Search, Sun, Moon, ChevronDown, UserRound, LogOut } from 'lucide-react'
 import { useCategories } from '../../hooks/useCategories'
 import { useTheme } from '../../context/ThemeContext'
 import { useAuth } from '../../context/AuthContext'
@@ -13,7 +13,6 @@ const primaryLinks = [
 ]
 
 const trailingLinks = [
-  { label: 'Ask AI', to: '/ask-ai' },
   { label: 'Blog', to: '/blog' },
 ]
 
@@ -166,13 +165,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
       <div className="container-page flex items-center justify-between h-16">
-        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ArpitVarta home">
-          <span className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center">
-            <Briefcase size={18} className="text-white" />
-          </span>
-          <span translate="no" className="text-lg font-bold tracking-tight">
-            Arpit<span className="text-brand">Varta</span>
-          </span>
+        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="CounselA home">
+          <img src={isLight ? '/brand/logo.png' : '/brand/logo-white.png'} alt="CounselA" width="520" height="154" className="h-10 w-auto" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-1" aria-label="Primary">
@@ -199,8 +193,8 @@ export default function Header() {
           >
             {isLight ? <Moon size={20} /> : <Sun size={20} />}
           </button>
-          <Link to="/ask-ai" className="btn-primary !py-2 !px-4 text-sm">
-            <Sparkles size={15} /> Find the Right Expert
+          <Link to="/professionals" className="btn-primary !py-2 !px-4 text-sm">
+            <Search size={15} /> Find the Right Expert
           </Link>
           {isAuthenticated && user ? (
             <AccountMenu />

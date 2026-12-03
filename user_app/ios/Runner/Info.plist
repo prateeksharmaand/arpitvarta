@@ -2,12 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CounselA uses the microphone for voice and video consultations with professionals.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>CounselA uses the camera for video consultations and to take your profile photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CounselA lets you share photos and documents with your professional in chat and set a profile photo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>ArpitVarta</string>
+	<string>CounselA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -66,5 +72,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>CounselA uses your camera for video consultations and to take photos you share in chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CounselA uses your microphone for voice and video consultations.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CounselA lets you choose photos to share in chats and for your profile.</string>
 </dict>
 </plist>

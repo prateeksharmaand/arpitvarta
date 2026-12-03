@@ -1,5 +1,5 @@
 -- ============================================================
--- ArpitVarta — reference data (idempotent)
+-- CounselA — reference data (idempotent)
 -- ============================================================
 
 INSERT INTO categories (slug, name, icon, description, sub_specialities, sort_order) VALUES
@@ -24,18 +24,16 @@ INSERT INTO categories (slug, name, icon, description, sub_specialities, sort_or
   ('business',   'Business Consultants', '📈', 'Advisors for startups, marketing, operations, fundraising and strategy.',
      ARRAY['Startup Strategy','Digital Marketing','Fundraising','Operations','Sales'], 10),
   ('property',   'Real Estate & Architects','🏠', 'Architects, interior designers and real-estate consultants.',
-     ARRAY['Architecture','Interior Design','Property Valuation','Home Loans','Vastu'], 11),
+     ARRAY['Architecture','Interior Design','Property Valuation','Home Loans','Home Inspection'], 11),
   ('veterinary', 'Veterinarians',        '🐾', 'Vets for pet health, nutrition and behaviour.',
      ARRAY['Dogs','Cats','Birds','Pet Nutrition','Pet Behaviour'], 12),
-  ('spiritual',  'Astrology & Spiritual', '✨', 'Astrologers, tarot readers and spiritual guides.',
-     ARRAY['Vedic Astrology','Tarot','Numerology','Meditation'], 13),
   ('other',      'Other Experts',        '💼', 'Specialists in any other field.',
      ARRAY[]::TEXT[], 99)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO subscription_plans (name, price, duration_days, features, free_minutes, discount_percent) VALUES
-  ('Basic',    0,   0,  '["Browse all professionals","Free AI Assistant (5 queries/day)","Community access"]', 0, 0),
-  ('Silver',   299, 30, '["Unlimited AI Assistant","5 free chat minutes/month","Priority queue","Ad-free"]', 5, 10),
+  ('Basic',    0,   0,  '["Browse all professionals","Community access"]', 0, 0),
+  ('Silver',   299, 30, '["5 free chat minutes/month","Priority queue","Ad-free"]', 5, 10),
   ('Gold',     599, 30, '["All Silver features","15 free minutes/month","10% off calls","Consultation summaries"]', 15, 20),
   ('Platinum', 999, 30, '["All Gold features","30 free minutes/month","20% off all consultations","Exclusive live sessions","Dedicated relationship manager"]', 30, 30)
 ON CONFLICT (name) DO NOTHING;

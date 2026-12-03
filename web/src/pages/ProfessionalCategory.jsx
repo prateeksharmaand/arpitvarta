@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import ProfessionalCard from '../components/professional/ProfessionalCard'
 import { ProfessionalCardSkeleton } from '../components/ui/Skeleton'
 import SectionHeading from '../components/ui/SectionHeading'
@@ -27,7 +27,7 @@ export default function ProfessionalCategory() {
       .then((c) => {
         if (cancelled) return
         setMeta(c)
-        setPageMeta(`${c.name} — Consult Online | ArpitVarta`, c.description || `Consult verified ${c.name.toLowerCase()} online on ArpitVarta.`)
+        setPageMeta(`${c.name} — Consult Online | CounselA`, c.description || `Consult verified ${c.name.toLowerCase()} online on CounselA.`)
       })
       .catch((e) => { if (!cancelled && e.status === 404) setNotFound(true) })
     return () => { cancelled = true }
@@ -127,7 +127,6 @@ export default function ProfessionalCategory() {
           <p className="text-text-secondary">No {name.toLowerCase()} available {speciality ? `for ${speciality} ` : ''}right now.</p>
           <div className="flex flex-wrap justify-center gap-3 mt-4">
             <Link to="/professionals" className="btn-outline inline-flex">Browse all professionals</Link>
-            <Link to="/ask-ai" className="btn-primary inline-flex"><Sparkles size={15} /> Ask AI</Link>
           </div>
         </div>
       ) : (

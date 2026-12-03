@@ -73,7 +73,7 @@ export default function Call() {
   useEffect(() => {
     if (professional) {
       setPageMeta(
-        `${isVideo ? 'Video call' : 'Call'} with ${professional.name} | ArpitVarta`,
+        `${isVideo ? 'Video call' : 'Call'} with ${professional.name} | CounselA`,
         `Live ${isVideo ? 'video ' : ''}call consultation with ${professional.name}.`
       )
     }

@@ -13,7 +13,7 @@ class RoleSelectionScreen extends StatelessWidget {
           gradient: RadialGradient(
             center: Alignment.topCenter,
             radius: 1.6,
-            colors: [context.clr.surface, context.clr.bg],
+            colors: context.clr.pageGlow,
           ),
         ),
         child: SafeArea(
@@ -34,7 +34,7 @@ class RoleSelectionScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Welcome to ArpitVarta',
+                  'Welcome to CounselA',
                   style: TextStyle(color: context.clr.txtPrimary, fontSize: 28, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
@@ -48,7 +48,7 @@ class RoleSelectionScreen extends StatelessWidget {
                 _RoleCard(
                   icon: Icons.person_rounded,
                   title: 'Continue as User',
-                  subtitle: 'Consult doctors, lawyers, CAs & more\nover chat, voice or video',
+                  subtitle: 'Consult doctors, lawyers, CAs & more\nover chat or call',
                   color: context.clr.accent,
                   onTap: () => Navigator.push(
                     context,

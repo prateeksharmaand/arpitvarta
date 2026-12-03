@@ -27,11 +27,9 @@ export default function Sidebar() {
     <aside className="hidden lg:flex flex-col w-64 min-h-screen bg-surface border-r border-border px-4 py-6 fixed left-0 top-0 bottom-0">
       {/* Logo */}
       <div className="flex items-center gap-3 px-2 mb-8">
-        <div className="w-9 h-9 rounded-xl bg-brand/20 flex items-center justify-center">
-          <Star className="w-5 h-5 text-brand fill-brand" />
-        </div>
+        <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-9 h-9 rounded-xl shrink-0" />
         <div>
-          <p className="font-bold text-text-primary leading-none">ArpitVarta</p>
+          <p className="font-bold text-text-primary leading-none">CounselA</p>
           <p className="text-text-muted text-xs mt-0.5">Professional Portal</p>
         </div>
       </div>

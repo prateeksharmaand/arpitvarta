@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wallet, MessageSquare, FileText } from 'lucide-react';
+import { ArrowLeft, Wallet, MessageSquare } from 'lucide-react';
 import { format } from 'date-fns';
 import api from '../services/api';
 import { ShimmerBlock } from '../components/Shimmer';
@@ -129,26 +129,6 @@ export default function UserDetailPage() {
                   <p className="text-sm text-white">{fmt(c.total_amount)}</p>
                   <p className="text-xs text-text-muted">{c.created_at ? format(new Date(c.created_at), 'MMM d, yyyy') : '—'}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* AI assistant usage */}
-      <div className="card">
-        <div className="flex items-center gap-2 mb-4">
-          <FileText size={16} className="text-brand" />
-          <h2 className="text-sm font-semibold text-white">Recent AI Assistant Queries</h2>
-        </div>
-        {(data.ai_queries || []).length === 0 ? (
-          <p className="text-text-muted text-sm">No AI queries yet</p>
-        ) : (
-          <div className="space-y-2">
-            {data.ai_queries.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-4 py-2 border-b border-divider last:border-0">
-                <p className="text-sm text-white truncate">{r.query}</p>
-                <p className="text-xs text-text-muted">{format(new Date(r.created_at), 'MMM d, yyyy')}</p>
               </div>
             ))}
           </div>

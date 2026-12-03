@@ -51,6 +51,20 @@ export default function LivePage() {
     }
   }
 
+  // A 404 means the session is already over: show it as ended, not as a failure
+  async function endSession(id) {
+    try {
+      await liveAPI.endSession(id)
+      toast.success('Session ended')
+    } catch (err) {
+      if (err?.response?.status !== 404) {
+        toast.error('Could not end the session. Please try again.')
+        return
+      }
+    }
+    setSessions(p => p.map(x => x.id === id ? { ...x, status: 'ended' } : x))
+  }
+
   if (!professional) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
@@ -111,7 +125,7 @@ export default function LivePage() {
           <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3">🔴 Live Now</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {liveSessions.map(s => (
-              <SessionCard key={s.id} session={s} onGoLive={() => navigate(`/live/broadcast/${s.id}`)} onEnd={async () => { await liveAPI.endSession(s.id); setSessions(p => p.map(x => x.id === s.id ? { ...x, status: 'ended' } : x)) }} />
+              <SessionCard key={s.id} session={s} onGoLive={() => navigate(`/live/broadcast/${s.id}`)} onEnd={() => endSession(s.id)} />
             ))}
           </div>
         </section>

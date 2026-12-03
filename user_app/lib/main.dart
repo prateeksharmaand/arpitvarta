@@ -1,3 +1,4 @@
+import 'screens/booking/my_bookings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,10 +7,14 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'providers/auth_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'services/api_service.dart';
+import 'services/feature_flags.dart';
 import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
+import 'services/analytics_service.dart';
 
 final FlutterLocalNotificationsPlugin localNotifs = FlutterLocalNotificationsPlugin();
 
@@ -18,7 +23,7 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 const AndroidNotificationChannel _channel = AndroidNotificationChannel(
   'arpitvarta_high_importance',
-  'ArpitVarta Notifications',
+  'CounselA Notifications',
   importance: Importance.high,
   playSound: true,
 );
@@ -34,7 +39,7 @@ Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
     ));
     await plugin.show(
       message.hashCode,
-      message.data['title'] ?? 'ArpitVarta',
+      message.data['title'] ?? 'CounselA',
       message.data['body'] ?? '',
       NotificationDetails(
         android: AndroidNotificationDetails(
@@ -82,12 +87,23 @@ void _listenForegroundMessages(BuildContext context) {
   });
 }
 
+/// Opens the screen a tapped push is about (advance bookings).
+void _openFromPush(Map<String, dynamic> data) {
+  final nav = navigatorKey.currentState;
+  if (nav == null) return;
+  switch (data['type']) {
+    case 'scheduled_session':
+      nav.push(MaterialPageRoute(builder: (_) => const MyBookingsScreen()));
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Firebase init is crash-guarded — user works without it (push notifications just won't fire)
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(options: firebaseWebOptions);
+    await AnalyticsService.instance.init(app: 'user');
     FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
     await _initLocalNotifications();
 
@@ -103,7 +119,10 @@ void main() async {
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       debugPrint('[FCM] App opened from terminated state via notification: ${initialMessage.data}');
+      // After the first frames (splash → home), open the screen the push is about
+      Future.delayed(const Duration(seconds: 3), () => _openFromPush(initialMessage.data));
     }
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _openFromPush(m.data));
   } catch (e) {
     debugPrint('Firebase init failed (non-fatal): $e');
   }
@@ -115,17 +134,30 @@ void main() async {
   ));
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  runApp(const ArpitVartaApp());
+  // Expired/revoked session mid-use: sign out and go back to Login
+  ApiService.onSessionExpired = () async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    await ctx.read<AuthProvider>().logout();
+    navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+    final messengerCtx = navigatorKey.currentContext;
+    if (messengerCtx != null && messengerCtx.mounted) {
+      ScaffoldMessenger.maybeOf(messengerCtx)?.showSnackBar(const SnackBar(content: Text('Your session has expired. Please sign in again.')));
+    }
+  };
+
+  FeatureFlags.init();
+  runApp(const CounselAApp());
 }
 
-class ArpitVartaApp extends StatefulWidget {
-  const ArpitVartaApp({super.key});
+class CounselAApp extends StatefulWidget {
+  const CounselAApp({super.key});
 
   @override
-  State<ArpitVartaApp> createState() => _ArpitVartaAppState();
+  State<CounselAApp> createState() => _CounselAAppState();
 }
 
-class _ArpitVartaAppState extends State<ArpitVartaApp> {
+class _CounselAAppState extends State<CounselAApp> {
   @override
   void initState() {
     super.initState();
@@ -146,12 +178,13 @@ class _ArpitVartaAppState extends State<ArpitVartaApp> {
       ],
       child: Consumer2<LocaleProvider, ThemeProvider>(
         builder: (_, localeProvider, themeProvider, __) => MaterialApp(
-          title: 'ArpitVarta',
+          title: 'CounselA',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeProvider.isDark ? ThemeMode.dark : ThemeMode.light,
           navigatorKey: navigatorKey,
+          navigatorObservers: [AnalyticsService.instance.observer],
           locale: localeProvider.locale,
           supportedLocales: const [
             Locale('en'), Locale('hi'), Locale('ta'),

@@ -1,7 +1,7 @@
 const db = require('../config/database');
+const { recordPresence } = require('../utils/presenceLog');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const admin = require('firebase-admin');
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -59,7 +59,7 @@ exports.login = async (req, res) => {
 
 exports.getDashboardStats = async (req, res) => {
   try {
-    const [users, professionals, consultations, wallet, pending, dau, mau, revenue, aiQueries] = await Promise.all([
+    const [users, professionals, consultations, wallet, pending, dau, mau, revenue] = await Promise.all([
       db.query("SELECT COUNT(*) FROM users WHERE role = 'user'"),
       db.query("SELECT COUNT(*) FROM professionals WHERE status = 'approved'"),
       db.query('SELECT COUNT(*) FROM consultations'),
@@ -73,7 +73,6 @@ exports.getDashboardStats = async (req, res) => {
           COALESCE(SUM(amount) FILTER (WHERE type = 'credit' AND created_at > NOW() - INTERVAL '30 days'), 0) AS revenue_this_month
         FROM wallet_transactions
       `),
-      db.query("SELECT COUNT(*) FROM ai_queries WHERE created_at > NOW() - INTERVAL '30 days'"),
     ]);
 
     const byCategory = await db.query(`
@@ -100,7 +99,6 @@ exports.getDashboardStats = async (req, res) => {
         total_consultations: parseInt(consultations.rows[0].count),
         wallet_balance_in_circulation: parseFloat(wallet.rows[0].total),
         pending_professionals: parseInt(pending.rows[0].count),
-        ai_queries_30d: parseInt(aiQueries.rows[0].count),
         by_category: byCategory.rows.map(r => ({ ...r, professionals: parseInt(r.professionals), consultations: parseInt(r.consultations) })),
         dau: parseInt(dau.rows[0].count),
         mau: parseInt(mau.rows[0].count),
@@ -164,7 +162,7 @@ exports.listUsers = async (req, res) => {
 exports.getUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const [user, wallet, consultations, aiQueries] = await Promise.all([
+    const [user, wallet, consultations] = await Promise.all([
       db.query('SELECT id, name, email, phone, gender, city, subscription_plan, is_banned, created_at FROM users WHERE id = $1', [id]),
       db.query('SELECT * FROM wallets WHERE user_id = $1', [id]),
       db.query(`
@@ -174,7 +172,6 @@ exports.getUser = async (req, res) => {
         WHERE c.user_id = $1
         ORDER BY c.created_at DESC LIMIT 20
       `, [id]),
-      db.query('SELECT id, query, created_at FROM ai_queries WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20', [id]),
     ]);
 
     if (!user.rows.length) return res.status(404).json({ success: false, message: 'User not found' });
@@ -185,7 +182,6 @@ exports.getUser = async (req, res) => {
         ...user.rows[0],
         wallet: wallet.rows[0] || null,
         consultations: consultations.rows,
-        ai_queries: aiQueries.rows,
       },
     });
   } catch (err) {
@@ -198,6 +194,8 @@ exports.banUser = async (req, res) => {
   try {
     const { id } = req.params;
     await db.query('UPDATE users SET is_banned = true WHERE id = $1', [id]);
+    // Stop any running/queued consultation so a banned account isn't billed or served
+    await req.io?.endConsultationsFor?.({ userId: id }, 'account_banned').catch(() => {});
     res.json({ success: true, message: 'User banned' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
@@ -277,17 +275,7 @@ exports.approveProfessional = async (req, res) => {
 
     // Send FCM notification to the professional
     try {
-      const tokensRes = await db.query('SELECT token FROM push_tokens WHERE user_id = $1', [user_id]);
-      const tokens = tokensRes.rows.map(r => r.token);
-      if (tokens.length) {
-        await sendFCM(
-          tokens,
-          '🎉 Profile Approved!',
-          'Congratulations! Your professional profile has been approved. You can now go online and start accepting consultations.',
-          { type: 'professional_approved' }
-        );
-      }
-      // Persist to notification inbox
+      // Persist to notification inbox first, so it lands even if the push fails
       await persistNotifications(
         [user_id],
         '🎉 Profile Approved!',
@@ -295,6 +283,15 @@ exports.approveProfessional = async (req, res) => {
         'professional_approved',
         { type: 'professional_approved' }
       );
+      const tokensRes = await db.query('SELECT token, app_type FROM push_tokens WHERE user_id = $1', [user_id]);
+      if (tokensRes.rows.length) {
+        await sendFCM(
+          tokensRes.rows,
+          '🎉 Profile Approved!',
+          'Congratulations! Your professional profile has been approved. You can now go online and start accepting consultations.',
+          { type: 'professional_approved' }
+        );
+      }
     } catch (notifErr) {
       console.error('FCM error (approve):', notifErr);
     }
@@ -320,14 +317,9 @@ exports.rejectProfessional = async (req, res) => {
 
     // Send FCM notification to the professional
     try {
-      const tokensRes = await db.query('SELECT token FROM push_tokens WHERE user_id = $1', [user_id]);
-      const tokens = tokensRes.rows.map(r => r.token);
       const rejectMsg = reason
         ? `Your profile was not approved. Reason: ${reason}`
         : 'Your professional profile was not approved. Please contact support for more information.';
-      if (tokens.length) {
-        await sendFCM(tokens, 'Profile Not Approved', rejectMsg, { type: 'professional_rejected', reason: reason || '' });
-      }
       await persistNotifications(
         [user_id],
         'Profile Not Approved',
@@ -335,6 +327,10 @@ exports.rejectProfessional = async (req, res) => {
         'professional_rejected',
         { type: 'professional_rejected', reason: reason || '' }
       );
+      const tokensRes = await db.query('SELECT token, app_type FROM push_tokens WHERE user_id = $1', [user_id]);
+      if (tokensRes.rows.length) {
+        await sendFCM(tokensRes.rows, 'Profile Not Approved', rejectMsg, { type: 'professional_rejected', reason: reason || '' });
+      }
     } catch (notifErr) {
       console.error('FCM error (reject):', notifErr);
     }
@@ -346,10 +342,17 @@ exports.rejectProfessional = async (req, res) => {
   }
 };
 
+// Per-minute rates: positive rupees, capped to catch typos (e.g. 100000)
+const MAX_RATE = 10000;
+const badRate = (v) => v !== undefined && v !== null && v !== '' && !(Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= MAX_RATE);
+
 exports.setProfessionalRates = async (req, res) => {
   try {
     const { id } = req.params;
     const { per_minute_rate_chat, per_minute_rate_call, per_minute_rate_video } = req.body;
+    if ([per_minute_rate_chat, per_minute_rate_call, per_minute_rate_video].some(badRate)) {
+      return res.status(400).json({ success: false, message: `Rates must be numbers between ₹1 and ₹${MAX_RATE} per minute` });
+    }
     const updates = [];
     const params = [];
 
@@ -375,6 +378,7 @@ exports.toggleProfessionalOnline = async (req, res) => {
       [id]
     );
     if (!result.rows.length) return res.status(404).json({ success: false, message: 'Professional not found' });
+    await recordPresence(id, result.rows[0].is_online);
     res.json({ success: true, data: { is_online: result.rows[0].is_online } });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
@@ -390,6 +394,8 @@ exports.banProfessional = async (req, res) => {
       [reason || null, id]
     );
     if (!result.rows.length) return res.status(404).json({ success: false, message: 'Professional not found' });
+    await recordPresence(id, false);
+    await req.io?.endConsultationsFor?.({ professionalId: id }, 'professional_banned').catch(() => {});
     res.json({ success: true, message: `${result.rows[0].display_name} has been banned` });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
@@ -557,97 +563,112 @@ exports.listTransactions = async (req, res) => {
   }
 };
 
+// Wallet mutations run in one transaction with the wallet row locked, so
+// concurrent admin actions (double clicks, two tabs) can't double-apply.
+async function walletTx(fn) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const out = await fn(client);
+    await client.query('COMMIT');
+    return out;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const sendError = (res, err) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ success: false, message: err.message });
+  console.error(err);
+  return res.status(500).json({ success: false, message: 'Server error' });
+};
+
 exports.manualCredit = async (req, res) => {
   try {
-    const { user_id, amount, description } = req.body;
-    if (!user_id || !amount || amount <= 0) {
+    const { user_id, description } = req.body;
+    const amount = Number(req.body.amount);
+    if (!user_id || !Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ success: false, message: 'user_id and positive amount required' });
     }
-
-    await db.query('INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING', [user_id]);
-    const walletRes = await db.query('SELECT * FROM wallets WHERE user_id = $1', [user_id]);
-    const w = walletRes.rows[0];
-
-    await db.query('UPDATE wallets SET balance = balance + $1, total_added = total_added + $1 WHERE user_id = $2', [amount, user_id]);
-    await db.query(`
-      INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, status)
-      VALUES ($1, $2, 'credit', $3, $4, $5, $6, 'success')
-    `, [w.id, user_id, amount, w.balance, parseFloat(w.balance) + parseFloat(amount), description || 'Admin credit']);
-
+    await walletTx(async (client) => {
+      const u = await client.query('SELECT id FROM users WHERE id = $1', [user_id]);
+      if (!u.rows.length) throw new HttpError(404, 'User not found');
+      await client.query('INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING', [user_id]);
+      const w = (await client.query('SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE', [user_id])).rows[0];
+      await client.query('UPDATE wallets SET balance = balance + $1, total_added = total_added + $1 WHERE id = $2', [amount, w.id]);
+      await client.query(`
+        INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, status)
+        VALUES ($1, $2, 'credit', $3, $4, $5, $6, 'success')
+      `, [w.id, user_id, amount, w.balance, parseFloat(w.balance) + amount, description || 'Admin credit']);
+    });
     res.json({ success: true, message: `₹${amount} credited to user` });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: 'Server error' });
+    sendError(res, err);
   }
 };
 
 exports.manualDebit = async (req, res) => {
   try {
-    const { user_id, amount, description } = req.body;
-    if (!user_id || !amount || amount <= 0) {
+    const { user_id, description } = req.body;
+    const amount = Number(req.body.amount);
+    if (!user_id || !Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ success: false, message: 'user_id and positive amount required' });
     }
-
-    const walletRes = await db.query('SELECT * FROM wallets WHERE user_id = $1', [user_id]);
-    if (!walletRes.rows.length || parseFloat(walletRes.rows[0].balance) < amount) {
-      return res.status(400).json({ success: false, message: 'Insufficient balance' });
-    }
-    const w = walletRes.rows[0];
-
-    await db.query('UPDATE wallets SET balance = balance - $1, total_spent = total_spent + $1 WHERE user_id = $2', [amount, user_id]);
-    await db.query(`
-      INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, status)
-      VALUES ($1, $2, 'debit', $3, $4, $5, $6, 'success')
-    `, [w.id, user_id, amount, w.balance, parseFloat(w.balance) - parseFloat(amount), description || 'Admin debit']);
-
+    await walletTx(async (client) => {
+      const w = (await client.query('SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE', [user_id])).rows[0];
+      if (!w || parseFloat(w.balance) < amount) throw new HttpError(400, 'Insufficient balance');
+      await client.query('UPDATE wallets SET balance = balance - $1, total_spent = total_spent + $1 WHERE id = $2', [amount, w.id]);
+      await client.query(`
+        INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, status)
+        VALUES ($1, $2, 'debit', $3, $4, $5, $6, 'success')
+      `, [w.id, user_id, amount, w.balance, parseFloat(w.balance) - amount, description || 'Admin debit']);
+    });
     res.json({ success: true, message: `₹${amount} debited from user` });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: 'Server error' });
+    sendError(res, err);
   }
 };
 
 exports.refundTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const { reason } = req.body;
+    const { reason } = req.body || {};
+    const amount = await walletTx(async (client) => {
+      // Lock the original transaction row: a second concurrent refund waits here,
+      // then sees status = 'refunded' and is rejected.
+      const txRes = await client.query('SELECT * FROM wallet_transactions WHERE id = $1 FOR UPDATE', [id]);
+      if (!txRes.rows.length) throw new HttpError(404, 'Transaction not found');
+      const tx = txRes.rows[0];
+      if (tx.status === 'refunded') throw new HttpError(400, 'Already refunded');
+      if (tx.type !== 'debit') throw new HttpError(400, 'Only debit transactions can be refunded');
 
-    const txRes = await db.query('SELECT * FROM wallet_transactions WHERE id = $1', [id]);
-    if (!txRes.rows.length) return res.status(404).json({ success: false, message: 'Transaction not found' });
-    const tx = txRes.rows[0];
-
-    if (tx.status === 'refunded') return res.status(400).json({ success: false, message: 'Already refunded' });
-    if (tx.type !== 'debit') return res.status(400).json({ success: false, message: 'Only debit transactions can be refunded' });
-
-    const walletRes = await db.query('SELECT * FROM wallets WHERE user_id = $1', [tx.user_id]);
-    const w = walletRes.rows[0];
-
-    await db.query('UPDATE wallets SET balance = balance + $1, total_refunded = total_refunded + $1 WHERE user_id = $2', [tx.amount, tx.user_id]);
-    await db.query(`
-      INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, reference_type, status)
-      VALUES ($1, $2, 'refund', $3, $4, $5, $6, 'refund', 'success')
-    `, [w.id, tx.user_id, tx.amount, w.balance, parseFloat(w.balance) + parseFloat(tx.amount), reason || `Refund for transaction #${id}`]);
-
-    await db.query("UPDATE wallet_transactions SET status = 'refunded' WHERE id = $1", [id]);
-
-    res.json({ success: true, message: `₹${tx.amount} refunded` });
+      const w = (await client.query('SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE', [tx.user_id])).rows[0];
+      await client.query('UPDATE wallets SET balance = balance + $1, total_refunded = total_refunded + $1 WHERE id = $2', [tx.amount, w.id]);
+      await client.query(`
+        INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description, reference_type, status)
+        VALUES ($1, $2, 'refund', $3, $4, $5, $6, 'refund', 'success')
+      `, [w.id, tx.user_id, tx.amount, w.balance, parseFloat(w.balance) + parseFloat(tx.amount), reason || `Refund for transaction #${id}`]);
+      await client.query("UPDATE wallet_transactions SET status = 'refunded' WHERE id = $1", [id]);
+      return tx.amount;
+    });
+    res.json({ success: true, message: `₹${amount} refunded` });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: 'Server error' });
+    sendError(res, err);
   }
 };
 
 // ─── Push Notifications ───────────────────────────────────────────────────────
 
-async function sendFCM(tokens, title, body, data = {}) {
-  if (!admin.apps.length) throw new Error('Firebase not initialized');
-  await admin.messaging().sendEachForMulticast({
-    tokens,
-    notification: { title, body },
-    data: { ...data, click_action: 'FLUTTER_NOTIFICATION_CLICK' },
-    android: { priority: 'high' },
-    apns: { payload: { aps: { sound: 'default' } } },
-  });
+// rows: push_tokens rows ({ token, app_type }). Goes through the Firebase apps
+// set up in liveController (the default firebase-admin app is never initialised).
+function sendFCM(rows, title, body, data = {}) {
+  const { sendPushToTokenRows } = require('./liveController');
+  return sendPushToTokenRows(rows, title, body, { ...data, click_action: 'FLUTTER_NOTIFICATION_CLICK' });
 }
 
 async function persistNotifications(userIds, title, body, type = 'general', data = {}) {
@@ -669,15 +690,11 @@ exports.sendBroadcastNotification = async (req, res) => {
     const userIds = usersRes.rows.map(r => r.id);
     if (userIds.length) await persistNotifications(userIds, title, body, data?.type || 'broadcast', data || {});
 
-    const tokensRes = await db.query('SELECT DISTINCT token FROM push_tokens');
+    const tokensRes = await db.query('SELECT DISTINCT ON (token) token, app_type FROM push_tokens');
     if (!tokensRes.rows.length) return res.json({ success: true, message: 'No registered devices', sent: 0 });
 
-    const tokens = tokensRes.rows.map(r => r.token);
-    for (let i = 0; i < tokens.length; i += 500) {
-      await sendFCM(tokens.slice(i, i + 500), title, body, data || {});
-    }
-
-    res.json({ success: true, message: 'Broadcast sent', sent: tokens.length });
+    const delivered = await sendFCM(tokensRes.rows, title, body, data || {});
+    res.json({ success: true, message: `Broadcast sent to ${delivered} of ${tokensRes.rows.length} devices`, sent: delivered, devices: tokensRes.rows.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Failed to send notification' });
@@ -700,7 +717,7 @@ exports.sendSegmentedNotification = async (req, res) => {
     const userIds = usersRes.rows.map(r => r.id);
     if (userIds.length) await persistNotifications(userIds, title, body, data?.type || 'broadcast', data || {});
 
-    let tokenQuery = 'SELECT DISTINCT pt.token FROM push_tokens pt JOIN users u ON pt.user_id = u.id WHERE 1=1';
+    let tokenQuery = 'SELECT DISTINCT ON (pt.token) pt.token, pt.app_type FROM push_tokens pt JOIN users u ON pt.user_id = u.id WHERE 1=1';
     const tokenParams = [];
 
     if (segment?.user_ids?.length) { tokenParams.push(segment.user_ids); tokenQuery += ` AND pt.user_id = ANY($${tokenParams.length})`; }
@@ -710,12 +727,8 @@ exports.sendSegmentedNotification = async (req, res) => {
     const tokensRes = await db.query(tokenQuery, tokenParams);
     if (!tokensRes.rows.length) return res.json({ success: true, message: 'No matching devices', sent: userIds.length });
 
-    const tokens = tokensRes.rows.map(r => r.token);
-    for (let i = 0; i < tokens.length; i += 500) {
-      await sendFCM(tokens.slice(i, i + 500), title, body, data || {});
-    }
-
-    res.json({ success: true, message: 'Segmented notification sent', sent: tokens.length });
+    const delivered = await sendFCM(tokensRes.rows, title, body, data || {});
+    res.json({ success: true, message: `Notification sent to ${delivered} of ${tokensRes.rows.length} devices`, sent: delivered, devices: tokensRes.rows.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Failed to send notification' });
@@ -972,6 +985,171 @@ exports.deleteSubAdmin = async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error(err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// ─── Professional profile editing ───────────────────────────────────────────────
+
+const PRO_FIELDS = {
+  display_name: 'text', bio: 'text', avatar_url: 'text', experience_years: 'int',
+  languages: 'array', specializations: 'array', expertise_areas: 'array',
+  per_minute_rate_chat: 'money', per_minute_rate_call: 'money', per_minute_rate_video: 'money',
+  is_verified: 'bool', is_chat_available: 'bool', is_call_available: 'bool', is_video_available: 'bool',
+};
+const USER_FIELDS = { phone: 'text', email: 'text' };
+
+function normalizeField(kind, v) {
+  if (kind === 'array') {
+    const list = Array.isArray(v) ? v : String(v || '').split(',');
+    return list.map(s => String(s).trim()).filter(Boolean);
+  }
+  if (kind === 'int') return Math.max(0, parseInt(v) || 0);
+  if (kind === 'money') {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n) || n < 0) throw new Error('Rates must be positive numbers');
+    return n;
+  }
+  if (kind === 'bool') return v === true || v === 'true';
+  return v === null ? null : String(v).trim();
+}
+
+const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+  || String(a ?? '') === String(b ?? '');
+
+// PUT /admin/professionals/:id  — edit any professional profile field
+exports.updateProfessionalProfile = async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    const { id } = req.params;
+    const cur = await client.query(
+      `SELECT a.*, u.email, u.phone FROM professionals a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
+    );
+    if (!cur.rows.length) return res.status(404).json({ success: false, message: 'Professional not found' });
+    const before = cur.rows[0];
+
+    const changes = {};
+    const proSets = []; const proParams = [];
+    const userSets = []; const userParams = [];
+    try {
+      for (const [field, kind] of Object.entries(PRO_FIELDS)) {
+        if (req.body[field] === undefined) continue;
+        const v = normalizeField(kind, req.body[field]);
+        if (field === 'display_name' && !v) throw new Error('Display name cannot be empty');
+        const prev = kind === 'money' ? parseFloat(before[field]) : before[field];
+        if (sameValue(prev, v)) continue;
+        changes[field] = { from: prev, to: v };
+        proParams.push(v); proSets.push(`${field} = $${proParams.length}`);
+      }
+      for (const [field, kind] of Object.entries(USER_FIELDS)) {
+        if (req.body[field] === undefined) continue;
+        let v = normalizeField(kind, req.body[field]);
+        if (field === 'email') {
+          v = (v || '').toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) throw new Error('Invalid email address');
+        }
+        if (sameValue(before[field], v)) continue;
+        changes[field] = { from: before[field], to: v };
+        userParams.push(v); userSets.push(`${field} = $${userParams.length}`);
+      }
+    } catch (e) {
+      return res.status(400).json({ success: false, message: e.message });
+    }
+
+    if (!proSets.length && !userSets.length) return res.json({ success: true, message: 'No changes', data: before });
+
+    await client.query('BEGIN');
+    if (proSets.length) {
+      proParams.push(id);
+      await client.query(`UPDATE professionals SET ${proSets.join(', ')}, updated_at = NOW() WHERE id = $${proParams.length}`, proParams);
+    }
+    if (userSets.length || changes.display_name || changes.avatar_url) {
+      // keep the login account's name/avatar in step with the public profile
+      if (changes.display_name) { userParams.push(changes.display_name.to); userSets.push(`name = $${userParams.length}`); }
+      if (changes.avatar_url) { userParams.push(changes.avatar_url.to); userSets.push(`avatar_url = $${userParams.length}`); }
+      userParams.push(before.user_id);
+      await client.query(`UPDATE users SET ${userSets.join(', ')}, updated_at = NOW() WHERE id = $${userParams.length}`, userParams);
+    }
+    await client.query('COMMIT');
+
+    const after = await db.query(
+      `SELECT a.*, u.name, u.email, u.phone FROM professionals a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
+    );
+    if (['is_chat_available', 'is_call_available', 'is_video_available'].some(k => changes[k])) {
+      const a = after.rows[0];
+      req.io?.emit('professional_availability', {
+        professional_id: a.id, is_online: a.is_online, is_available: a.is_available,
+        is_chat_available: a.is_chat_available, is_call_available: a.is_call_available, is_video_available: a.is_video_available,
+      });
+    }
+    req.auditChanges = changes;
+    req.auditSummary = `Edited professional ${before.display_name}: ${Object.keys(changes).join(', ')}`;
+    res.json({ success: true, data: after.rows[0] });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23505') return res.status(409).json({ success: false, message: 'That email is already used by another account' });
+    console.error('updateProfessionalProfile error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  } finally {
+    client.release();
+  }
+};
+
+// ─── Audit logs ───────────────────────────────────────────────────────────────
+
+// GET /admin/audit-logs?admin_id=&action=&entity_type=&entity_id=&q=&from=&to=&success=&page=&limit=
+exports.listAuditLogs = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(200, parseInt(req.query.limit) || 50);
+    const where = [];
+    const params = [];
+    const add = (sql, v) => { params.push(v); where.push(sql.split('?').join(`$${params.length}`)); };
+
+    if (req.query.admin_id) add('admin_id = ?', req.query.admin_id);
+    if (req.query.action) add('action = ?', req.query.action);
+    if (req.query.entity_type) add('entity_type = ?', req.query.entity_type);
+    if (req.query.entity_id) add('entity_id = ?', req.query.entity_id);
+    if (req.query.success === 'true' || req.query.success === 'false') add('success = ?', req.query.success === 'true');
+    if (req.query.from) add('created_at >= ?::date', req.query.from);
+    if (req.query.to) add(`created_at < (?::date + INTERVAL '1 day')`, req.query.to);
+    if (req.query.q) {
+      add('(summary ILIKE ? OR admin_name ILIKE ? OR admin_email ILIKE ? OR path ILIKE ? OR entity_id ILIKE ?)', `%${req.query.q}%`);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+    const [rows, count] = await Promise.all([
+      db.query(
+        `SELECT * FROM admin_audit_logs ${whereSql} ORDER BY created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, (page - 1) * limit]
+      ),
+      db.query(`SELECT COUNT(*)::int AS n FROM admin_audit_logs ${whereSql}`, params),
+    ]);
+    res.json({ success: true, data: rows.rows, total: count.rows[0].n, page, limit });
+  } catch (err) {
+    console.error('listAuditLogs error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// GET /admin/audit-logs/filters — distinct values for the filter dropdowns
+exports.getAuditLogFilters = async (req, res) => {
+  try {
+    const [actions, entities, admins] = await Promise.all([
+      db.query('SELECT DISTINCT action FROM admin_audit_logs ORDER BY action'),
+      db.query('SELECT DISTINCT entity_type FROM admin_audit_logs WHERE entity_type IS NOT NULL ORDER BY entity_type'),
+      db.query(`SELECT admin_id, MAX(admin_name) AS admin_name, MAX(admin_email) AS admin_email
+                FROM admin_audit_logs WHERE admin_id IS NOT NULL GROUP BY admin_id ORDER BY MAX(admin_name)`),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        actions: actions.rows.map(r => r.action),
+        entity_types: entities.rows.map(r => r.entity_type),
+        admins: admins.rows,
+      },
+    });
+  } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };

@@ -1,3 +1,4 @@
+import 'scheduled_sessions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -6,7 +7,10 @@ import '../../cubits/dashboard_cubit.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import 'professional_own_profile_screen.dart';
-import 'professional_earnings_screen.dart';
+import '../../services/socket_service.dart';
+import 'availability_sheet.dart';
+import 'week_earnings_card.dart';
+import 'performance_screen.dart';
 
 class ProfessionalDashboardScreen extends StatelessWidget {
   const ProfessionalDashboardScreen({super.key});
@@ -53,7 +57,7 @@ class _ProfessionalDashboardView extends StatelessWidget {
               ),
             ),
             title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text('Welcome, ${auth.user?.name?.split(' ').first ?? ''} ✨',
                   style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
@@ -63,51 +67,37 @@ class _ProfessionalDashboardView extends StatelessWidget {
             actions: [
               if (professional != null)
                 GestureDetector(
-                  onTap: state.toggling ? null : () async {
-                    final current = professional.isAvailable;
-                    final success = await cubit.toggleAvailability(current);
-                    if (success) {
-                      await auth.refreshProfessionalProfile();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(!current ? 'You are now available' : 'You are now offline'),
-                            backgroundColor: context.clr.success,
-                          ),
-                        );
-                      }
-                    } else {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Failed to update availability'), backgroundColor: context.clr.error),
-                        );
-                      }
-                    }
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: professional.isAvailable ? context.clr.success.withValues(alpha: 0.2) : context.clr.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: professional.isAvailable ? context.clr.success : context.clr.border),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(professional.isAvailable ? Icons.toggle_on_rounded : Icons.toggle_off_rounded,
-                        color: professional.isAvailable ? context.clr.success : context.clr.txtMuted, size: 18),
-                      const SizedBox(width: 4),
-                      Text(professional.isAvailable ? 'Online' : 'Offline',
-                        style: TextStyle(
-                          color: professional.isAvailable ? context.clr.success : context.clr.txtMuted,
-                          fontSize: 12, fontWeight: FontWeight.w600)),
-                    ]),
+                  // Opens Online/Offline + separate chat / voice / video switches
+                  onTap: state.toggling ? null : () => showAvailabilitySheet(context),
+                  // Users only see "online" when the switch is on AND the app is
+                  // connected — show that truthfully instead of just the switch.
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: SocketService.instance.connection,
+                    builder: (context, connected, _) {
+                      final on = professional.isAvailable;
+                      final reconnecting = on && !connected;
+                      final color = reconnecting ? Colors.orange : (on ? context.clr.success : context.clr.txtMuted);
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: on ? color.withValues(alpha: 0.2) : context.clr.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: on ? color : context.clr.border),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          reconnecting
+                              ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: color))
+                              : Icon(on ? Icons.toggle_on_rounded : Icons.toggle_off_rounded, color: color, size: 18),
+                          const SizedBox(width: 4),
+                          Text(reconnecting ? 'Connecting…' : (on ? 'Online' : 'Offline'),
+                            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+                        ]),
+                      );
+                    },
                   ),
                 ),
-              IconButton(
-                icon: Icon(Icons.account_balance_wallet_outlined, color: context.clr.txtPrimary),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfessionalEarningsScreen())),
-                tooltip: 'Wallet',
-              ),
+              const SizedBox(width: 12),
             ],
           ),
           body: state.loading
@@ -121,7 +111,23 @@ class _ProfessionalDashboardView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildStats(context, professional, state.data),
+                        // Online + chat / voice / video switches, right on the dashboard
+                        if (professional != null)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 20),
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                            decoration: BoxDecoration(
+                              color: context.clr.card,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: context.clr.border),
+                            ),
+                            child: const AvailabilityPanel(),
+                          ),
+                        WeekEarningsCard(earningsChart: state.data?['earnings_chart'] as List<dynamic>?),
+                        _scheduledSessionsCard(context),
+                        const SizedBox(height: 12),
+                        _performanceCard(context),
                         const SizedBox(height: 20),
                         _buildRecentConsultations(context, state.data),
                       ],
@@ -177,48 +183,6 @@ class _ProfessionalDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildStats(BuildContext context, ProfessionalProfile? professional, Map<String, dynamic>? data) {
-    final stats = data?['stats'] ?? {};
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.4,
-      children: [
-        _statCard(context, Icons.people_rounded, 'Consultations', '${stats['total'] ?? 0}', context.clr.accent),
-        _statCard(context, Icons.star_rounded, 'Rating', '${(double.tryParse(professional?.rating.toString() ?? '0') ?? 0).toStringAsFixed(1)} (${professional?.reviewCount ?? 0})', const Color(0xFFFFD700)),
-        _statCard(context, Icons.trending_up_rounded, 'Total Earnings', '₹${(double.tryParse(stats['total_revenue']?.toString() ?? '0') ?? 0).toStringAsFixed(0)}', context.clr.success),
-        _statCard(context, Icons.access_time_rounded, 'Avg Duration', '${((double.tryParse(stats['avg_duration']?.toString() ?? '0') ?? 0) / 60).round()}m', Colors.blue),
-      ],
-    );
-  }
-
-  Widget _statCard(BuildContext context, IconData icon, String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.clr.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.clr.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36, height: 36,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const Spacer(),
-          Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 11)),
-        ],
-      ),
-    );
-  }
-
   Widget _buildRecentConsultations(BuildContext context, Map<String, dynamic>? data) {
     final recent = (data?['recent_consultations'] as List?) ?? [];
     return Column(
@@ -242,16 +206,22 @@ class _ProfessionalDashboardView extends StatelessWidget {
                     final c = recent[i] as Map;
                     final name = ((c['user_name'] ?? 'User') as String).split(' ').map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '').join(' ');
                     final type = c['type'] ?? 'chat';
-                    final mins = ((double.tryParse(c['duration_seconds']?.toString() ?? '0') ?? 0) / 60).round();
-                    final amount = double.tryParse(c['total_amount']?.toString() ?? '0') ?? 0;
+                    final secs = (double.tryParse(c['duration_seconds']?.toString() ?? '0') ?? 0).round();
+                    final duration = secs < 60 ? '${secs}s' : '${(secs / 60).round()}m';
+                    // What the professional earned (their share) — matches the earnings card and wallet
+                    final amount = double.tryParse(c['professional_earning']?.toString() ?? '0') ?? 0;
+                    final status = c['status']?.toString() ?? '';
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundColor: context.clr.accent.withValues(alpha: 0.2),
                         child: Text(name[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
                       ),
                       title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14)),
-                      subtitle: Text('$type · ${mins}m', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                      trailing: Text('₹${amount.toStringAsFixed(0)}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.bold)),
+                      subtitle: Text(status == 'completed' ? '$type · $duration' : '$type · $status', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                      trailing: Text(
+                        amount == amount.roundToDouble() ? '₹${amount.toStringAsFixed(0)}' : '₹${amount.toStringAsFixed(2)}',
+                        style: TextStyle(color: amount > 0 ? context.clr.success : context.clr.txtMuted, fontWeight: FontWeight.bold),
+                      ),
                     );
                   },
                 ),
@@ -259,4 +229,56 @@ class _ProfessionalDashboardView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dashboard shortcut to advance bookings: open sessions to apply for, and your confirmed ones.
+Widget _scheduledSessionsCard(BuildContext context) {
+  return InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen())),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.accent.withValues(alpha: 0.4))),
+      child: Row(children: [
+        Container(
+          width: 44, height: 44,
+          decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.event_available_rounded, color: context.clr.accent),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('My bookings', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('Advance sessions to apply for and your confirmed sessions',
+              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+        ])),
+        Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
+      ]),
+    ),
+  );
+}
+
+/// Dashboard shortcut to the detailed performance report.
+Widget _performanceCard(BuildContext context) {
+  return InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PerformanceScreen())),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+      child: Row(children: [
+        Container(
+          width: 44, height: 44,
+          decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.insights_rounded, color: context.clr.accent),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Performance', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('Calls, chats, talk time, declines, missed requests and drops',
+              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+        ])),
+        Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
+      ]),
+    ),
+  );
 }

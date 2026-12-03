@@ -26,12 +26,14 @@ class ChatMessageSent extends ChatEvent {
 class ChatImageUploaded extends ChatEvent {
   final String localId;
   final String url;
-  ChatImageUploaded(this.localId, this.url);
+  final String type;
+  ChatImageUploaded(this.localId, this.url, {this.type = 'image'});
 }
 
 class ChatImageUploadFailed extends ChatEvent {
   final String localId;
-  ChatImageUploadFailed(this.localId);
+  final String label;
+  ChatImageUploadFailed(this.localId, {this.label = '⚠️ Image failed to send'});
 }
 
 class ChatTypingChanged extends ChatEvent {

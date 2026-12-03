@@ -30,10 +30,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-10">
-          <div className="w-16 h-16 rounded-2xl bg-brand/20 flex items-center justify-center mb-4">
-            <Star className="w-8 h-8 text-brand fill-brand" />
-          </div>
-          <h1 className="text-2xl font-bold text-text-primary">ArpitVarta</h1>
+          <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-16 h-16 rounded-xl shrink-0 mb-4" />
+          <h1 className="text-2xl font-bold text-text-primary">CounselA</h1>
           <p className="text-text-secondary text-sm mt-1">Professional Portal</p>
         </div>
 

@@ -22,7 +22,9 @@ class AppColors {
   static const Color success = Color(0xFF43A047);
 }
 
-// Light theme Flutter color palette
+// Light theme palette — taken from the CounselA website's light theme
+// (arpitvarta-web/src/index.css + tailwind.config.js): warm whites and creams,
+// neutral text, brand colour.
 class LightColors {
   static const Color background = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFF8FAFC);
@@ -66,13 +68,78 @@ class AppColorSet {
   Color get border      => _dark ? AppColors.border       : LightColors.border;
   Color get divider     => _dark ? AppColors.divider      : LightColors.divider;
   Color get accent      => _dark ? AppColors.brand       : LightColors.flutterSky;
-  Color get accentAlt   => AppColors.gold; // amber accent in both themes
+  Color get accentAlt   => _dark ? AppColors.gold         : LightColors.flutterBlue;
   Color get secondary   => AppColors.secondary;
   Color get error       => _dark ? AppColors.error        : LightColors.error;
   Color get success     => _dark ? AppColors.success      : LightColors.success;
   Color get navy        => _dark ? AppColors.brand       : LightColors.flutterNavy;
-  // AppBar background is always accent-colored in both themes, so text/icons on it are always white
-  Color get onAppBar    => Colors.white;
+  // Text/icons on app bars: light text on the dark bar, dark text on the white light bar
+  Color get onAppBar    => _dark ? AppColors.textPrimary  : LightColors.textPrimary;
+  // Tabs sitting in an app bar
+  Color get tabSelected   => _dark ? AppColors.textPrimary : LightColors.flutterBlue;
+  Color get tabUnselected => _dark ? const Color(0xA6FFFFFF) : LightColors.textMuted;
+
+  // Full-page backdrop for auth screens: soft glow in dark, solid cream in light
+  List<Color> get pageGlow => _dark ? const [AppColors.surface, AppColors.background] : const [LightColors.background, LightColors.background];
+
+  // Text/icons drawn on a solid accent, error, success or other coloured fill
+  Color get onAccent    => Colors.white;
+  // Text on the secondary accent (gold in dark, deep violet in light)
+  Color get onAccentAlt => _dark ? Colors.black : Colors.white;
+  // Drop shadows under bars and floating elements
+  Color get shadow      => _dark ? const Color(0x4D000000) : const Color(0x1A0F172A);
+  // Drag handles on bottom sheets
+  Color get handle      => _dark ? AppColors.border : LightColors.border;
+  // Lighter warning / low-score text
+  Color get warning     => _dark ? const Color(0xFFFF5252) : LightColors.error;
+
+  // Full-screen media (video call, live stream, photo viewer) is always dark in both themes
+  Color get mediaBg     => Colors.black;
+  Color get onMedia     => Colors.white;
+  Color get onMediaMuted=> Colors.white70;
+  Color get mediaScrim  => Colors.black;   // use with alpha for overlays on media
+  List<Color> get mediaGlow => const [Color(0xFF2E1065), Color(0xFF13072E), Color(0xFF000000)];
+  List<Color> get liveCardActive => const [Color(0xFF2E1065), Color(0xFF13072E)];
+  List<Color> get liveCardIdle   => const [Color(0xFF1A1530), Color(0xFF0D0D0D)];
+  // Chat wallpaper: subtle backdrop, specks/lines and soft glow orbs
+  List<Color> get chatBackdrop => _dark
+      ? const [Color(0xFF0D0D0D), Color(0xFF160A2A), Color(0xFF0D0D0D)]
+      : const [LightColors.background, LightColors.surfaceLight, LightColors.background];
+  Color get chatSpeck   => _dark ? Colors.white : LightColors.flutterNavy;
+  Color get chatGlow    => _dark ? AppColors.brand : LightColors.brand;
+  Color get chatGlowAlt => _dark ? const Color(0xFFFFD700) : AppColors.gold;
+
+  // Consultation channels
+  Color get voice       => _dark ? const Color(0xFF4CAF50) : LightColors.success;
+  Color get video       => _dark ? const Color(0xFF2196F3) : const Color(0xFF1E6FD9);
+  // Decorative semantic colours
+  Color get love        => _dark ? const Color(0xFFE91E63) : const Color(0xFFD81B60);
+  Color get mystic      => _dark ? const Color(0xFF9C27B0) : const Color(0xFF8E24AA);
+
+  // Specialty tags on professional cards — brand-family palette
+  List<Color> get tagPalette => _dark
+      ? const [AppColors.brand, AppColors.gold, Color(0xFFF25D50), Color(0xFF9C27B0), Color(0xFF26A69A), Color(0xFF5C8DF6)]
+      : const [LightColors.flutterSky, LightColors.flutterNavy, Color(0xFFC0392B), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFF3F6FD8)];
+  Color specialty(String name) {
+    const order = ['Doctor', 'Lawyer', 'Chartered Accountant', 'Therapist', 'Career Coach', 'Tutor', 'Fitness', 'Tech'];
+    final i = order.indexOf(name);
+    final p = tagPalette;
+    return p[(i < 0 ? name.hashCode.abs() : i) % p.length];
+  }
+
+
+  // Onboarding page backgrounds: deep tinted gradients in dark, solid cream in light
+  List<List<Color>> get onboardingBackgrounds => _dark
+      ? const [
+          [Color(0xFF2E1065), Color(0xFF0D0D0D)],
+          [Color(0xFF0D1A2D), Color(0xFF0D0D0D)],
+          [Color(0xFF1A0D2D), Color(0xFF0D0D0D)],
+        ]
+      : const [
+          [LightColors.background, LightColors.background],
+          [LightColors.background, LightColors.background],
+          [LightColors.background, LightColors.background],
+        ];
 }
 
 class AppTheme {
@@ -114,7 +181,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
         ),
       ),
       cardTheme: const CardThemeData(
@@ -144,6 +211,7 @@ class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3, // field errors wrap instead of being cut off with "…"
         filled: true,
         fillColor: AppColors.surfaceLight,
         border: OutlineInputBorder(
@@ -167,6 +235,11 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.divider),
+      // Same shape as the light theme's textButtonTheme: switching themes animates
+      // between the two, and a missing style here broke app-bar TextButtons mid-switch.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.brand, textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
         selectedItemColor: AppColors.brand,
@@ -207,46 +280,59 @@ class AppTheme {
           bodySmall: TextStyle(color: LightColors.textMuted, fontSize: 12),
         ),
       ),
+      // Light header like the website: white bar, dark warm text, no tint on scroll
       appBarTheme: const AppBarTheme(
-        backgroundColor: LightColors.flutterSky,
+        backgroundColor: LightColors.surface,
+        foregroundColor: LightColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0.5,
+        shadowColor: LightColors.border,
         centerTitle: true,
-        iconTheme: IconThemeData(color: LightColors.white),
+        iconTheme: IconThemeData(color: LightColors.textPrimary),
         titleTextStyle: TextStyle(
-          color: LightColors.white,
+          color: LightColors.textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
         ),
       ),
       cardTheme: const CardThemeData(
         color: LightColors.card,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(16)),
+          side: BorderSide(color: LightColors.border),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: LightColors.flutterSky,
           foregroundColor: LightColors.white,
+          disabledBackgroundColor: LightColors.border,
+          disabledForegroundColor: LightColors.textMuted,
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           elevation: 0,
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
+      // Solid buttons only: secondary actions get a solid soft brand fill, no outline
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: LightColors.flutterSky,
-          side: const BorderSide(color: LightColors.flutterSky),
+          foregroundColor: LightColors.flutterBlue,
+          backgroundColor: LightColors.surfaceLight,
+          side: BorderSide.none,
+          elevation: 0,
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3, // field errors wrap instead of being cut off with "…"
         filled: true,
-        fillColor: LightColors.surface,
+        fillColor: LightColors.surfaceLight,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: LightColors.border),
@@ -268,8 +354,41 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       dividerTheme: const DividerThemeData(color: LightColors.divider),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: LightColors.flutterBlue, textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: LightColors.flutterSky, foregroundColor: LightColors.white,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(LightColors.white),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? LightColors.flutterSky : LightColors.textMuted.withValues(alpha: 0.35)),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      chipTheme: const ChipThemeData(
+        backgroundColor: LightColors.surfaceLight,
+        selectedColor: Color(0x33D9661C),
+        checkmarkColor: LightColors.flutterBlue,
+        secondaryLabelStyle: TextStyle(color: LightColors.flutterBlue, fontWeight: FontWeight.w600),
+        side: BorderSide(color: LightColors.border),
+        labelStyle: TextStyle(color: LightColors.textSecondary),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: LightColors.flutterBlue,
+        unselectedLabelColor: LightColors.textMuted,
+        indicatorColor: LightColors.flutterSky,
+        dividerColor: LightColors.divider,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: LightColors.flutterSky),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: LightColors.textPrimary,
+        contentTextStyle: TextStyle(color: LightColors.white),
+        behavior: SnackBarBehavior.floating,
+      ),
+      dialogTheme: const DialogThemeData(backgroundColor: LightColors.surface, surfaceTintColor: Colors.transparent),
+      bottomSheetTheme: const BottomSheetThemeData(backgroundColor: LightColors.surface, surfaceTintColor: Colors.transparent),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: LightColors.card,
+        backgroundColor: LightColors.surface,
         selectedItemColor: LightColors.flutterSky,
         unselectedItemColor: LightColors.textMuted,
         type: BottomNavigationBarType.fixed,

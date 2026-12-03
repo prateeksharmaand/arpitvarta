@@ -1,7 +1,7 @@
 {
   "name": "arpitvarta-backend",
   "version": "2.0.0",
-  "description": "ArpitVarta — professionals marketplace backend",
+  "description": "CounselA — professionals marketplace backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

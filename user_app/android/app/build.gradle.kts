@@ -7,7 +7,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Push notifications need an ArpitVarta Firebase project. Drop its
+// Push notifications need an CounselA Firebase project. Drop its
 // google-services.json into android/app/ to enable FCM; without it the app
 // builds and runs normally, just without push.
 if (file("google-services.json").exists()) {

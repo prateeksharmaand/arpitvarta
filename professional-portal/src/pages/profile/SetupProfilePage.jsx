@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, X, Sparkles, Upload, FileText } from 'lucide-react'
-import { professionalAPI, categoryAPI, aiAPI, uploadAPI } from '../../services/api'
+import { Plus, X, Upload, FileText } from 'lucide-react'
+import { professionalAPI, categoryAPI, uploadAPI } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
+import { useFeatures } from '../../lib/features'
 import toast from 'react-hot-toast'
 
 const LANGUAGES = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati', 'Punjabi', 'Urdu', 'Odia']
@@ -48,13 +49,13 @@ function TagInput({ values, onChange, placeholder }) {
 }
 
 export default function SetupProfilePage() {
+  const { video_call_enabled: videoOn } = useFeatures()
   const { professional, setProfessional } = useAuth()
   const isEdit = Boolean(professional?.id)
   const [form, setForm] = useState(EMPTY)
   const [categories, setCategories] = useState([])
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(false)
-  const [aiLoading, setAiLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const navigate = useNavigate()
 
@@ -85,30 +86,6 @@ export default function SetupProfilePage() {
       ...p,
       [key]: p[key].includes(val) ? p[key].filter(x => x !== val) : [...p[key], val],
     }))
-  }
-
-  async function generateBio() {
-    if (!form.profession_title) return toast.error('Add your profession title first')
-    setAiLoading(true)
-    try {
-      const res = await aiAPI.profileBio({
-        display_name: form.display_name,
-        profession_title: form.profession_title,
-        experience_years: form.experience_years,
-        qualifications: form.qualifications,
-        specializations: form.specializations,
-        organization: form.organization,
-        notes: form.bio,
-      })
-      const { bio, suggested_specializations = [] } = res.data.data
-      set('bio', bio)
-      if (suggested_specializations.length && !form.expertise_areas.length) set('expertise_areas', suggested_specializations)
-      toast.success('Bio drafted — review and edit it before saving')
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'AI is unavailable right now')
-    } finally {
-      setAiLoading(false)
-    }
   }
 
   async function uploadDocs(files) {
@@ -215,14 +192,8 @@ export default function SetupProfilePage() {
             </div>
           </div>
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm text-text-secondary">Bio *</label>
-              <button type="button" onClick={generateBio} disabled={aiLoading}
-                className="flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-light disabled:opacity-50">
-                <Sparkles size={13} /> {aiLoading ? 'Writing…' : 'Write with AI'}
-              </button>
-            </div>
-            <textarea className="input-field min-h-[120px] resize-none" placeholder="Tell clients about your expertise and how you help. Jot a few notes and use “Write with AI” to polish them."
+            <label className="block text-sm text-text-secondary mb-1.5">Bio *</label>
+            <textarea className="input-field min-h-[120px] resize-none" placeholder="Tell clients about your expertise and how you help."
               value={form.bio} onChange={e => set('bio', e.target.value)} required />
           </div>
         </div>
@@ -290,11 +261,11 @@ export default function SetupProfilePage() {
         {/* Rates */}
         <div className="card space-y-4">
           <h3 className="font-semibold">Per Minute Rates (₹)</h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4`}>
             {[
               { key: 'per_minute_rate_chat', label: 'Chat' },
               { key: 'per_minute_rate_call', label: 'Voice Call' },
-              { key: 'per_minute_rate_video', label: 'Video Call' },
+              ...(videoOn ? [{ key: 'per_minute_rate_video', label: 'Video Call' }] : []),
             ].map(({ key, label }) => (
               <div key={key}>
                 <label className="block text-sm text-text-secondary mb-1.5">{label}</label>

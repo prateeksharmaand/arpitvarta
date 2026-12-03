@@ -1,27 +1,26 @@
-# ArpitVarta
+# CounselA
 
 A marketplace that connects people with verified professionals of **any field** — doctors, lawyers, chartered accountants, financial advisors, therapists, career coaches, tutors, fitness experts, tech consultants and more — over paid per-minute **chat, voice and video** consultations.
 
-Built on the GrahVarta platform (same architecture, payments, calling and real-time engine), re-purposed from astrology to professional services.
+Built on the GrahVarta platform (same architecture, payments, calling and real-time engine), re-purposed for professional services.
 
 ## What's in the repo
 
 | Folder | What it is | Stack |
 |---|---|---|
-| `backend/` | REST API + Socket.io real-time engine (consultations, per-minute billing, wallet, live sessions, AI assistant) | Node 20, Express, PostgreSQL |
-| `web/` | Consumer website — browse by profession, AI assistant, chat/call, wallet | React 18, Vite, Tailwind |
+| `backend/` | REST API + Socket.io real-time engine (consultations, per-minute billing, wallet, live sessions) | Node 20, Express, PostgreSQL |
+| `web/` | Consumer website — browse by profession, chat/call, wallet | React 18, Vite, Tailwind |
 | `professional-portal/` | Web portal for professionals — profile & credentials, consultations, live, earnings, withdrawals | React 18, Vite, Tailwind |
 | `admin-portal/` | Admin dashboard — users, professional verification, categories, transactions, withdrawals, applications | React 18, Vite, Tailwind |
 | `user_app/` | Mobile app for clients (`com.arpitvarta.user`) | Flutter |
-| `professional_app/` | Mobile app for professionals — "ArpitVarta Pro" (`com.arpitvarta.pro`) | Flutter |
+| `professional_app/` | Mobile app for professionals — "CounselA Pro" (`com.arpitvarta.pro`) | Flutter |
 | `onboarding_app/` | Lightweight app for professionals to apply to join (`com.arpitvarta.onboarding`) | Flutter |
 | `docker/`, `deploy/` | Nginx + Docker Compose production setup | |
 
 ## Key features
 
-- **Profession categories** (admin-managed): Doctors, Lawyers, CAs, Financial Advisors, Therapists, Career Coaches, Tutors, Fitness & Nutrition, Tech, Business, Real Estate & Architects, Veterinarians, Astrology & Spiritual, Other — each with sub-specialities used for filters and matching.
+- **Profession categories** (admin-managed): Doctors, Lawyers, CAs, Financial Advisors, Therapists, Career Coaches, Tutors, Fitness & Nutrition, Tech, Business, Real Estate & Architects, Veterinarians, Other — each with sub-specialities used for filters and matching.
 - **Professional profiles** with profession title, qualifications, license/registration number, organisation, city, languages, specialisations, verification documents and a *Verified* badge set by admins.
-- **AI assistant** (Gemini, server-side): the user describes a problem in plain words → gets the right category, urgency (incl. emergency → call 112), safe first steps, questions to ask, and matching professionals. Falls back to keyword routing if the AI is unavailable. Professionals can also draft their bio with AI.
 - **Consultations**: chat (Socket.io), voice & video (Agora), queueing, per-minute billing from the wallet (80% to the professional), chat threads, reviews.
 - **Wallet & payments** via Razorpay with recharge bonus offers and subscription plans; professional withdrawals (UPI / bank) with admin approval.
 - **Live sessions** with tips, a **community** feed with moderation, push notifications (FCM).
@@ -71,8 +70,7 @@ All secrets live in `backend/.env` (gitignored) — never in the web bundle or t
 |---|---|
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Same Razorpay account as GrahVarta. Blank = demo mode (wallet top-ups succeed instantly). |
 | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | Same Agora project as GrahVarta (the App ID is also embedded in the web call hook and Flutter call screens). |
-| `GEMINI_API_KEY` | Powers the AI assistant and AI bio writer. Blank/invalid = keyword fallback. |
-| `FIREBASE_SERVICE_ACCOUNT(_PROFESSIONAL)` | Needs a new ArpitVarta Firebase project. Put the apps' `google-services.json` in `user_app/android/app/` and `professional_app/android/app/` to enable push; without them the apps build and run without push. |
+| `FIREBASE_SERVICE_ACCOUNT(_PROFESSIONAL)` | Needs a new CounselA Firebase project. Put the apps' `google-services.json` in `user_app/android/app/` and `professional_app/android/app/` to enable push; without them the apps build and run without push. |
 | `SMTP_*` | For professional welcome emails. Blank = emails are printed to the backend console. |
 
 ## Deploying

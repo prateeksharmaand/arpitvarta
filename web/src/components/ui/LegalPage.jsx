@@ -9,7 +9,7 @@ import { getLang, translateText, useI18nVersion } from '@i18n'
 export default function LegalPage({ title, metaDescription, effectiveDate, sections, seeAlso }) {
   useI18nVersion()
   useEffect(() => {
-    setPageMeta(`${title} | ArpitVarta`, metaDescription)
+    setPageMeta(`${title} | CounselA`, metaDescription)
   }, [title, metaDescription])
 
   return (

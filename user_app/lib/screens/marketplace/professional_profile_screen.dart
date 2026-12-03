@@ -3,10 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../models/professional.dart';
 import '../../services/api_service.dart';
+import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
 import '../consultation/chat_screen.dart';
 import '../consultation/call_screen.dart';
+import '../consultation/consultation_start_sheet.dart';
+import '../../utils/weekly_schedule.dart';
 import '../wallet/wallet_screen.dart';
+import '../../services/feature_flags.dart';
+import '../../widgets/app_shimmer.dart';
 
 class ProfessionalProfileScreen extends StatefulWidget {
   final Professional professional;
@@ -18,7 +23,7 @@ class ProfessionalProfileScreen extends StatefulWidget {
 }
 
 class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   late AnimationController _heroController;
   late AnimationController _contentController;
@@ -28,6 +33,47 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
   List<Review> _reviews = [];
   bool _loadingReviews = true;
   int _selectedTab = 0;
+
+  // Live copy — presence and chat/call/video availability update in real time
+  late Professional _pro = widget.professional;
+
+  void _onPresence(dynamic data, {bool? online}) {
+    if (!mounted || data is! Map || data['professional_id'] != _pro.id) return;
+    setState(() => _pro = _pro.withStatus(Map<String, dynamic>.from(data), forceOnline: data['is_online'] == null ? online : null));
+  }
+  late final Function(dynamic) _onOnline = (d) => _onPresence(d, online: true);
+  late final Function(dynamic) _onOffline = (d) => _onPresence(d, online: false);
+  late final Function(dynamic) _onAvailability = (d) => _onPresence(d);
+
+  void _listenPresence() {
+    final socket = SocketService.instance;
+    socket.on('professional_online', _onOnline);
+    socket.on('professional_offline', _onOffline);
+    socket.on('professional_availability', _onAvailability);
+    socket.connect(); // no-op when already connected; needed for live status
+    socket.connection.addListener(_onConnectionChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _refreshStatus(); // fresh snapshot in case the list we came from is stale
+  }
+
+  void _refreshStatus() {
+    ApiService.getProfessional(_pro.id).then((a) {
+      if (mounted) setState(() => _pro = a);
+    }).catchError((_) {});
+  }
+
+  // Status may have changed while we were disconnected / in the background
+  void _onConnectionChanged() {
+    if (SocketService.instance.connection.value) _refreshStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      SocketService.instance.ensureConnected();
+      _refreshStatus();
+    }
+  }
 
   @override
   void initState() {
@@ -46,6 +92,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
     Future.delayed(const Duration(milliseconds: 300), () => _contentController.forward());
 
     _loadReviews();
+    _listenPresence();
 
     if (widget.startType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startConsultation(widget.startType!));
@@ -54,6 +101,12 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
   @override
   void dispose() {
+    final socket = SocketService.instance;
+    socket.offHandler('professional_online', _onOnline);
+    socket.offHandler('professional_offline', _onOffline);
+    socket.offHandler('professional_availability', _onAvailability);
+    socket.connection.removeListener(_onConnectionChanged);
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     _heroController.dispose();
     _contentController.dispose();
@@ -62,33 +115,44 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
   Future<void> _loadReviews() async {
     try {
-      final data = await ApiService.getProfessionalReviews(widget.professional.id);
+      final data = await ApiService.getProfessionalReviews(_pro.id);
       if (mounted) setState(() { _reviews = data; _loadingReviews = false; });
     } catch (_) {
-      if (mounted) setState(() { _reviews = _demoReviews(); _loadingReviews = false; });
+      if (mounted) setState(() { _reviews = []; _loadingReviews = false; }); // no sample reviews
     }
   }
 
-  List<Review> _demoReviews() => [
-    Review(id: '1', userName: 'Rahul M.', rating: 5, reviewText: 'Very clear and practical advice. Exactly what I needed.', createdAt: '2024-01-15'),
-    Review(id: '2', userName: 'Priya S.', rating: 5, reviewText: 'Patient and knowledgeable — explained all my options without jargon.', createdAt: '2024-01-10'),
-    Review(id: '3', userName: 'Anonymous', rating: 4, reviewText: 'Good consultation. Would recommend to others looking for genuine expert advice.', createdAt: '2024-01-05'),
-  ];
 
   Future<void> _startConsultation(String type) async {
     HapticFeedback.mediumImpact();
+
+    if (!_pro.canConsult(type)) {
+      final label = type == 'chat' ? 'chat' : type == 'voice' ? 'voice calls' : 'video calls';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(!_pro.isOnline || !_pro.isAvailable
+            ? '${_pro.displayName} is offline right now.'
+            : '${_pro.displayName} is not taking $label right now.'),
+        backgroundColor: context.clr.error,
+      ));
+      return;
+    }
+
+    // Optional coupon
+    final start = await showConsultationStartSheet(context, _pro, type);
+    if (start == null || !mounted) return;
 
     // Check wallet balance before starting
     try {
       final walletData = await ApiService.getWallet();
       final balance = walletData.balance;
-      final a = widget.professional;
+      final a = _pro;
       final rate = type == 'chat'
           ? a.perMinuteRateChat
           : type == 'voice'
               ? a.perMinuteRateCall
               : a.perMinuteRateVideo;
-      final minRequired = rate * 2; // minimum 2 minutes balance required
+      // minimum 1 minute of balance (same rule as the server), after the coupon
+      final minRequired = start.firstMinute(rate);
 
       if (balance < minRequired) {
         if (!mounted) return;
@@ -101,9 +165,9 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
     if (!mounted) return;
     if (type == 'chat') {
-      Navigator.push(context, _fadeRoute(ChatScreen(professional: widget.professional)));
+      Navigator.push(context, _fadeRoute(ChatScreen(professional: _pro)));
     } else {
-      Navigator.push(context, _fadeRoute(CallScreen(professional: widget.professional, callType: type)));
+      Navigator.push(context, _fadeRoute(CallScreen(professional: _pro, callType: type)));
     }
   }
 
@@ -121,7 +185,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your wallet balance is ₹${balance.toStringAsFixed(2)}.', style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 6),
-          Text('Minimum ₹${required.toStringAsFixed(0)} required (2 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+          Text('Minimum ₹${required.toStringAsFixed(0)} required (1 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
           const SizedBox(height: 12),
           Text('Please add money to your wallet to continue.', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
         ]),
@@ -151,11 +215,13 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
   @override
   Widget build(BuildContext context) {
-    final a = widget.professional;
+    final a = _pro;
     final statusBarH = MediaQuery.of(context).padding.top;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
+      // Consult bar in the bottom slot: content ends right above it, no padding hack
+      bottomNavigationBar: _buildConsultBar(a),
       body: Stack(children: [
         // ── Main scrollable content ──────────────────────────────────────────
         CustomScrollView(slivers: [
@@ -175,16 +241,17 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             collapsedHeight: 56,
           ),
 
-          // Tab content
-          SliverFillRemaining(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: TabBarView(controller: _tabController, children: [
-                  _buildOverview(a),
-                  _buildReviews(),
-                ]),
+          // Tab content — part of this one scroll view, so short content
+          // (few languages, no reviews) doesn't leave an empty area below it
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            sliver: SliverToBoxAdapter(
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: _selectedTab == 0 ? _buildOverview(a) : _buildReviews(),
+                ),
               ),
             ),
           ),
@@ -196,12 +263,9 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
           left: 16,
           child: _GlassButton(
             onTap: () => Navigator.pop(context),
-            child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+            child: Icon(Icons.arrow_back_ios_new_rounded, color: context.clr.onMedia, size: 18),
           ),
         ),
-
-        // ── Bottom consult bar ───────────────────────────────────────────────
-        Positioned(bottom: 0, left: 0, right: 0, child: _buildConsultBar(a)),
       ]),
     );
   }
@@ -285,7 +349,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                   Positioned(top: 2, right: 2, child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(color: context.clr.accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.verified_rounded, color: Colors.white, size: 12),
+                    child: Icon(Icons.verified_rounded, color: context.clr.onAccent, size: 12),
                   )),
               ]),
 
@@ -376,7 +440,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
           opacity: _heroController.value * 0.5,
           child: Container(
             width: d[2], height: d[2],
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.clr.onMedia, shape: BoxShape.circle),
           ),
         ),
       ),
@@ -415,10 +479,10 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
           border: Border.all(color: isSelected ? context.clr.accent : context.clr.border),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 14, color: isSelected ? Colors.white : context.clr.txtMuted),
+          Icon(icon, size: 14, color: isSelected ? context.clr.onAccent : context.clr.txtMuted),
           const SizedBox(width: 5),
           Text(label, style: TextStyle(
-            color: isSelected ? Colors.white : context.clr.txtMuted,
+            color: isSelected ? context.clr.onAccent : context.clr.txtMuted,
             fontSize: 13, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           )),
         ]),
@@ -427,8 +491,55 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
   }
 
   // ─── Overview tab ──────────────────────────────────────────────────────────
+  /// Weekly timings set by the professional (India time), today highlighted.
+  Widget _buildSchedule(Professional a) {
+    final sched = a.weeklySchedule;
+    final today = WeeklySchedule.weekdayIndex(WeeklySchedule.nowIst());
+    final next = a.isOnline ? null : sched.nextAvailableLabel();
+    return _GlassCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (next != null) ...[
+          Row(children: [
+            Icon(Icons.notifications_active_outlined, size: 16, color: context.clr.accent),
+            const SizedBox(width: 6),
+            Expanded(child: Text(next, style: TextStyle(color: context.clr.accentAlt, fontSize: 13, fontWeight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 10),
+        ],
+        for (var i = 0; i < 7; i++)
+          Builder(builder: (_) {
+            final d = (today + i) % 7; // start from today
+            final slots = sched.slotsFor(d);
+            final isToday = i == 0;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(isToday ? 'Today' : WeeklySchedule.dayNames[d],
+                      style: TextStyle(
+                        color: isToday ? context.clr.accentAlt : context.clr.txtPrimary,
+                        fontSize: 13,
+                        fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                      )),
+                ),
+                Expanded(
+                  child: Text(
+                    slots.isEmpty ? 'Not available' : slots.map((s) => s.text).join(', '),
+                    style: TextStyle(color: slots.isEmpty ? context.clr.txtMuted : context.clr.txtSecondary, fontSize: 13),
+                  ),
+                ),
+              ]),
+            );
+          }),
+        const SizedBox(height: 4),
+        Text('Times are in IST', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+      ]),
+    );
+  }
+
   Widget _buildOverview(Professional a) {
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 110), children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (a.bio != null) ...[
         _sectionHeader('About', Icons.person_outline_rounded),
         const SizedBox(height: 10),
@@ -458,10 +569,17 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             Row(children: [
               Icon(Icons.verified, size: 16, color: context.clr.success),
               const SizedBox(width: 8),
-              Text('License verified by ArpitVarta', style: TextStyle(color: context.clr.success, fontSize: 12)),
+              Text('License verified by CounselA', style: TextStyle(color: context.clr.success, fontSize: 12)),
             ]),
           ],
         ])),
+        const SizedBox(height: 22),
+      ],
+
+      if (!a.weeklySchedule.isEmpty) ...[
+        _sectionHeader('Availability', Icons.schedule_rounded),
+        const SizedBox(height: 10),
+        _buildSchedule(a),
         const SizedBox(height: 22),
       ],
 
@@ -492,8 +610,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
       _AnimatedRateCard(icon: Icons.chat_bubble_outline_rounded, label: 'Chat', sublabel: 'Text consultation', rate: a.perMinuteRateChat, color: context.clr.accent, delay: 0),
       const SizedBox(height: 8),
       _AnimatedRateCard(icon: Icons.phone_outlined, label: 'Voice Call', sublabel: 'Audio consultation', rate: a.perMinuteRateCall, color: context.clr.success, delay: 80),
-      const SizedBox(height: 8),
-      _AnimatedRateCard(icon: Icons.videocam_outlined, label: 'Video Call', sublabel: 'Face-to-face session', rate: a.perMinuteRateVideo, color: const Color(0xFF2196F3), delay: 160),
+      if (FeatureFlags.videoEnabled) const SizedBox(height: 8),
+      if (FeatureFlags.videoEnabled) _AnimatedRateCard(icon: Icons.videocam_outlined, label: 'Video Call', sublabel: 'Face-to-face session', rate: a.perMinuteRateVideo, color: context.clr.video, delay: 160),
     ]);
   }
 
@@ -506,21 +624,24 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
   // ─── Reviews tab ───────────────────────────────────────────────────────────
   Widget _buildReviews() {
     if (_loadingReviews) {
-      return Center(child: CircularProgressIndicator(color: context.clr.accent, strokeWidth: 2));
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: const ShimmerSkeleton.list(items: 3, shrinkWrap: true, padding: EdgeInsets.zero),
+      );
     }
     if (_reviews.isEmpty) {
-      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 48), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.star_outline_rounded, size: 52, color: context.clr.txtMuted),
         const SizedBox(height: 12),
         Text('No reviews yet', style: TextStyle(color: context.clr.txtMuted, fontSize: 15)),
-      ]));
+      ])));
     }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
-      itemCount: _reviews.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, i) => _ReviewCard(review: _reviews[i], index: i),
-    );
+    return Column(children: [
+      for (var i = 0; i < _reviews.length; i++) ...[
+        if (i > 0) const SizedBox(height: 12),
+        _ReviewCard(review: _reviews[i], index: i),
+      ],
+    ]);
   }
 
   // ─── Consult bar ───────────────────────────────────────────────────────────
@@ -535,42 +656,42 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             // Call buttons
             _ConsultIconBtn(
               icon: Icons.phone_rounded,
-              color: context.clr.success,
-              tooltip: '₹${a.perMinuteRateCall.toInt()}/min',
+              color: a.canConsult('voice') ? context.clr.success : context.clr.txtMuted,
+              tooltip: a.canConsult('voice') ? '₹${a.perMinuteRateCall.toInt()}/min' : 'Voice call unavailable',
               onTap: () => _startConsultation('voice'),
             ),
-            const SizedBox(width: 10),
-            _ConsultIconBtn(
+            if (FeatureFlags.videoEnabled) const SizedBox(width: 10),
+            if (FeatureFlags.videoEnabled) _ConsultIconBtn(
               icon: Icons.videocam_rounded,
-              color: const Color(0xFF2196F3),
-              tooltip: '₹${a.perMinuteRateVideo.toInt()}/min',
+              color: a.canConsult('video') ? context.clr.video : context.clr.txtMuted,
+              tooltip: a.canConsult('video') ? '₹${a.perMinuteRateVideo.toInt()}/min' : 'Video call unavailable',
               onTap: () => _startConsultation('video'),
             ),
             const SizedBox(width: 12),
             // Chat button
             Expanded(child: GestureDetector(
-              onTap: a.isOnline ? () => _startConsultation('chat') : null,
+              onTap: a.canConsult('chat') ? () => _startConsultation('chat') : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 height: 50,
                 decoration: BoxDecoration(
-                  gradient: a.isOnline
+                  gradient: a.canConsult('chat')
                       ? const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)])
                       : null,
-                  color: a.isOnline ? null : context.clr.surface,
+                  color: a.canConsult('chat') ? null : context.clr.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: a.isOnline ? null : Border.all(color: context.clr.border),
+                  border: a.canConsult('chat') ? null : Border.all(color: context.clr.border),
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.chat_bubble_rounded, size: 18,
-                    color: a.isOnline ? Colors.white : context.clr.txtMuted),
+                    color: a.canConsult('chat') ? context.clr.onAccent : context.clr.txtMuted),
                   const SizedBox(width: 8),
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(a.isOnline ? 'Chat Now' : 'Offline',
-                      style: TextStyle(color: a.isOnline ? Colors.white : context.clr.txtMuted,
+                    Text(a.canConsult('chat') ? 'Chat Now' : (a.isOnline && a.isAvailable ? 'Chat Off' : 'Offline'),
+                      style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent : context.clr.txtMuted,
                         fontSize: 14, fontWeight: FontWeight.bold)),
                     Text('₹${a.perMinuteRateChat.toInt()}/min',
-                      style: TextStyle(color: a.isOnline ? Colors.white.withOpacity(0.7) : context.clr.txtMuted,
+                      style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent.withValues(alpha: 0.7) : context.clr.txtMuted,
                         fontSize: 11)),
                   ]),
                 ]),
@@ -594,7 +715,7 @@ class _GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.clr.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        border: Border.all(color: context.clr.border),
       ),
       child: child,
     );
@@ -729,7 +850,7 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final r = widget.review;
-    final colors = [context.clr.accent, const Color(0xFF9C27B0), const Color(0xFF2196F3), context.clr.success];
+    final colors = [context.clr.accent, context.clr.mystic, context.clr.video, context.clr.success];
     final avatarColor = colors[widget.index % colors.length];
 
     return FadeTransition(
@@ -741,7 +862,7 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
           decoration: BoxDecoration(
             color: context.clr.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: context.clr.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -790,9 +911,9 @@ class _GlassButton extends StatelessWidget {
       child: Container(
         width: 40, height: 40,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.4),
+          color: context.clr.mediaScrim.withValues(alpha: 0.4),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+          border: Border.all(color: context.clr.onMedia.withValues(alpha: 0.3)),
         ),
         child: Center(child: child),
       ),

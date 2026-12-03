@@ -179,6 +179,7 @@ export default function BroadcastPage() {
   }
 
   async function handleEnd() {
+    if (ending) return
     setEnding(true)
     localAudioTrackRef.current?.close()
     localVideoTrackRef.current?.close()
@@ -186,11 +187,15 @@ export default function BroadcastPage() {
     try {
       await liveAPI.endSession(id)
       toast.success('Session ended')
-      navigate('/live')
-    } catch {
-      toast.error('Failed to end session')
-      setEnding(false)
+    } catch (err) {
+      // 404 = already ended (an earlier tap, or the server ended it): just close
+      if (err?.response?.status !== 404) {
+        toast.error('Could not end the session. Please try again.')
+        setEnding(false)
+        return
+      }
     }
+    navigate('/live')
   }
 
   if (!session) {

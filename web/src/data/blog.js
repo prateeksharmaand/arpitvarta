@@ -85,7 +85,7 @@ export const blogArticles = [
       'Per-minute consultations reward preparation. Five minutes of planning can save you money and give you sharper advice.',
       'Write a two-line summary of your situation and the single most important question you want answered. Keep relevant documents, reports or screenshots ready to share.',
       'During the session, ask the professional to explain your options and the trade-offs of each, the likely cost and timeline of next steps, and anything you should avoid doing in the meantime.',
-      'Not sure which type of expert to approach? Describe your problem to the ArpitVarta AI assistant — it suggests the right category and professionals, plus questions worth asking.',
+      'Not sure which type of expert to approach? Browse the CounselA categories and filter by speciality — each profile lists qualifications, languages and ratings.',
     ],
   },
 ]

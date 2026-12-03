@@ -2,7 +2,7 @@ workflows:
 
   # ── Android ──────────────────────────────────────────────────────────────
   android-workflow:
-    name: ArpitVarta (User) — Android
+    name: CounselA (User) — Android
     max_build_duration: 60
 
     environment:
@@ -36,7 +36,7 @@ workflows:
 
   # ── iOS ──────────────────────────────────────────────────────────────────
   ios-workflow:
-    name: ArpitVarta (User) — iOS
+    name: CounselA (User) — iOS
     max_build_duration: 60
 
     environment:

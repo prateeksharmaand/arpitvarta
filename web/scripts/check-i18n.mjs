@@ -29,7 +29,7 @@ const wrap = (el) =>
         React.createElement(RequireAuthProvider, null, el))))
 
 await setLang(lang)
-const pages = ['Home', 'Professionals', 'ProfessionalCategory', 'ProfessionalProfile', 'AskAI', 'BecomeProfessional', 'Account',
+const pages = ['Home', 'Professionals', 'ProfessionalCategory', 'ProfessionalProfile', 'BecomeProfessional', 'Account',
   'About', 'Contact', 'PrivacyPolicy', 'TermsOfUse', 'Blog', 'BlogArticle', 'Chat', 'Call', 'LiveView', 'ComingSoon']
 const failed = []
 for (const name of pages) {

@@ -33,16 +33,14 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center px-4 bg-background">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-10">
-          <div className="w-16 h-16 rounded-2xl bg-brand/20 flex items-center justify-center mb-4">
-            <Star className="w-8 h-8 text-brand fill-brand" />
-          </div>
-          <h1 className="text-2xl font-bold text-text-primary">ArpitVarta</h1>
+          <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-16 h-16 rounded-xl shrink-0 mb-4" />
+          <h1 className="text-2xl font-bold text-text-primary">CounselA</h1>
           <p className="text-text-secondary text-sm mt-1">Professional Portal</p>
         </div>
 
         <div className="card">
           <h2 className="text-xl font-semibold mb-1">Create Account</h2>
-          <p className="text-text-secondary text-sm mb-6">Join as a professional on ArpitVarta</p>
+          <p className="text-text-secondary text-sm mb-6">Join as a professional on CounselA</p>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>

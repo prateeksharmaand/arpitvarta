@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================
-# ArpitVarta — Docker Deployment Script
+# CounselA — Docker Deployment Script
 # Run as root (or sudo) directly on the VPS:
 #   bash deploy.sh
 #
@@ -31,7 +31,7 @@ API_DOMAIN="api.arpitvarta.com"
 APP_DIR="/opt/arpitvarta"
 
 echo "=============================="
-echo "  ArpitVarta Docker Deploy"
+echo "  CounselA Docker Deploy"
 echo "=============================="
 
 # ── 1. Docker ─────────────────────────────────────────────────────────────
@@ -115,12 +115,7 @@ RAZORPAY_ACCOUNT_NUMBER=
 AGORA_APP_ID=
 AGORA_APP_CERTIFICATE=
 
-# Gemini AI assistant — server-side only
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
-AI_FREE_DAILY_LIMIT=5
-
-# Firebase Admin (FCM) — ArpitVarta Firebase project, JSON on one line
+# Firebase Admin (FCM) — CounselA Firebase project, JSON on one line
 FIREBASE_SERVICE_ACCOUNT=
 FIREBASE_SERVICE_ACCOUNT_PROFESSIONAL=
 
@@ -130,14 +125,14 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=
 SMTP_PASS=
-SMTP_FROM="ArpitVarta <support@arpitvarta.com>"
+SMTP_FROM="CounselA <support@arpitvarta.com>"
 
 # Uploads
 UPLOAD_DIR=./uploads
 MAX_FILE_SIZE=10485760
 ENV
   chmod 600 "$APP_DIR/backend/.env"
-  echo "  ⚠  Created backend/.env — fill in Razorpay, Agora, Gemini, Firebase and SMTP values."
+  echo "  ⚠  Created backend/.env — fill in Razorpay, Agora, Firebase and SMTP values."
   echo "      Edit $APP_DIR/backend/.env, then re-run this script."
   echo ""
   read -r -p "Have you filled in the secrets? [y/N]: " confirm

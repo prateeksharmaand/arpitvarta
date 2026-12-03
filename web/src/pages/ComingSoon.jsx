@@ -5,7 +5,7 @@ import { setPageMeta } from '../lib/demo'
 
 export default function ComingSoon({ feature = 'This feature' }) {
   useEffect(() => {
-    setPageMeta(`${feature} — Coming Soon | ArpitVarta`, `${feature} is coming soon to ArpitVarta.`)
+    setPageMeta(`${feature} — Coming Soon | CounselA`, `${feature} is coming soon to CounselA.`)
   }, [feature])
 
   return (
@@ -15,7 +15,7 @@ export default function ComingSoon({ feature = 'This feature' }) {
       </div>
       <h1 className="text-2xl sm:text-3xl font-bold mb-2">{feature} is coming soon</h1>
       <p className="text-text-secondary max-w-md mb-8">
-        We&apos;re working on bringing {feature.toLowerCase()} to ArpitVarta. In the meantime, explore our
+        We&apos;re working on bringing {feature.toLowerCase()} to CounselA. In the meantime, explore our
         professionals and talk to an expert.
       </p>
       <Link to="/professionals" className="btn-primary">
