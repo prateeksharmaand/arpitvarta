@@ -111,7 +111,7 @@ class _ProfessionalEarningsView extends StatelessWidget {
           child: Scaffold(
             appBar: AppBar(
               backgroundColor: context.clr.surface,
-              title: const Text('Earnings & Wallet', style: TextStyle(color: Colors.white)),
+              title: Text('Earnings & Wallet', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
               bottom: TabBar(
                 indicatorColor: context.clr.accent,
                 labelColor: context.clr.accent,
