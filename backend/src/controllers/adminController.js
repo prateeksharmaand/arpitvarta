@@ -91,6 +91,30 @@ exports.getDashboardStats = async (req, res) => {
       ORDER BY date ASC
     `);
 
+    const [byStatus, perMonth, recent, pendingWithdrawals] = await Promise.all([
+      db.query('SELECT status, COUNT(*)::int AS count FROM consultations GROUP BY status ORDER BY count DESC'),
+      db.query(`
+        SELECT TO_CHAR(m.month, 'Mon YY') AS month, COALESCE(c.count, 0)::int AS consultations
+        FROM generate_series(DATE_TRUNC('month', NOW()) - INTERVAL '5 months', DATE_TRUNC('month', NOW()), INTERVAL '1 month') AS m(month)
+        LEFT JOIN (
+          SELECT DATE_TRUNC('month', created_at) AS month, COUNT(*) AS count
+          FROM consultations WHERE created_at >= DATE_TRUNC('month', NOW()) - INTERVAL '5 months'
+          GROUP BY 1
+        ) c ON c.month = m.month
+        ORDER BY m.month
+      `),
+      db.query(`
+        SELECT co.id, co.type, co.status, co.total_amount, co.duration_seconds, co.created_at,
+               u.name AS user_name, p.display_name AS professional_name
+        FROM consultations co
+        LEFT JOIN users u ON u.id = co.user_id
+        LEFT JOIN professionals p ON p.id = co.professional_id
+        ORDER BY co.created_at DESC
+        LIMIT 8
+      `),
+      db.query("SELECT COUNT(*)::int AS count FROM withdrawal_requests WHERE status IN ('pending','processing')"),
+    ]);
+
     res.json({
       success: true,
       data: {
@@ -105,6 +129,10 @@ exports.getDashboardStats = async (req, res) => {
         total_revenue: parseFloat(revenue.rows[0].total_revenue),
         revenue_this_month: parseFloat(revenue.rows[0].revenue_this_month),
         dau_chart: dauChart.rows,
+        consultations_by_status: byStatus.rows,
+        consultations_per_month: perMonth.rows,
+        recent_consultations: recent.rows.map(r => ({ ...r, total_amount: parseFloat(r.total_amount || 0) })),
+        pending_withdrawals: pendingWithdrawals.rows[0].count,
       },
     });
   } catch (err) {

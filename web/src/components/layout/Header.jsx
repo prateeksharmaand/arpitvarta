@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Search, Sun, Moon, ChevronDown, UserRound, LogOut } from 'lucide-react'
+import { Menu, X, Search, Sun, Moon, ChevronDown, UserRound, LogOut, Wallet, History, MessageCircle, LayoutDashboard, Radio } from 'lucide-react'
 import { useCategories } from '../../hooks/useCategories'
 import { useTheme } from '../../context/ThemeContext'
 import { useAuth } from '../../context/AuthContext'
 import { useOpenLogin } from '../../context/RequireAuthContext'
 import LanguageSwitcher from './LanguageSwitcher'
+import { useProSession, PRO_URL } from '../../lib/proSession'
 
 const primaryLinks = [
   { label: 'Home', to: '/' },
@@ -91,27 +92,39 @@ function CategoriesDropdown() {
   )
 }
 
-function AccountMenu() {
+const USER_LINKS = [
+  { label: 'My Profile', to: '/account?tab=profile', icon: UserRound },
+  { label: 'Wallet', to: '/account?tab=wallet', icon: Wallet },
+  { label: 'Consultations', to: '/account?tab=consultations', icon: History },
+  { label: 'Chat History', to: '/account?tab=chats', icon: MessageCircle },
+]
+
+const PRO_LINKS = [
+  { label: 'Dashboard', href: `${PRO_URL}/dashboard`, icon: LayoutDashboard },
+  { label: 'Consultations', href: `${PRO_URL}/chat`, icon: MessageCircle },
+  { label: 'Go Live', href: `${PRO_URL}/live`, icon: Radio },
+  { label: 'Wallet', href: `${PRO_URL}/wallet`, icon: Wallet },
+  { label: 'My Profile', href: `${PRO_URL}/profile`, icon: UserRound },
+]
+
+const menuItem = 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors'
+
+const firstName = (name) => (name || '').trim().split(/\s+/)[0] || 'Account'
+
+/** Name button + menu for whoever is signed in: a client (website) or a professional. */
+function AccountMenu({ name, role, onLogout }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     function handleClickOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false)
-      }
+      if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false)
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  function handleLogout() {
-    logout()
-    setOpen(false)
-    navigate('/')
-  }
+  useEffect(() => setOpen(false), [location.pathname, location.search])
 
   return (
     <div className="relative" ref={containerRef}>
@@ -120,30 +133,33 @@ function AccountMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="w-9 h-9 rounded-full bg-brand/10 flex items-center justify-center text-brand font-semibold text-sm shrink-0"
-        aria-label={`Account menu for ${user.name}`}
+        aria-label={`Account menu for ${name}`}
+        className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-border hover:bg-surface-light transition-colors"
       >
-        {user.name?.[0]?.toUpperCase() || <UserRound size={16} />}
+        <span className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand font-semibold text-sm shrink-0">
+          {name?.[0]?.toUpperCase() || <UserRound size={16} />}
+        </span>
+        <span className="text-sm font-medium max-w-[120px] truncate">{firstName(name)}</span>
+        <ChevronDown size={14} className={`text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full mt-2 w-48 p-1.5 rounded-2xl border border-border bg-card shadow-xl animate-fade-in"
-        >
-          <p className="px-3 py-2 text-sm font-medium truncate border-b border-divider mb-1">{user.name}</p>
-          <Link
-            to="/account"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors"
-          >
-            <UserRound size={15} /> My Account
-          </Link>
+        <div role="menu" className="absolute right-0 top-full mt-2 w-56 p-1.5 rounded-2xl border border-border bg-card shadow-xl animate-fade-in z-50">
+          <div className="px-3 py-2 border-b border-divider mb-1">
+            <p className="text-sm font-medium truncate">{name}</p>
+            <p className="text-xs text-text-muted">{role === 'professional' ? 'Professional account' : 'My account'}</p>
+          </div>
+          {role === 'professional'
+            ? PRO_LINKS.map(({ label, href, icon: Icon }) => (
+                <a key={label} href={href} role="menuitem" className={menuItem}><Icon size={15} /> {label}</a>
+              ))
+            : USER_LINKS.map(({ label, to, icon: Icon }) => (
+                <Link key={label} to={to} role="menuitem" className={menuItem}><Icon size={15} /> {label}</Link>
+              ))}
           <button
             type="button"
             role="menuitem"
-            onClick={handleLogout}
+            onClick={() => { setOpen(false); onLogout() }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-error hover:bg-error/10 transition-colors"
           >
             <LogOut size={15} /> Log Out
@@ -159,8 +175,15 @@ export default function Header() {
   const categories = useCategories()
   const { isLight, toggleTheme } = useTheme()
   const { isAuthenticated, user, logout } = useAuth()
+  const { pro, signOut: proSignOut } = useProSession()
   const openLogin = useOpenLogin()
   const navigate = useNavigate()
+  // A client signed in on the website, or else a professional signed in to their area
+  const account = isAuthenticated && user
+    ? { name: user.name, role: 'user', logout: () => { logout(); navigate('/') } }
+    : pro
+      ? { name: pro.name, role: 'professional', logout: () => { proSignOut(); navigate('/') } }
+      : null
 
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
@@ -196,8 +219,8 @@ export default function Header() {
           <Link to="/professionals" className="btn-primary !py-2 !px-4 text-sm">
             <Search size={15} /> Find the Right Expert
           </Link>
-          {isAuthenticated && user ? (
-            <AccountMenu />
+          {account ? (
+            <AccountMenu name={account.name} role={account.role} onLogout={account.logout} />
           ) : (
             <button
               type="button"
@@ -293,21 +316,27 @@ export default function Header() {
               Talk to a Professional
             </Link>
 
-            {isAuthenticated && user ? (
+            {account ? (
               <>
-                <Link
-                  to="/account"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 btn-outline mt-3 w-full text-sm"
-                >
-                  <UserRound size={16} /> My Account
-                </Link>
+                <p className="mt-4 px-2 text-xs font-semibold text-text-muted uppercase tracking-wide">
+                  {account.name} · {account.role === 'professional' ? 'Professional' : 'My account'}
+                </p>
+                {account.role === 'professional'
+                  ? PRO_LINKS.map(({ label, href, icon: Icon }) => (
+                      <a key={label} href={href} className="flex items-center gap-2.5 px-2 py-3 rounded-xl text-sm font-medium border-b border-divider text-text-secondary">
+                        <Icon size={16} /> {label}
+                      </a>
+                    ))
+                  : USER_LINKS.map(({ label, to, icon: Icon }) => (
+                      <Link key={label} to={to} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-2 py-3 rounded-xl text-sm font-medium border-b border-divider text-text-secondary">
+                        <Icon size={16} /> {label}
+                      </Link>
+                    ))}
                 <button
                   type="button"
                   onClick={() => {
-                    logout()
                     setOpen(false)
-                    navigate('/')
+                    account.logout()
                   }}
                   className="inline-flex items-center justify-center gap-2 mt-3 w-full text-sm text-error py-2"
                 >

@@ -83,7 +83,7 @@ export default function LivePage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Live Sessions</h1>
+          <h2 className="text-2xl font-bold">Live Sessions</h2>
           <p className="text-text-secondary text-sm mt-1">Broadcast to your audience in real-time</p>
         </div>
         <button onClick={() => setShowForm(true)} className="btn-primary w-auto px-5 flex items-center gap-2">

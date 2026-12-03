@@ -78,8 +78,13 @@ body {
   .card {
     @apply bg-card border border-border rounded-2xl p-5;
   }
+  .badge-brand   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand/10 text-brand; }
   .badge-success { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success; }
   .badge-error   { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-error/20 text-error; }
   .badge-warning { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-500/20 text-yellow-400; }
   .badge-gray    { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-light text-text-secondary; }
 }
+
+/* Admin sidebar: CounselA navy in the light theme, the dark surface in dark. */
+.admin-sidebar { background: #0B1A44; }
+:root:not([data-theme='light']) .admin-sidebar { background: rgb(var(--color-surface)); border-right: 1px solid rgb(var(--color-border)); }

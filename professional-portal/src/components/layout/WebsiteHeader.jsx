@@ -104,9 +104,13 @@ function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu for ${user?.name || 'you'}`}
-        className="w-9 h-9 rounded-full bg-brand/10 flex items-center justify-center text-brand font-semibold text-sm shrink-0"
+        className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-border hover:bg-surface-light transition-colors"
       >
-        {user?.name?.[0]?.toUpperCase() || <UserRound size={16} />}
+        <span className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand font-semibold text-sm shrink-0">
+          {user?.name?.[0]?.toUpperCase() || <UserRound size={16} />}
+        </span>
+        <span className="text-sm font-medium max-w-[120px] truncate">{(professional?.display_name || user?.name || 'Account').trim().split(/\s+/)[0]}</span>
+        <ChevronDown size={14} className={`text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full mt-2 w-56 p-1.5 rounded-2xl border border-border bg-card shadow-xl z-50">

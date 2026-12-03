@@ -1,6 +1,6 @@
 import { chatKeyStatus, previewOf } from '../lib/chatCrypto'
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, Link } from 'react-router-dom'
+import { Navigate, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
   UserRound, LogOut, Mail, CalendarDays, Wallet as WalletIcon, MessageCircle,
@@ -819,7 +819,10 @@ function ConsultationsTab() {
 export default function Account() {
   const { user, loading, logout, refreshProfile } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState('profile')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const wanted = searchParams.get('tab')
+  const tab = tabs.some((t) => t.id === wanted) ? wanted : 'profile'
+  const setTab = (id) => setSearchParams(id === 'profile' ? {} : { tab: id }, { replace: true })
 
   useEffect(() => {
     setPageMeta('My Account | CounselA', 'Manage your CounselA profile, wallet and consultation history.')

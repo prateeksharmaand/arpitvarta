@@ -77,7 +77,7 @@ export default function WithdrawalPage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <h1 className="text-2xl font-bold">Withdraw Earnings</h1>
+      <h2 className="text-2xl font-bold">Withdraw Earnings</h2>
 
       {/* Balance card */}
       <div className="rounded-2xl bg-gradient-to-br from-brand/30 via-brand/10 to-surface border border-brand/30 p-6">
