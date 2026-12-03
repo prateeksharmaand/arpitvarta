@@ -1,19 +1,20 @@
 import { useAuth } from '../context/AuthContext'
 import { Clock, XCircle, LogOut } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import SiteHeader from '../components/layout/SiteHeader'
 
 export default function PendingApprovalPage() {
   const { professional, logout } = useAuth()
-  const navigate = useNavigate()
   const rejected = professional?.status === 'rejected'
 
   const handleLogout = () => {
     logout()
-    navigate('/login')
+    window.location.href = '/'
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader nav={false} />
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full text-center">
 
         <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${rejected ? 'bg-error/15' : 'bg-brand/15'}`}>
@@ -60,6 +61,7 @@ export default function PendingApprovalPage() {
           <LogOut size={16} /> Sign out
         </button>
       </div>
+      </main>
     </div>
   )
 }

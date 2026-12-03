@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Star, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
-import { BrandLogo, ThemeToggle } from '../../components/Brand'
+import SiteHeader from '../../components/layout/SiteHeader'
 
 export default function RegisterPage() {
   const [showPass, setShowPass] = useState(false)
@@ -31,13 +31,10 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 bg-background">
-      <ThemeToggle className="absolute top-4 right-4" />
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader nav={false} />
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="flex flex-col items-center mb-10">
-          <BrandLogo className="h-14 w-auto mb-3" />
-          <p className="text-text-secondary text-sm">Professional Portal</p>
-        </div>
 
         <div className="card">
           <h2 className="text-xl font-semibold mb-1">Create Account</h2>
@@ -84,10 +81,11 @@ export default function RegisterPage() {
 
           <p className="text-center text-text-secondary text-sm mt-6">
             Already have an account?{' '}
-            <Link to="/login" className="text-brand hover:text-brand-light font-medium">Sign in</Link>
+            <a href="/?login=professional" className="text-brand hover:text-brand-light font-medium">Sign in</a>
           </p>
         </div>
       </div>
+      </main>
     </div>
   )
 }

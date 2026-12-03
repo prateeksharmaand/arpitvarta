@@ -2,8 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import AppLayout from './components/layout/AppLayout'
-import LandingPage from './pages/LandingPage'
-import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import PendingApprovalPage from './pages/PendingApprovalPage'
 import DashboardPage from './pages/dashboard/DashboardPage'
@@ -15,21 +13,46 @@ import WalletPage from './pages/wallet/WalletPage'
 import WithdrawalPage from './pages/wallet/WithdrawalPage'
 import ChatPage from './pages/chat/ChatPage'
 import CommunityPage from './pages/community/CommunityPage'
+import LandingPage from './pages/LandingPage'
 import AboutPage from './pages/AboutPage'
 import ContactPage from './pages/ContactPage'
+import { goToLogin } from './lib/site'
+
+function Spinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="w-10 h-10 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+}
+
+/** Signing in happens on the website, in its login window on the Professional tab. */
+function ToWebsiteLogin() {
+  goToLogin()
+  return <Spinner />
+}
 
 function ProtectedRoute({ children }) {
   const { user, professional, loading } = useAuth()
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-10 h-10 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
-  if (!user) return <Navigate to="/login" replace />
+  if (loading) return <Spinner />
+  if (!user) return <ToWebsiteLogin />
   if (professional && professional.status !== 'approved') return <Navigate to="/pending" replace />
   return children
+}
+
+// Signed-in professionals go straight to their dashboard; everyone else sees
+// the "join as a professional" page (linked from the website's login window).
+function Home() {
+  const { user, loading } = useAuth()
+  if (loading) return <Spinner />
+  return user ? <Navigate to="/dashboard" replace /> : <LandingPage />
+}
+
+// /login: signing in happens in the website's login window, Professional tab.
+function Login() {
+  const { user, loading } = useAuth()
+  if (loading) return <Spinner />
+  return user ? <Navigate to="/dashboard" replace /> : <ToWebsiteLogin />
 }
 
 function PublicRoute({ children }) {
@@ -41,11 +64,11 @@ function PublicRoute({ children }) {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<Home />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
 
-      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/login" element={<Login />} />
       <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/pending" element={<PendingApprovalPage />} />
 

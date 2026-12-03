@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, User, BriefcaseBusiness } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { useAuth } from '../../context/AuthContext'
@@ -25,7 +25,7 @@ async function professionalLogin(email, password) {
   if (!res.ok || !body?.data?.token) throw new Error(body?.message || 'Login failed. Please try again.')
   localStorage.setItem('token', body.data.token)
   localStorage.setItem('user', JSON.stringify(body.data.user))
-  window.location.href = PORTAL_URL
+  window.location.href = `${PORTAL_URL}dashboard`
 }
 
 const ROLES = [
@@ -33,9 +33,11 @@ const ROLES = [
   { key: 'professional', label: 'Professional', icon: BriefcaseBusiness },
 ]
 
-export default function LoginModal({ open, onClose, onSuccess, message }) {
+export default function LoginModal({ open, onClose, onSuccess, message, initialRole = 'user' }) {
   const { login, register } = useAuth()
-  const [role, setRole] = useState('user')
+  const [role, setRole] = useState(initialRole)
+  // Opened again with a different starting tab (e.g. from a professional link)
+  useEffect(() => { if (open) setRole(initialRole) }, [open, initialRole])
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState(emptyForm)
   const [loading, setLoading] = useState(false)
@@ -154,7 +156,7 @@ export default function LoginModal({ open, onClose, onSuccess, message }) {
         {role === 'professional' ? (
           <>
             New professional?{' '}
-            <a href={`${PORTAL_URL}register`} className="text-brand font-semibold hover:underline">
+            <a href={PORTAL_URL} className="text-brand font-semibold hover:underline">
               Join CounselA
             </a>
           </>

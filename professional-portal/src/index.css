@@ -96,6 +96,10 @@
     @apply badge bg-text-muted/20 text-text-muted;
   }
 
+  .container-page {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
   .badge-brand {
     @apply badge bg-brand/20 text-brand;
   }

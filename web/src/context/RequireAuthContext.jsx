@@ -1,5 +1,5 @@
-import { createContext, useContext, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import LoginModal from '../components/auth/LoginModal'
 
@@ -16,6 +16,23 @@ export function RequireAuthProvider({ children }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [role, setRole] = useState('user')
+  const location = useLocation()
+
+  // /?login=professional (where the professional area sends anyone signed out)
+  // opens the login window on the Professional tab; ?login=user on the User tab.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const want = params.get('login')
+    if (want !== 'professional' && want !== 'user') return
+    pendingActionRef.current = null
+    setMessage('')
+    setRole(want)
+    setOpen(true)
+    params.delete('login')
+    const rest = params.toString()
+    navigate({ pathname: location.pathname, search: rest ? `?${rest}` : '' }, { replace: true })
+  }, [location.search]) // eslint-disable-line react-hooks/exhaustive-deps
   const pendingActionRef = useRef(null)
 
   function requireAuth(action, promptMessage = 'Log in to continue.') {
@@ -25,6 +42,7 @@ export function RequireAuthProvider({ children }) {
     }
     pendingActionRef.current = action
     setMessage(promptMessage)
+    setRole('user')
     setOpen(true)
   }
 
@@ -43,16 +61,17 @@ export function RequireAuthProvider({ children }) {
     else navigate('/professionals')
   }
 
-  function openLogin(promptMessage = '') {
+  function openLogin(promptMessage = '', asRole = 'user') {
     pendingActionRef.current = null
     setMessage(promptMessage)
+    setRole(asRole)
     setOpen(true)
   }
 
   return (
     <RequireAuthContext.Provider value={{ requireAuth, openLogin }}>
       {children}
-      <LoginModal open={open} onClose={handleClose} onSuccess={handleSuccess} message={message} />
+      <LoginModal open={open} onClose={handleClose} onSuccess={handleSuccess} message={message} initialRole={role} />
     </RequireAuthContext.Provider>
   )
 }

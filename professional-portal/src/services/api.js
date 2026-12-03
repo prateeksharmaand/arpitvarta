@@ -28,7 +28,7 @@ api.interceptors.response.use(
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       clearChatKey()
-      window.location.href = `${import.meta.env.BASE_URL}login` // BASE_URL = /professional-portal/
+      window.location.href = '/?login=professional' // sign in again on the website
     }
     return Promise.reject(err)
   }
