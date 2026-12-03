@@ -206,7 +206,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Text(
               '${user?.greeting ?? 'Hi'}, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
               maxLines: 1,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.clr.txtPrimary),
             ),
           ),
         ),
