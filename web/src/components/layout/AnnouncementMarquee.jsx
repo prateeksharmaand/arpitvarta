@@ -32,7 +32,7 @@ export default function AnnouncementMarquee() {
   const { video_call_enabled: videoOn } = useFeatures()
   return (
     <div
-      className="group overflow-hidden bg-gradient-to-r from-brand-dark via-brand to-secondary py-2"
+      className="group overflow-hidden bg-gradient-to-r from-brand-dark via-brand to-brand-light py-2"
       role="region"
       aria-label="Highlights"
     >

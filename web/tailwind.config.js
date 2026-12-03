@@ -9,12 +9,12 @@ export default {
         'surface-light': 'rgb(var(--color-surface-light) / <alpha-value>)',
         card: 'rgb(var(--color-card) / <alpha-value>)',
         brand: {
-          DEFAULT: '#7C3AED',
-          light: '#8B5CF6',
-          dark: '#5B21B6',
+          DEFAULT: '#2F6FEB',
+          light: '#3375F3',
+          dark: '#1E4FBF',
         },
         gold: '#F59E0B', // accent
-        secondary: '#DB2777',
+        secondary: '#4CA0F0',
         'text-primary': 'rgb(var(--color-text-primary) / <alpha-value>)',
         'text-secondary': 'rgb(var(--color-text-secondary) / <alpha-value>)',
         'text-muted': 'rgb(var(--color-text-muted) / <alpha-value>)',

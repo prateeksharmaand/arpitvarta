@@ -39,7 +39,7 @@ export default function AboutPage() {
         <div className="max-w-3xl mx-auto relative">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">
             Connecting People with{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-secondary to-gold">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-brand-light to-secondary">
               Trusted Experts
             </span>
           </h1>

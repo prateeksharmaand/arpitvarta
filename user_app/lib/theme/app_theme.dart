@@ -7,11 +7,11 @@ class AppColors {
   static const Color surface = Color(0xFF101624);
   static const Color surfaceLight = Color(0xFF1C2538);
   static const Color card = Color(0xFF141B2B);
-  static const Color brand = Color(0xFF7C3AED);
-  static const Color brandLight = Color(0xFF8B5CF6);
-  static const Color brandDark = Color(0xFF5B21B6);
+  static const Color brand = Color(0xFF2F6FEB);
+  static const Color brandLight = Color(0xFF3375F3);
+  static const Color brandDark = Color(0xFF1E4FBF);
   static const Color gold = Color(0xFFF59E0B); // accent
-  static const Color secondary = Color(0xFFDB2777);
+  static const Color secondary = Color(0xFF4CA0F0);
   static const Color white = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFFAAAAAA);
@@ -28,24 +28,24 @@ class AppColors {
 class LightColors {
   static const Color background = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFF8FAFC);
-  static const Color surfaceLight = Color(0xFFF3E8FF);
+  static const Color surfaceLight = Color(0xFFEAF2FE);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color flutterNavy = Color(0xFF0F172A);
-  static const Color flutterBlue = Color(0xFF5B21B6);
-  static const Color flutterSky = Color(0xFF7C3AED);
+  static const Color flutterNavy = Color(0xFF0B1A44);
+  static const Color flutterBlue = Color(0xFF1E4FBF);
+  static const Color flutterSky = Color(0xFF2F6FEB);
   static const Color red = Color(0xFFF25D50);
   static const Color yellow = Color(0xFFFFF275);
   static const Color purple = Color(0xFF6200EE);
   static const Color green = Color(0xFF1CDAC5);
   static const Color white = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textPrimary = Color(0xFF0B1A44);
   static const Color textSecondary = Color(0xFF334155);
   static const Color textMuted = Color(0xFF666666);
   static const Color border = Color(0xFFE2E8F0);
   static const Color divider = Color(0xFFF1F5F9);
   static const Color error = Color(0xFFF25D50);
   static const Color success = Color(0xFF1CDAC5);
-  static const Color brand = Color(0xFF7C3AED);
+  static const Color brand = Color(0xFF2F6FEB);
 }
 
 /// Context extension — use `context.clr.bg`, `context.clr.txtPrimary`, etc.
@@ -84,7 +84,7 @@ class AppColorSet {
 
   // Text/icons drawn on a solid accent, error, success or other coloured fill
   Color get onAccent    => Colors.white;
-  // Text on the secondary accent (gold in dark, deep violet in light)
+  // Text on the secondary accent (gold in dark, deep blue in light)
   Color get onAccentAlt => _dark ? Colors.black : Colors.white;
   // Drop shadows under bars and floating elements
   Color get shadow      => _dark ? const Color(0x4D000000) : const Color(0x1A0F172A);

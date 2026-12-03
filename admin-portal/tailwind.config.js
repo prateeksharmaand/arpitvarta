@@ -9,12 +9,12 @@ export default {
         'surface-light': '#222222',
         card: '#1E1E1E',
         brand: {
-          DEFAULT: '#7C3AED',
-          light: '#8B5CF6',
-          dark: '#5B21B6',
+          DEFAULT: '#2F6FEB',
+          light: '#3375F3',
+          dark: '#1E4FBF',
         },
         gold: '#F59E0B', // accent
-        secondary: '#DB2777',
+        secondary: '#4CA0F0',
         'text-primary': '#FFFFFF',
         'text-secondary': '#AAAAAA',
         'text-muted': '#666666',

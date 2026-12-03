@@ -92,7 +92,7 @@ export default function LandingPage() {
 
           <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
             Share Your Expertise,{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-secondary to-gold">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-brand-light to-secondary">
               Earn Every Minute
             </span>
           </h1>

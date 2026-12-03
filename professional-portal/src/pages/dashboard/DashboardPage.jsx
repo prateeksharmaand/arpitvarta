@@ -205,8 +205,8 @@ export default function DashboardPage() {
             <AreaChart data={earningsChart}>
               <defs>
                 <linearGradient id="earningsGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#7C3AED" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#2F6FEB" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#2F6FEB" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <XAxis dataKey="date" tick={{ fill: '#666', fontSize: 11 }}
@@ -215,9 +215,9 @@ export default function DashboardPage() {
               <Tooltip
                 contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }}
                 labelStyle={{ color: '#AAA' }}
-                itemStyle={{ color: '#7C3AED' }}
+                itemStyle={{ color: '#2F6FEB' }}
               />
-              <Area type="monotone" dataKey="daily_earning" stroke="#7C3AED" fill="url(#earningsGrad)" strokeWidth={2} />
+              <Area type="monotone" dataKey="daily_earning" stroke="#2F6FEB" fill="url(#earningsGrad)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

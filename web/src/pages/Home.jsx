@@ -104,7 +104,7 @@ export default function Home() {
             </p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] mb-5">
               Talk to{' '}
-              <span className="bg-gradient-to-r from-brand via-secondary to-gold bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-brand via-brand-light to-secondary bg-clip-text text-transparent">
                 verified professionals
               </span>{' '}
               in minutes
@@ -306,7 +306,7 @@ export default function Home() {
 
       {/* Closing call to action */}
       <Reveal as="section" className="container-page py-12 sm:py-16">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-dark via-brand to-secondary px-6 py-12 sm:px-12 sm:py-14 text-center text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-dark via-brand to-brand-light px-6 py-12 sm:px-12 sm:py-14 text-center text-white shadow-xl">
           <Briefcase size={160} className="absolute -left-6 -top-8 text-white/10" aria-hidden="true" />
           <Sparkles size={120} className="absolute -right-4 -bottom-6 text-white/10" aria-hidden="true" />
           <h2 className="relative text-2xl sm:text-4xl font-extrabold mb-3">Get expert advice today</h2>

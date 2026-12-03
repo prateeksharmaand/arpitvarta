@@ -20,7 +20,7 @@ exports.sendProfessionalWelcome = async ({ to, name, email, password, loginUrl }
     subject: '🎉 Welcome to CounselA — Your Professional Account is Ready',
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#0D0D0D;color:#fff;border-radius:12px;overflow:hidden;">
-        <div style="background:#7C3AED;padding:28px 32px;">
+        <div style="background:#2F6FEB;padding:28px 32px;">
           <h1 style="margin:0;font-size:22px;">Welcome to CounselA, ${name}!</h1>
           <p style="margin:8px 0 0;opacity:0.85;font-size:14px;">Your professional account has been activated.</p>
         </div>
@@ -30,9 +30,9 @@ exports.sendProfessionalWelcome = async ({ to, name, email, password, loginUrl }
             <p style="margin:0 0 10px;color:#aaa;font-size:13px;">Login Email</p>
             <p style="margin:0 0 18px;font-size:16px;font-weight:bold;">${email}</p>
             <p style="margin:0 0 10px;color:#aaa;font-size:13px;">Temporary Password</p>
-            <p style="margin:0;font-size:20px;font-weight:bold;color:#7C3AED;letter-spacing:2px;">${password}</p>
+            <p style="margin:0;font-size:20px;font-weight:bold;color:#2F6FEB;letter-spacing:2px;">${password}</p>
           </div>
-          <p style="color:#aaa;font-size:14px;">Sign in to the CounselA Pro app or the professional portal${loginUrl ? ` at <a style="color:#7C3AED" href="${loginUrl}">${loginUrl}</a>` : ''} and change your password on first login.</p>
+          <p style="color:#aaa;font-size:14px;">Sign in to the CounselA Pro app or the professional portal${loginUrl ? ` at <a style="color:#2F6FEB" href="${loginUrl}">${loginUrl}</a>` : ''} and change your password on first login.</p>
           <p style="margin-top:28px;color:#666;font-size:12px;">If you have any questions, reply to this email.</p>
         </div>
       </div>
@@ -50,12 +50,12 @@ exports.sendHiringOtp = async ({ to, otp }) => {
     text: `Your CounselA agent registration verification code is ${otp}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;background:#0D0D0D;color:#fff;border-radius:12px;overflow:hidden;">
-        <div style="background:#7C3AED;padding:22px 28px;">
+        <div style="background:#2F6FEB;padding:22px 28px;">
           <h1 style="margin:0;font-size:20px;">Verify your email</h1>
         </div>
         <div style="padding:28px;">
           <p style="color:#aaa;font-size:14px;margin:0 0 18px;">Use this code to continue your CounselA agent registration:</p>
-          <p style="margin:0 0 18px;font-size:32px;font-weight:bold;letter-spacing:10px;color:#7C3AED;">${otp}</p>
+          <p style="margin:0 0 18px;font-size:32px;font-weight:bold;letter-spacing:10px;color:#2F6FEB;">${otp}</p>
           <p style="color:#666;font-size:12px;margin:0;">The code expires in 10 minutes. If you did not request it, ignore this email.</p>
         </div>
       </div>
@@ -84,7 +84,7 @@ exports.sendPasswordResetCode = async ({ to, name, code }) => {
     text: `Hi ${name || 'there'},\n\nYour CounselA password reset code is ${code}. It is valid for 15 minutes.\n\nIf you did not ask to reset your password, you can ignore this email; your password stays the same.\n\n— CounselA`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FFF8F0;border-radius:12px;overflow:hidden;border:1px solid #F1E2CC">
-        <div style="background:#7C3AED;padding:22px 28px;color:#fff"><h1 style="margin:0;font-size:20px">Reset your password</h1></div>
+        <div style="background:#2F6FEB;padding:22px 28px;color:#fff"><h1 style="margin:0;font-size:20px">Reset your password</h1></div>
         <div style="padding:28px;color:#3B2A1E">
           <p style="font-size:14px">Hi ${name || 'there'}, use this code in the CounselA app to set a new password:</p>
           <p style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;margin:24px 0;color:#C2410C">${code}</p>

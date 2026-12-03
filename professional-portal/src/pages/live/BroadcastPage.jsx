@@ -252,7 +252,7 @@ export default function BroadcastPage() {
           {!videoEnabled && (
             <div className="flex flex-col items-center gap-4 text-center px-4">
               <div className="w-32 h-32 rounded-full border-4 border-brand/60 flex items-center justify-center text-5xl font-bold text-brand"
-                style={{ background: 'rgba(124, 58, 237,0.15)' }}>
+                style={{ background: 'rgba( 47, 111, 235,0.15)' }}>
                 {session.professional_name?.[0] || 'A'}
               </div>
               <div>

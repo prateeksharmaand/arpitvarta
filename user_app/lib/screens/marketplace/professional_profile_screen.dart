@@ -676,7 +676,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                 height: 50,
                 decoration: BoxDecoration(
                   gradient: a.canConsult('chat')
-                      ? const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)])
+                      ? const LinearGradient(colors: [Color(0xFF2F6FEB), Color(0xFF1E4FBF)])
                       : null,
                   color: a.canConsult('chat') ? null : context.clr.surface,
                   borderRadius: BorderRadius.circular(14),

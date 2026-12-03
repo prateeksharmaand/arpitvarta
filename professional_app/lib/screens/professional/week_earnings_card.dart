@@ -18,9 +18,9 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
   int? _touched;
 
   // Single series → one hue. Validated against the card surface in each mode
-  // (brand violet on white, lighter violet on dark).
-  static const _barLight = Color(0xFF7C3AED); // brand violet, 5.7:1 on the white card
-  static const _barDark = Color(0xFFA78BFA); // lighter violet on the dark card
+  // (brand blue on white, lighter blue on dark).
+  static const _barLight = Color(0xFF2F6FEB); // brand blue, 4.6:1 on the white card
+  static const _barDark = Color(0xFF7AB6F5); // lighter blue on the dark card
 
   // Whole rupees stay "₹120"; amounts with paise show them ("₹3.20") so the
   // total always matches the wallet and the recent-consultations list.

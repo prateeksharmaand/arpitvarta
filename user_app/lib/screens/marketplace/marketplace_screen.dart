@@ -22,12 +22,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   late TabController _tabController;
 
   static const _specialColors = [
-    Color(0xFF7C3AED),
+    Color(0xFF2F6FEB),
     Color(0xFFF25D50),
     Color(0xFF6200EE),
     Color(0xFF1CDAC5),
-    Color(0xFF5B21B6),
-    Color(0xFF7C3AED),
+    Color(0xFF1E4FBF),
+    Color(0xFF2F6FEB),
   ];
   Color _cardAccent(int index) => _specialColors[index % _specialColors.length];
 

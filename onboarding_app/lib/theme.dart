@@ -5,8 +5,8 @@ class AppColors {
   static const surface     = Color(0xFF101624);
   static const surfaceLight= Color(0xFF1C2538);
   static const card        = Color(0xFF141B2B);
-  static const primary     = Color(0xFF7C3AED);
-  static const primaryLight= Color(0xFF8B5CF6);
+  static const primary     = Color(0xFF2F6FEB);
+  static const primaryLight= Color(0xFF3375F3);
   static const gold        = Color(0xFFF59E0B);
   static const textPrimary = Color(0xFFFFFFFF);
   static const textSecondary=Color(0xFFAAAAAA);

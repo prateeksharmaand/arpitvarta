@@ -60,7 +60,7 @@ export default function DashboardPage() {
             <XAxis dataKey="name" tick={{ fill: '#888', fontSize: 10 }} angle={-35} textAnchor="end" interval={0} axisLine={false} tickLine={false} />
             <YAxis tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
             <Tooltip contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }} labelStyle={{ color: '#aaa' }} cursor={{ fill: '#ffffff08' }} />
-            <Bar dataKey="professionals" fill="#7C3AED" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="professionals" fill="#2F6FEB" radius={[4, 4, 0, 0]} />
             <Bar dataKey="consultations" fill="#F59E0B" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -73,8 +73,8 @@ export default function DashboardPage() {
             <AreaChart data={chartData}>
               <defs>
                 <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#7C3AED" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#7C3AED" stopOpacity={0} />
+                  <stop offset="5%"  stopColor="#2F6FEB" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#2F6FEB" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <XAxis dataKey="date" tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -82,9 +82,9 @@ export default function DashboardPage() {
               <Tooltip
                 contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }}
                 labelStyle={{ color: '#aaa' }}
-                itemStyle={{ color: '#7C3AED' }}
+                itemStyle={{ color: '#2F6FEB' }}
               />
-              <Area type="monotone" dataKey="users" stroke="#7C3AED" strokeWidth={2} fill="url(#grad)" />
+              <Area type="monotone" dataKey="users" stroke="#2F6FEB" strokeWidth={2} fill="url(#grad)" />
             </AreaChart>
           </ResponsiveContainer>
         ) : (
