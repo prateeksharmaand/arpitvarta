@@ -146,7 +146,7 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Welcome, {user?.name?.split(' ')[0]} ✨</h2>
+          <h2 className="text-lg font-bold">Welcome, {user?.name?.split(' ')[0]} ✨</h2>
           <p className="text-text-secondary text-sm mt-1">Here's your performance overview</p>
         </div>
         <button

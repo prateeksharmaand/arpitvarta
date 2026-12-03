@@ -391,7 +391,7 @@ export default function ChatPage() {
     <div className="flex gap-4 flex-1 min-h-0">
       {/* Consultation List */}
       <div className={`flex flex-col ${selected ? 'hidden lg:flex' : 'flex'} w-full lg:w-72 shrink-0`}>
-        <h2 className="text-xl font-bold mb-4">Consultations</h2>
+        <h2 className="text-lg font-bold mb-4">Consultations</h2>
         {loading ? (
           <div className="flex items-center justify-center flex-1">
             <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />

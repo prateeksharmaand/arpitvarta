@@ -109,7 +109,7 @@ export default function AboutPage() {
 
       {/* CTA */}
       <section className="py-16 px-6 text-center border-t border-border">
-        <h2 className="text-2xl font-bold mb-4">Join Our Growing Community</h2>
+        <h2 className="text-lg font-bold mb-4">Join Our Growing Community</h2>
         <p className="text-text-secondary mb-8">Be part of India's most trusted platform for expert consultations.</p>
       </section>
 

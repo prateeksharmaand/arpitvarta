@@ -66,7 +66,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">My Profile</h2>
+        <h2 className="text-lg font-bold">My Profile</h2>
         {!editing
           ? <button onClick={() => setEditing(true)} className="btn-ghost flex items-center gap-2 py-2"><Edit2 size={16} /> Edit</button>
           : <div className="flex gap-2">

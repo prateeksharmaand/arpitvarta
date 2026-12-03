@@ -133,7 +133,7 @@ export default function CommunityPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Community</h2>
+          <h2 className="text-lg font-bold">Community</h2>
           <p className="text-text-secondary text-sm mt-1">Share insights and connect with your audience</p>
         </div>
         <button onClick={() => setShowCompose(true)} className="btn-primary flex items-center gap-2 w-auto px-5">

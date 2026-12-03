@@ -43,7 +43,7 @@ export default function ContactPage() {
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10">
           {/* Contact info */}
           <div className="space-y-6">
-            <h2 className="text-2xl font-bold">Contact Information</h2>
+            <h2 className="text-lg font-bold">Contact Information</h2>
             <p className="text-text-secondary">
               Reach out to us for support, partnership inquiries, or any questions about the platform.
             </p>

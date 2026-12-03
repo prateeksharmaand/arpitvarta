@@ -31,7 +31,7 @@ export default function WalletPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Wallet & Earnings</h2>
+      <h2 className="text-lg font-bold">Wallet & Earnings</h2>
 
       {/* Balance Card */}
       <div className="rounded-2xl bg-gradient-to-br from-brand/30 via-brand/10 to-surface border border-brand/30 p-6">

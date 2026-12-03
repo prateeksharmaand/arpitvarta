@@ -9,7 +9,6 @@ import {
   BadgeCheck, Send,
 } from 'lucide-react'
 import { T, translateText } from '@i18n'
-import SectionHeading from '../components/ui/SectionHeading'
 import Card from '../components/ui/Card'
 import Avatar from '../components/ui/Avatar'
 import { useAuth } from '../context/AuthContext'
@@ -848,8 +847,11 @@ export default function Account() {
   }
 
   return (
-    <div className="container-page py-8 sm:py-12">
-      <SectionHeading level="h1" eyebrow="Your Account" title="My Account" />
+    <div className="container-page py-6">
+      <div className="mb-5 flex items-baseline gap-3 flex-wrap">
+        <h1 className="text-lg sm:text-xl font-bold text-text-primary">My Account</h1>
+        {user?.name && <span className="text-brand text-xs font-semibold uppercase tracking-wide">{user.name}</span>}
+      </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
         <aside className="lg:w-56 shrink-0">
@@ -879,8 +881,8 @@ export default function Account() {
         <div className="flex-1 min-w-0">
           {activeTab && (
             <div className="mb-5">
-              <h2 className="flex items-center gap-2.5 text-2xl font-bold">
-                <activeTab.icon size={22} className="text-brand" /> {activeTab.label}
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <activeTab.icon size={18} className="text-brand" /> {activeTab.label}
               </h2>
               <p className="text-sm text-text-secondary mt-1"><T>{activeTab.description}</T></p>
             </div>

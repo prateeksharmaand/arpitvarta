@@ -158,7 +158,7 @@ export default function NoConsultations() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold">Consultations</h2>
+          <h2 className="text-lg font-bold">Consultations</h2>
           <p className="text-text-secondary text-sm mt-1">Your chats and calls with clients will appear here.</p>
         </div>
         <div className="flex gap-2">
