@@ -12,6 +12,7 @@ import { decodeMessage, fetchPeerKey, isChatReady, seal, chatKeyStatus, uploadEn
 import { detectContactInfo, blockedMessageText } from '../../lib/contactFilter'
 import { track } from '../../lib/analytics'
 import CallScreen from '../call/CallScreen'
+import NoConsultations from './NoConsultations'
 
 export default function ChatPage() {
   const [consultations, setConsultations] = useState([])
@@ -341,8 +342,10 @@ export default function ChatPage() {
     if (sendText(input.trim())) setInput('') // keep blocked text so it can be edited
   }
 
+  const isEmpty = !loading && consultations.length === 0 && !selected
+
   return (
-    <div className="flex flex-col gap-4 h-[calc(100vh-8rem)]">
+    <div className={`flex flex-col gap-4 ${isEmpty ? '' : 'h-[calc(100vh-14rem)] min-h-[520px]'}`}>
       {modal}
       {activeCall && <CallScreen consultation={activeCall} onEnd={() => setActiveCall(null)} />}
 
@@ -384,6 +387,7 @@ export default function ChatPage() {
         </div>
       )}
 
+    {isEmpty ? <NoConsultations /> : (
     <div className="flex gap-4 flex-1 min-h-0">
       {/* Consultation List */}
       <div className={`flex flex-col ${selected ? 'hidden lg:flex' : 'flex'} w-full lg:w-72 shrink-0`}>
@@ -567,11 +571,15 @@ export default function ChatPage() {
         </div>
       ) : (
         <div className="hidden lg:flex flex-1 items-center justify-center flex-col gap-3">
-          <MessageSquare size={40} className="text-text-muted" />
-          <p className="text-text-secondary">Select a consultation to view messages</p>
+          <div className="w-16 h-16 rounded-2xl bg-brand/10 flex items-center justify-center">
+            <MessageSquare size={30} className="text-brand" />
+          </div>
+          <p className="font-semibold">Pick a consultation</p>
+          <p className="text-text-secondary text-sm text-center max-w-xs">Choose one on the left to read its messages and voice notes, or to carry on an active chat.</p>
         </div>
       )}
     </div>
+    )}
     </div>
   )
 }

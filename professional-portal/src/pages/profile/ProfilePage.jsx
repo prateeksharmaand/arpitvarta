@@ -64,7 +64,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">My Profile</h1>
         {!editing
@@ -126,7 +126,16 @@ export default function ProfilePage() {
             {professional.status && professional.status !== 'approved' && <span className="badge badge-offline capitalize">{professional.status}</span>}
           </div>
         </div>
+
+        <div className="hidden md:grid grid-cols-3 gap-3 shrink-0">
+          <Stat label="Rating" value={`${Number(professional.rating || 0).toFixed(1)} ★`} sub={`${professional.review_count || 0} reviews`} />
+          <Stat label="Consultations" value={professional.total_consultations || 0} />
+          <Stat label="Experience" value={`${professional.experience_years || 0} yrs`} />
+        </div>
       </div>
+
+      <div className="grid lg:grid-cols-3 gap-6 items-start">
+      <div className="lg:col-span-2 space-y-6">
 
       {/* Professional Info */}
       <div className="card space-y-4">
@@ -134,6 +143,7 @@ export default function ProfilePage() {
           <h3 className="font-semibold">Professional Details</h3>
           <Link to="/setup-profile" className="text-sm text-brand hover:text-brand-light font-medium">Edit profile</Link>
         </div>
+        <div className="grid md:grid-cols-2 gap-x-10 gap-y-4">
         <Row label="Display Name" value={professional.display_name} />
         <Row label="Profession" value={professional.profession_title || '—'} />
         <Row label="Experience" value={`${professional.experience_years} years`} />
@@ -143,16 +153,20 @@ export default function ProfilePage() {
         <Row label="City" value={professional.city || '—'} />
         <Row label="Rating" value={`${Number(professional.rating || 0).toFixed(1)} ★ (${professional.review_count || 0} reviews)`} />
         <Row label="Total Consultations" value={professional.total_consultations || 0} />
-        <div>
+        </div>
+        <div className="pt-4 border-t border-divider">
           <p className="text-sm text-text-secondary mb-1">Bio</p>
           <p className="text-text-primary text-sm">{professional.bio || '—'}</p>
         </div>
       </div>
 
+      </div>
+
+      <div className="space-y-6">
       {/* Rates */}
       <div className="card">
         <h3 className="font-semibold mb-4">Per Minute Rates</h3>
-        <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4`}>
+        <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
           <RateCard label="Chat" value={professional.per_minute_rate_chat} />
           <RateCard label="Call" value={professional.per_minute_rate_call} />
           {videoOn && <RateCard label="Video" value={professional.per_minute_rate_video} />}
@@ -182,6 +196,17 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
+      </div>
+      </div>
+    </div>
+  )
+}
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="rounded-xl bg-surface-light px-4 py-3 text-center min-w-[110px]">
+      <p className="text-lg font-bold text-text-primary">{value}</p>
+      <p className="text-xs text-text-muted">{label}{sub ? ` · ${sub}` : ''}</p>
     </div>
   )
 }
