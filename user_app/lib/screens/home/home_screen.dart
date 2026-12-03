@@ -364,23 +364,37 @@ class _HomeScreenState extends State<HomeScreen> {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.82),
+        // Fixed tile height (not an aspect ratio) so two-line names and the count fit on any width
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 118),
         itemCount: state.categories.length > 12 ? 12 : state.categories.length,
         itemBuilder: (_, i) {
           final c = state.categories[i];
           return GestureDetector(
             onTap: () => _openCategory(c.slug),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(c.icon, style: const TextStyle(fontSize: 24)),
-                const SizedBox(height: 6),
-                Text(c.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.clr.txtPrimary, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
-                const SizedBox(height: 2),
-                Text('${c.professionalCount} ${s.experts}', style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
-              ]),
+              // Scales down instead of overflowing (large system text sizes, long names)
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(c.icon, style: const TextStyle(fontSize: 24)),
+                        const SizedBox(height: 6),
+                        Text(c.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: context.clr.txtPrimary, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
+                        if (c.professionalCount > 0) ...[
+                          const SizedBox(height: 3),
+                          Text('${c.professionalCount} ${s.experts}', maxLines: 1, style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
             ),
           );
         },
