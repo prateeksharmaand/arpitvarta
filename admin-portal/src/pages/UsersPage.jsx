@@ -89,7 +89,7 @@ export default function UsersPage() {
             ) : users.map((u) => (
               <tr key={u.id} className="border-b border-divider hover:bg-surface-light/50 cursor-pointer" onClick={() => navigate(`/users/${u.id}`)}>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-white capitalize">{u.name}</p>
+                  <p className="font-medium text-text-primary capitalize">{u.name}</p>
                   <p className="text-text-muted text-xs">{u.email}</p>
                 </td>
                 <td className="px-4 py-3 text-text-secondary capitalize">{u.city || '—'}</td>

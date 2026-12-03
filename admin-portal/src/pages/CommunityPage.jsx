@@ -95,7 +95,7 @@ export default function CommunityPage() {
             ) : posts.map((p) => (
               <tr key={p.id} className="border-b border-divider hover:bg-surface-light/50">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-white capitalize">{p.author_name}</p>
+                  <p className="font-medium text-text-primary capitalize">{p.author_name}</p>
                   <p className="text-text-muted text-xs">{p.author_email}</p>
                 </td>
                 <td className="px-4 py-3 text-text-secondary max-w-xs">

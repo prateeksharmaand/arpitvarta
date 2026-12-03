@@ -76,9 +76,9 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: '#1E1E1E',
-              color: '#FFFFFF',
-              border: '1px solid #2A2A2A',
+              background: 'rgb(var(--color-card))',
+              color: 'rgb(var(--color-text-primary))',
+              border: '1px solid rgb(var(--color-border))',
               borderRadius: '12px',
             },
             success: { iconTheme: { primary: '#43A047', secondary: '#fff' } },

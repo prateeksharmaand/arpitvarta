@@ -209,12 +209,12 @@ export default function DashboardPage() {
                   <stop offset="95%" stopColor="#2F6FEB" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="date" tick={{ fill: '#666', fontSize: 11 }}
+              <XAxis dataKey="date" tick={{ fill: '#8494AE', fontSize: 11 }}
                 tickFormatter={d => format(new Date(d), 'MMM d')} />
-              <YAxis tick={{ fill: '#666', fontSize: 11 }} />
+              <YAxis tick={{ fill: '#8494AE', fontSize: 11 }} />
               <Tooltip
-                contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }}
-                labelStyle={{ color: '#AAA' }}
+                contentStyle={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))', borderRadius: 8 }}
+                labelStyle={{ color: 'rgb(var(--color-text-secondary))' }}
                 itemStyle={{ color: '#2F6FEB' }}
               />
               <Area type="monotone" dataKey="daily_earning" stroke="#2F6FEB" fill="url(#earningsGrad)" strokeWidth={2} />

@@ -54,12 +54,12 @@ export default function DashboardPage() {
       </div>
 
       <div className="card mb-6">
-        <h2 className="text-sm font-semibold text-white mb-4">Professionals & Consultations by Category</h2>
+        <h2 className="text-sm font-semibold text-text-primary mb-4">Professionals & Consultations by Category</h2>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={(data.by_category || []).map(c => ({ name: `${c.icon} ${c.name}`, professionals: c.professionals, consultations: c.consultations }))} margin={{ bottom: 60 }}>
-            <XAxis dataKey="name" tick={{ fill: '#888', fontSize: 10 }} angle={-35} textAnchor="end" interval={0} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-            <Tooltip contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }} labelStyle={{ color: '#aaa' }} cursor={{ fill: '#ffffff08' }} />
+            <XAxis dataKey="name" tick={{ fill: '#8494AE', fontSize: 10 }} angle={-35} textAnchor="end" interval={0} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: '#8494AE', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+            <Tooltip contentStyle={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))', borderRadius: 8 }} labelStyle={{ color: 'rgb(var(--color-text-secondary))' }} cursor={{ fill: 'rgba(47,111,235,0.06)' }} />
             <Bar dataKey="professionals" fill="#2F6FEB" radius={[4, 4, 0, 0]} />
             <Bar dataKey="consultations" fill="#F59E0B" radius={[4, 4, 0, 0]} />
           </BarChart>
@@ -67,7 +67,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="card">
-        <h2 className="text-sm font-semibold text-white mb-4">Daily Active Users — Last 30 Days</h2>
+        <h2 className="text-sm font-semibold text-text-primary mb-4">Daily Active Users — Last 30 Days</h2>
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={chartData}>
@@ -77,11 +77,11 @@ export default function DashboardPage() {
                   <stop offset="95%" stopColor="#2F6FEB" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="date" tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="date" tick={{ fill: '#8494AE', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: '#8494AE', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ background: '#1E1E1E', border: '1px solid #2A2A2A', borderRadius: 8 }}
-                labelStyle={{ color: '#aaa' }}
+                contentStyle={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))', borderRadius: 8 }}
+                labelStyle={{ color: 'rgb(var(--color-text-secondary))' }}
                 itemStyle={{ color: '#2F6FEB' }}
               />
               <Area type="monotone" dataKey="users" stroke="#2F6FEB" strokeWidth={2} fill="url(#grad)" />

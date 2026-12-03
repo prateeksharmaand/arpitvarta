@@ -79,7 +79,7 @@ function EditProfileForm({ app, onCancel, onSaved }) {
   const [sync, setSync] = useState(true);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setF(prev => ({ ...prev, [k]: v }));
-  const inputCls = 'w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-brand/50';
+  const inputCls = 'w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-brand/50';
 
   const save = async () => {
     if (!f.name.trim()) return toast.error('Name is required');
@@ -141,7 +141,7 @@ function EditProfileForm({ app, onCancel, onSaved }) {
         </label>
       )}
       <div className="flex gap-3">
-        <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-white text-sm">Cancel</button>
+        <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-text-primary text-sm">Cancel</button>
         <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-brand text-white text-sm font-medium hover:bg-brand/90 disabled:opacity-40">
           {saving ? 'Saving…' : 'Save profile'}
         </button>
@@ -229,7 +229,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
       <div className="w-[500px] bg-surface border-l border-border flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
-            <h2 className="font-semibold text-white text-lg">Application Details</h2>
+            <h2 className="font-semibold text-text-primary text-lg">Application Details</h2>
             {app.token_no && <p className="text-xs text-text-muted mt-0.5">Token: <span className="text-brand font-mono">{app.token_no}</span></p>}
           </div>
           <div className="flex items-center gap-2">
@@ -238,7 +238,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
                 <Pencil size={13} /> Edit profile
               </button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-light text-text-muted hover:text-white transition-colors">
+            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-light text-text-muted hover:text-text-primary transition-colors">
               <X size={18} />
             </button>
           </div>
@@ -260,7 +260,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
               </div>
             )}
             <div>
-              <p className="text-white font-semibold text-lg">{app.name}</p>
+              <p className="text-text-primary font-semibold text-lg">{app.name}</p>
               <span className={statusBadge(app.status)}>{STATUS_LABELS[app.status] || app.status}</span>
             </div>
           </div>
@@ -282,7 +282,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
                     </span>
                     <button
                       onClick={() => setShowPassword((v) => !v)}
-                      className="p-1 rounded hover:bg-surface-light text-text-muted hover:text-white transition-colors"
+                      className="p-1 rounded hover:bg-surface-light text-text-muted hover:text-text-primary transition-colors"
                       title={showPassword ? 'Hide' : 'Show'}
                     >
                       {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -290,7 +290,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
                     {showPassword && (
                       <button
                         onClick={() => { navigator.clipboard.writeText(livePassword); toast.success('Copied'); }}
-                        className="p-1 rounded hover:bg-surface-light text-text-muted hover:text-white transition-colors"
+                        className="p-1 rounded hover:bg-surface-light text-text-muted hover:text-text-primary transition-colors"
                         title="Copy"
                       >
                         <Copy size={13} />
@@ -374,7 +374,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
                   className={`py-2 px-3 rounded-xl text-xs font-medium border transition-colors ${
                     newStatus === s
                       ? 'bg-brand text-white border-brand'
-                      : 'bg-surface-light text-text-secondary border-border hover:text-white'
+                      : 'bg-surface-light text-text-secondary border-border hover:text-text-primary'
                   }`}
                 >
                   {STATUS_LABELS[s]}
@@ -390,7 +390,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-brand/50 placeholder:text-text-muted"
+              className="w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-text-primary resize-none focus:outline-none focus:border-brand/50 placeholder:text-text-muted"
               placeholder="Optional notes about this application…"
             />
           </div>
@@ -435,7 +435,7 @@ function DetailPanel({ app, onClose, onUpdated }) {
         )}
 
         <div className="px-6 py-4 border-t border-border shrink-0 flex gap-3">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-white text-sm font-medium transition-colors">
+          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-text-primary text-sm font-medium transition-colors">
             Cancel
           </button>
           <button
@@ -457,7 +457,7 @@ function Row({ icon, label, value, capitalize }) {
     <div className="flex items-center gap-2 text-sm">
       <span className="text-text-muted">{icon}</span>
       <span className="text-text-muted w-24 shrink-0">{label}</span>
-      <span className={`text-white ${capitalize ? 'capitalize' : ''}`}>{value}</span>
+      <span className={`text-text-primary ${capitalize ? 'capitalize' : ''}`}>{value}</span>
     </div>
   );
 }
@@ -528,7 +528,7 @@ export default function HiringsPage() {
                         {h.name?.[0]?.toUpperCase() || '?'}
                       </div>
                     )}
-                    <p className="font-medium text-white">{h.name}</p>
+                    <p className="font-medium text-text-primary">{h.name}</p>
                   </div>
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-brand">{h.token_no || '—'}</td>

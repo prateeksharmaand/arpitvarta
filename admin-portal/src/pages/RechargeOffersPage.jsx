@@ -38,7 +38,7 @@ function OfferModal({ offer, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-surface border border-border rounded-2xl w-full max-w-md mx-4 p-6">
-        <h2 className="text-lg font-bold text-white mb-5">{isEdit ? 'Edit Offer' : 'New Offer'}</h2>
+        <h2 className="text-lg font-bold text-text-primary mb-5">{isEdit ? 'Edit Offer' : 'New Offer'}</h2>
 
         <div className="space-y-4">
           <div>
@@ -46,7 +46,7 @@ function OfferModal({ offer, onClose, onSaved }) {
             <input
               type="number" min="1" value={form.amount}
               onChange={e => set('amount', e.target.value)}
-              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand"
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-text-primary focus:outline-none focus:border-brand"
               placeholder="e.g. 100"
             />
           </div>
@@ -56,7 +56,7 @@ function OfferModal({ offer, onClose, onSaved }) {
             <input
               type="number" min="0" max="500" value={form.bonus_percent}
               onChange={e => set('bonus_percent', e.target.value)}
-              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand"
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-text-primary focus:outline-none focus:border-brand"
               placeholder="e.g. 50"
             />
             {form.amount > 0 && form.bonus_percent > 0 && (
@@ -71,7 +71,7 @@ function OfferModal({ offer, onClose, onSaved }) {
             <input
               type="text" value={form.label}
               onChange={e => set('label', e.target.value)}
-              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand"
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-text-primary focus:outline-none focus:border-brand"
               placeholder="e.g. 50% Extra"
             />
           </div>
@@ -81,13 +81,13 @@ function OfferModal({ offer, onClose, onSaved }) {
             <input
               type="number" min="0" value={form.sort_order}
               onChange={e => set('sort_order', e.target.value)}
-              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand"
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-text-primary focus:outline-none focus:border-brand"
             />
           </div>
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-white transition-colors text-sm">
+          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-text-primary transition-colors text-sm">
             Cancel
           </button>
           <button
@@ -176,7 +176,7 @@ export default function RechargeOffersPage() {
                 {/* Amount & credit */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-white font-bold text-base">₹{offer.amount}</span>
+                    <span className="text-text-primary font-bold text-base">₹{offer.amount}</span>
                     {offer.bonus_percent > 0 && (
                       <span className="bg-green-500/15 text-green-400 text-xs font-medium px-2 py-0.5 rounded-full">
                         +{offer.bonus_percent}%

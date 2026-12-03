@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Star, Layers, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { BrandLogo, ThemeToggle } from './Brand';
 
 const navItems = [
   { to: '/',              icon: LayoutDashboard,  label: 'Dashboard',           permission: 'dashboard' },
@@ -44,7 +45,10 @@ export default function Sidebar() {
   return (
     <aside className="w-60 min-h-screen bg-surface border-r border-border flex flex-col shrink-0">
       <div className="px-6 py-5 border-b border-border">
-        <img src={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}brand/logo-white.png`} alt="CounselA" className="h-9 w-auto" />
+        <div className="flex items-center justify-between gap-2">
+          <BrandLogo className="h-9 w-auto" />
+          <ThemeToggle />
+        </div>
         <p className="text-xs text-text-muted mt-0.5">Admin Panel</p>
       </div>
 
@@ -58,7 +62,7 @@ export default function Sidebar() {
               `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                 isActive
                   ? 'bg-brand/15 text-brand'
-                  : 'text-text-secondary hover:text-white hover:bg-surface-light'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-surface-light'
               }`
             }
           >
@@ -70,7 +74,7 @@ export default function Sidebar() {
 
       <div className="px-3 py-4 border-t border-border">
         <div className="px-3 py-2 mb-2">
-          <p className="text-sm font-medium text-white truncate">{admin?.name}</p>
+          <p className="text-sm font-medium text-text-primary truncate">{admin?.name}</p>
           <p className="text-xs text-text-muted truncate">{admin?.email}</p>
         </div>
         <button

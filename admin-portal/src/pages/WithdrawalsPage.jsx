@@ -106,10 +106,10 @@ export default function WithdrawalsPage() {
             ) : withdrawals.map((w) => (
               <tr key={w.id} className="border-b border-divider hover:bg-surface-light/50">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-white">{w.professional_name}</p>
+                  <p className="font-medium text-text-primary">{w.professional_name}</p>
                   <p className="text-text-muted text-xs">{w.professional_email}</p>
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-white">{fmt(w.amount)}</td>
+                <td className="px-4 py-3 text-right font-bold text-text-primary">{fmt(w.amount)}</td>
                 <td className="px-4 py-3 capitalize text-text-secondary">{w.payout_method || '—'}</td>
                 <td className="px-4 py-3 text-text-muted text-xs max-w-[180px] truncate">
                   <PayoutDetail row={w} />

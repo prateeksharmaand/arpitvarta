@@ -15,7 +15,7 @@ export default function StatCard({ icon: Icon, label, value, sub, color = 'brand
       </div>
       <div className="min-w-0">
         <p className="text-text-secondary text-xs mb-1">{label}</p>
-        <p className="text-2xl font-bold text-white truncate">{value}</p>
+        <p className="text-2xl font-bold text-text-primary truncate">{value}</p>
         {sub && <p className="text-xs text-text-muted mt-0.5">{sub}</p>}
       </div>
     </div>

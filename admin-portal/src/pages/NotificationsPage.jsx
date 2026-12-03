@@ -89,7 +89,7 @@ export default function NotificationsPage() {
       </div>
 
       <div className="mt-6 card bg-surface">
-        <h3 className="text-sm font-semibold text-white mb-3">Segment Filters Reference</h3>
+        <h3 className="text-sm font-semibold text-text-primary mb-3">Segment Filters Reference</h3>
         <ul className="space-y-1.5 text-xs text-text-secondary">
           <li><span className="text-text-primary">Broadcast</span> — sends to every registered device token</li>
           <li><span className="text-text-primary">Subscription Plan</span> — target free / basic / premium users</li>

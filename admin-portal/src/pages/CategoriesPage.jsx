@@ -52,7 +52,7 @@ function CategoryModal({ category, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 overflow-y-auto">
       <div className="card w-full max-w-lg my-4">
-        <h3 className="font-semibold text-white mb-4">{isNew ? 'Add Profession Category' : 'Edit Category'}</h3>
+        <h3 className="font-semibold text-text-primary mb-4">{isNew ? 'Add Profession Category' : 'Edit Category'}</h3>
         <div className="space-y-3">
           <div className="grid grid-cols-5 gap-3">
             <div className="col-span-1">
@@ -160,7 +160,7 @@ export default function CategoriesPage() {
               <tr key={c.id} className="border-b border-divider hover:bg-surface-light/50">
                 <td className="px-4 py-3">
                   <span className="mr-2 text-lg">{c.icon}</span>
-                  <span className="font-medium text-white">{c.name}</span>
+                  <span className="font-medium text-text-primary">{c.name}</span>
                   <p className="text-text-muted text-xs ml-7">/{c.slug}</p>
                 </td>
                 <td className="px-4 py-3 text-text-secondary text-xs max-w-xs">{(c.sub_specialities || []).slice(0, 4).join(', ') || '—'}{(c.sub_specialities || []).length > 4 ? '…' : ''}</td>

@@ -23,7 +23,7 @@ export default function PendingApprovalPage() {
           }
         </div>
 
-        <h1 className="text-2xl font-bold text-white mb-3">
+        <h1 className="text-2xl font-bold text-text-primary mb-3">
           {rejected ? 'Application Rejected' : 'Pending Approval'}
         </h1>
 
@@ -55,7 +55,7 @@ export default function PendingApprovalPage() {
 
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2 mx-auto text-sm text-text-muted hover:text-white transition-colors"
+          className="flex items-center gap-2 mx-auto text-sm text-text-muted hover:text-text-primary transition-colors"
         >
           <LogOut size={16} /> Sign out
         </button>

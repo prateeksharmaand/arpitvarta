@@ -63,7 +63,7 @@ export default function UserDetailPage() {
 
   return (
     <div className="p-8 max-w-4xl">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-text-secondary hover:text-white text-sm mb-6 transition-colors">
+      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-text-secondary hover:text-text-primary text-sm mb-6 transition-colors">
         <ArrowLeft size={16} /> Back to Users
       </button>
 
@@ -71,7 +71,7 @@ export default function UserDetailPage() {
       <div className="card mb-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-bold text-white">{data.name}</h1>
+            <h1 className="text-xl font-bold text-text-primary">{data.name}</h1>
             <p className="text-text-secondary text-sm mt-0.5">{data.email}</p>
             {data.phone && <p className="text-text-muted text-xs mt-0.5">{data.phone}</p>}
           </div>
@@ -80,9 +80,9 @@ export default function UserDetailPage() {
           </span>
         </div>
         <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-border">
-          <div><p className="text-xs text-text-muted">City</p><p className="text-white font-medium capitalize mt-0.5">{data.city || '—'}</p></div>
-          <div><p className="text-xs text-text-muted">Plan</p><p className="text-white font-medium capitalize mt-0.5">{data.subscription_plan}</p></div>
-          <div><p className="text-xs text-text-muted">Joined</p><p className="text-white font-medium mt-0.5">{format(new Date(data.created_at), 'MMM d, yyyy')}</p></div>
+          <div><p className="text-xs text-text-muted">City</p><p className="text-text-primary font-medium capitalize mt-0.5">{data.city || '—'}</p></div>
+          <div><p className="text-xs text-text-muted">Plan</p><p className="text-text-primary font-medium capitalize mt-0.5">{data.subscription_plan}</p></div>
+          <div><p className="text-xs text-text-muted">Joined</p><p className="text-text-primary font-medium mt-0.5">{format(new Date(data.created_at), 'MMM d, yyyy')}</p></div>
         </div>
       </div>
 
@@ -91,7 +91,7 @@ export default function UserDetailPage() {
         <div className="card mb-6">
           <div className="flex items-center gap-2 mb-4">
             <Wallet size={16} className="text-brand" />
-            <h2 className="text-sm font-semibold text-white">Wallet</h2>
+            <h2 className="text-sm font-semibold text-text-primary">Wallet</h2>
           </div>
           <div className="grid grid-cols-4 gap-4">
             {[
@@ -102,7 +102,7 @@ export default function UserDetailPage() {
             ].map(([label, val]) => (
               <div key={label}>
                 <p className="text-xs text-text-muted">{label}</p>
-                <p className="text-white font-semibold mt-0.5">{val}</p>
+                <p className="text-text-primary font-semibold mt-0.5">{val}</p>
               </div>
             ))}
           </div>
@@ -113,7 +113,7 @@ export default function UserDetailPage() {
       <div className="card mb-6">
         <div className="flex items-center gap-2 mb-4">
           <MessageSquare size={16} className="text-brand" />
-          <h2 className="text-sm font-semibold text-white">Recent Consultations</h2>
+          <h2 className="text-sm font-semibold text-text-primary">Recent Consultations</h2>
         </div>
         {data.consultations.length === 0 ? (
           <p className="text-text-muted text-sm">No consultations yet</p>
@@ -122,11 +122,11 @@ export default function UserDetailPage() {
             {data.consultations.map((c) => (
               <div key={c.id} className="flex items-center justify-between py-2 border-b border-divider last:border-0">
                 <div>
-                  <p className="text-sm text-white">{c.professional_name}</p>
+                  <p className="text-sm text-text-primary">{c.professional_name}</p>
                   <p className="text-xs text-text-muted capitalize">{c.type} · {c.status}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-white">{fmt(c.total_amount)}</p>
+                  <p className="text-sm text-text-primary">{fmt(c.total_amount)}</p>
                   <p className="text-xs text-text-muted">{c.created_at ? format(new Date(c.created_at), 'MMM d, yyyy') : '—'}</p>
                 </div>
               </div>

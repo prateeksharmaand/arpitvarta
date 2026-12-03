@@ -10,14 +10,14 @@ const STATUS = {
   in_progress: { label: 'In progress', cls: 'bg-purple-500/15 text-purple-300' },
   completed: { label: 'Completed', cls: 'bg-green-500/15 text-green-400' },
   cancelled: { label: 'Cancelled', cls: 'bg-red-500/15 text-red-400' },
-  expired: { label: 'Expired (no professional)', cls: 'bg-white/10 text-text-muted' },
+  expired: { label: 'Expired (no professional)', cls: 'bg-text-muted/15 text-text-muted' },
   missed: { label: 'Missed', cls: 'bg-brand/15 text-brand' },
-  paused: { label: 'Paused', cls: 'bg-white/10 text-text-muted' },
+  paused: { label: 'Paused', cls: 'bg-text-muted/15 text-text-muted' },
 };
 const TYPE = { chat: 'Chat', voice: 'Call', video: 'Video' };
 const fmt = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
-const input = 'w-full bg-card border border-border rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-brand';
-const Badge = ({ s }) => <span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS[s]?.cls || 'bg-white/10 text-text-muted'}`}>{STATUS[s]?.label || s}</span>;
+const input = 'w-full bg-card border border-border rounded-xl px-3 py-2 text-text-primary text-sm focus:outline-none focus:border-brand';
+const Badge = ({ s }) => <span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS[s]?.cls || 'bg-text-muted/15 text-text-muted'}`}>{STATUS[s]?.label || s}</span>;
 
 function DetailModal({ id, onClose, onChanged }) {
   const [s, setS] = useState(null);
@@ -51,24 +51,24 @@ function DetailModal({ id, onClose, onChanged }) {
       <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-white">{s.booking_no}</h2>
+            <h2 className="text-lg font-bold text-text-primary">{s.booking_no}</h2>
             <p className="text-xs text-text-muted">{TYPE[s.type]} · {s.duration_minutes} min · {fmt(s.scheduled_at)}</p>
           </div>
-          <div className="flex items-center gap-3"><Badge s={s.status} /><button onClick={onClose} className="text-text-muted hover:text-white"><X size={18} /></button></div>
+          <div className="flex items-center gap-3"><Badge s={s.status} /><button onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={18} /></button></div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">User</p><p className="text-white">{s.user_name}</p></div>
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Professional</p><p className="text-white">{s.professional_name || '— not yet —'}</p></div>
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Paid</p><p className="text-white">₹{Number(s.amount_paid).toFixed(2)} <span className="text-xs text-text-muted">(price ₹{Number(s.price)}{Number(s.discount) > 0 ? `, coupon −₹${Number(s.discount)}` : ''})</span></p></div>
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">{s.status === 'completed' ? 'Professional earned' : 'Professional will earn'}</p><p className="text-white">₹{(s.status === 'completed' ? Number(s.professional_earning || 0) : Number(s.price) * s.professional_share_percent / 100).toFixed(2)} <span className="text-xs text-text-muted">({s.professional_share_percent}% of price, paid on completion)</span></p></div>
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Topic / language</p><p className="text-white">{s.topic || '—'} · {s.language || 'any'}</p></div>
-          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Time used</p><p className="text-white">{Math.ceil((s.used_seconds || 0) / 60)} / {s.duration_minutes} min</p></div>
-          {Number(s.refunded_amount) > 0 && <div className="bg-card rounded-xl p-3 col-span-2"><p className="text-xs text-text-muted">Refunded</p><p className="text-white">₹{Number(s.refunded_amount)} on {fmt(s.refunded_at)}</p></div>}
-          {s.notes && <div className="bg-card rounded-xl p-3 col-span-2"><p className="text-xs text-text-muted">Notes</p><p className="text-white whitespace-pre-wrap">{s.notes}</p></div>}
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">User</p><p className="text-text-primary">{s.user_name}</p></div>
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Professional</p><p className="text-text-primary">{s.professional_name || '— not yet —'}</p></div>
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Paid</p><p className="text-text-primary">₹{Number(s.amount_paid).toFixed(2)} <span className="text-xs text-text-muted">(price ₹{Number(s.price)}{Number(s.discount) > 0 ? `, coupon −₹${Number(s.discount)}` : ''})</span></p></div>
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">{s.status === 'completed' ? 'Professional earned' : 'Professional will earn'}</p><p className="text-text-primary">₹{(s.status === 'completed' ? Number(s.professional_earning || 0) : Number(s.price) * s.professional_share_percent / 100).toFixed(2)} <span className="text-xs text-text-muted">({s.professional_share_percent}% of price, paid on completion)</span></p></div>
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Topic / language</p><p className="text-text-primary">{s.topic || '—'} · {s.language || 'any'}</p></div>
+          <div className="bg-card rounded-xl p-3"><p className="text-xs text-text-muted">Time used</p><p className="text-text-primary">{Math.ceil((s.used_seconds || 0) / 60)} / {s.duration_minutes} min</p></div>
+          {Number(s.refunded_amount) > 0 && <div className="bg-card rounded-xl p-3 col-span-2"><p className="text-xs text-text-muted">Refunded</p><p className="text-text-primary">₹{Number(s.refunded_amount)} on {fmt(s.refunded_at)}</p></div>}
+          {s.notes && <div className="bg-card rounded-xl p-3 col-span-2"><p className="text-xs text-text-muted">Notes</p><p className="text-text-primary whitespace-pre-wrap">{s.notes}</p></div>}
         </div>
 
-        <h3 className="text-sm font-semibold text-white mb-2">Status timeline</h3>
+        <h3 className="text-sm font-semibold text-text-primary mb-2">Status timeline</h3>
         <ol className="border-l border-border ml-2 mb-5">
           {(s.events || []).map((e, i) => (
             <li key={i} className="ml-4 mb-3 relative">
@@ -139,9 +139,9 @@ function PricesTab() {
           <tbody>
             {rows.map(p => (
               <tr key={p.id} className={`border-t border-border ${p.is_active ? '' : 'opacity-50'}`}>
-                <td className="px-4 py-3 text-white">{TYPE[p.type]}</td>
+                <td className="px-4 py-3 text-text-primary">{TYPE[p.type]}</td>
                 <td className="text-text-secondary">{p.duration_minutes} min</td>
-                <td className="text-white">₹{Number(p.price)}</td>
+                <td className="text-text-primary">₹{Number(p.price)}</td>
                 <td className="text-text-secondary">{p.professional_share_percent}% (₹{(Number(p.price) * p.professional_share_percent / 100).toFixed(0)})</td>
                 <td className="px-4"><div className="flex justify-end gap-1">
                   <button onClick={() => toggle(p)} className={`p-2 ${p.is_active ? 'text-green-400' : 'text-text-muted'}`}>{p.is_active ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}</button>
@@ -156,7 +156,7 @@ function PricesTab() {
       {edit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-surface border border-border rounded-2xl w-full max-w-sm p-6 space-y-3">
-            <h2 className="text-white font-bold">{edit.id ? 'Edit price' : 'New price'}</h2>
+            <h2 className="text-text-primary font-bold">{edit.id ? 'Edit price' : 'New price'}</h2>
             <select className={input} value={edit.type} onChange={e => setEdit({ ...edit, type: e.target.value })}>{Object.entries(TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <input className={input} type="number" placeholder="Duration (minutes)" value={edit.duration_minutes} onChange={e => setEdit({ ...edit, duration_minutes: e.target.value })} />
             <input className={input} type="number" placeholder="Price ₹" value={edit.price} onChange={e => setEdit({ ...edit, price: e.target.value })} />
@@ -214,7 +214,7 @@ export default function ScheduledSessionsPage() {
                 {s ? STATUS[s].label : 'All'}{s && stats[s] ? ` (${stats[s]})` : ''}
               </button>
             ))}
-            <input className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-white flex-1 min-w-[180px]" placeholder="Booking no, user, email or professional (Enter)"
+            <input className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary flex-1 min-w-[180px]" placeholder="Booking no, user, email or professional (Enter)"
               value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && (setPage(1), load())} />
           </div>
 
@@ -227,11 +227,11 @@ export default function ScheduledSessionsPage() {
                   <tbody>
                     {rows.map(s => (
                       <tr key={s.id} onClick={() => setOpen(s.id)} className="border-t border-border hover:bg-surface-light cursor-pointer">
-                        <td className="px-4 py-3"><div className="text-white font-mono text-xs">{s.booking_no}</div><div className="text-xs text-text-muted">{TYPE[s.type]} · {s.duration_minutes} min</div></td>
+                        <td className="px-4 py-3"><div className="text-text-primary font-mono text-xs">{s.booking_no}</div><div className="text-xs text-text-muted">{TYPE[s.type]} · {s.duration_minutes} min</div></td>
                         <td className="text-text-secondary text-xs whitespace-nowrap">{fmt(s.scheduled_at)}</td>
-                        <td><div className="text-white">{s.user_name}</div><div className="text-xs text-text-muted">{s.user_email || s.user_phone}</div></td>
+                        <td><div className="text-text-primary">{s.user_name}</div><div className="text-xs text-text-muted">{s.user_email || s.user_phone}</div></td>
                         <td className="text-text-secondary">{s.professional_name || '—'}</td>
-                        <td className="text-white">₹{Number(s.amount_paid).toFixed(0)}{Number(s.discount) > 0 && <span className="text-xs text-green-400"> (−₹{Number(s.discount)})</span>}</td>
+                        <td className="text-text-primary">₹{Number(s.amount_paid).toFixed(0)}{Number(s.discount) > 0 && <span className="text-xs text-green-400"> (−₹{Number(s.discount)})</span>}</td>
                         <td><Badge s={s.status} /></td>
                       </tr>
                     ))}

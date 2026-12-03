@@ -36,7 +36,7 @@ function RatesModal({ professional, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
       <div className="card w-full max-w-sm">
-        <h3 className="font-semibold text-white mb-4">Set Rates — {professional.display_name}</h3>
+        <h3 className="font-semibold text-text-primary mb-4">Set Rates — {professional.display_name}</h3>
         {[['Chat (₹/min)', chat, setChat], ['Call (₹/min)', call, setCall], ['Video (₹/min)', video, setVideo]].map(([label, val, set]) => (
           <div key={label} className="mb-3">
             <label className="text-xs text-text-secondary mb-1 block">{label}</label>
@@ -63,14 +63,14 @@ function DetailModal({ professional: a, categories, onClose, onSaved }) {
     } catch { toast.error('Failed to update category'); }
   };
   const Field = ({ label, value }) => (
-    <div><p className="text-xs text-text-muted">{label}</p><p className="text-sm text-white mt-0.5">{value || '—'}</p></div>
+    <div><p className="text-xs text-text-muted">{label}</p><p className="text-sm text-text-primary mt-0.5">{value || '—'}</p></div>
   );
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 overflow-y-auto">
       <div className="card w-full max-w-2xl my-4">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h3 className="font-semibold text-white text-lg">{a.display_name}</h3>
+            <h3 className="font-semibold text-text-primary text-lg">{a.display_name}</h3>
             <p className="text-text-secondary text-sm">{a.profession_title || 'Professional'} · {a.email}</p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-light"><X size={16} className="text-text-muted" /></button>
@@ -101,7 +101,7 @@ function DetailModal({ professional: a, categories, onClose, onSaved }) {
           {docs.length ? (
             <div className="flex flex-wrap gap-2">
               {docs.map((d, i) => (
-                <a key={d} href={d} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-light text-xs text-text-secondary hover:text-white">
+                <a key={d} href={d} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-light text-xs text-text-secondary hover:text-text-primary">
                   <FileText size={13} /> Document {i + 1}
                 </a>
               ))}
@@ -191,7 +191,7 @@ function EditProfileModal({ professional, onClose, onSaved }) {
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
       <div className="card w-full max-w-2xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-white">Edit profile — {professional.display_name}</h3>
+          <h3 className="font-semibold text-text-primary">Edit profile — {professional.display_name}</h3>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-surface-light text-text-muted"><X size={16} /></button>
         </div>
         <div className="overflow-y-auto space-y-4 pr-1">
@@ -330,7 +330,7 @@ export default function ProfessionalsPage() {
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
               statusFilter === s
                 ? s === 'banned' ? 'bg-red-600 text-white' : 'bg-brand text-white'
-                : 'bg-surface-light text-text-secondary hover:text-white'
+                : 'bg-surface-light text-text-secondary hover:text-text-primary'
             }`}
           >
             {s === '' ? 'All' : s === 'banned' ? '🚫 Banned' : s.charAt(0).toUpperCase() + s.slice(1)}
@@ -363,7 +363,7 @@ export default function ProfessionalsPage() {
                   <div className="flex items-center gap-2">
                     {a.is_banned && <span className="text-red-400 text-xs font-bold">🚫</span>}
                     <div>
-                      <p className="font-medium text-white">{a.display_name}</p>
+                      <p className="font-medium text-text-primary">{a.display_name}</p>
                       <p className="text-text-muted text-xs">{a.email}</p>
                       {a.is_banned && a.ban_reason && (
                         <p className="text-red-400 text-xs mt-0.5">Reason: {a.ban_reason}</p>

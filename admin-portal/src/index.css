@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    /* Dark theme (default) */
+    --color-background: 10 14 24;
+    --color-surface: 16 22 36;
+    --color-surface-light: 28 37 56;
+    --color-card: 20 27 43;
+    --color-text-primary: 241 245 249;
+    --color-text-secondary: 160 172 192;
+    --color-text-muted: 110 122 145;
+    --color-border: 38 50 74;
+    --color-divider: 28 37 56;
+    --color-error: 229 57 53;
+    --color-success: 67 160 71;
+  }
+
+  /* Day theme — white base with a soft blue-tinted gradient, cool neutrals for surfaces and text. */
+  :root[data-theme='light'] {
+    --color-background: 255 255 255;
+    --color-surface: 248 250 252;
+    --color-surface-light: 239 245 254;
+    --color-card: 255 255 255;
+    --color-text-primary: 11 26 68;
+    --color-text-secondary: 71 85 105;
+    --color-text-muted: 100 116 139;
+    --color-border: 226 232 240;
+    --color-divider: 241 245 249;
+    --color-error: 229 57 53;
+    --color-success: 43 160 90;
+  }
+
+  :root[data-theme='light'] body {
+    background-image: linear-gradient(170deg, #ffffff 0%, #fbfdff 40%, #f4f8ff 75%, #EAF2FE 100%);
+    background-attachment: fixed;
+  }
+
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 @keyframes shimmer {
@@ -9,32 +47,33 @@
   100% { background-position:  600px 0; }
 }
 .shimmer {
-  background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+  background: linear-gradient(90deg, rgb(var(--color-surface-light)) 25%, rgb(var(--color-border)) 50%, rgb(var(--color-surface-light)) 75%);
   background-size: 600px 100%;
   animation: shimmer 1.4s infinite linear;
   border-radius: 6px;
 }
 
 body {
-  background-color: #0D0D0D;
-  color: #FFFFFF;
+  background-color: rgb(var(--color-background));
+  color: rgb(var(--color-text-primary));
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s, color 0.3s;
 }
 
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #1A1A1A; }
-::-webkit-scrollbar-thumb { background: #2A2A2A; border-radius: 3px; }
+::-webkit-scrollbar-track { background: rgb(var(--color-surface)); }
+::-webkit-scrollbar-thumb { background: rgb(var(--color-border)); border-radius: 3px; }
 
 @layer components {
   .btn-primary {
     @apply bg-brand text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-brand-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-ghost {
-    @apply bg-surface-light text-text-secondary px-4 py-2 rounded-xl text-sm font-medium hover:text-white transition-colors;
+    @apply bg-surface-light text-text-secondary px-4 py-2 rounded-xl text-sm font-medium hover:text-text-primary transition-colors;
   }
   .input {
-    @apply bg-surface border border-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-text-muted focus:outline-none focus:border-brand w-full;
+    @apply bg-surface border border-border rounded-xl px-4 py-2.5 text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-brand w-full;
   }
   .card {
     @apply bg-card border border-border rounded-2xl p-5;

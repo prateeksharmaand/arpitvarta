@@ -64,8 +64,8 @@ function SubadminModal({ isOpen, onClose, onSave, mode = 'create', initialData =
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-surface rounded-xl max-w-md w-full">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <h2 className="text-lg font-bold text-white">{mode === 'create' ? 'Create Sub-admin' : 'Edit Sub-admin'}</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-white">
+          <h2 className="text-lg font-bold text-text-primary">{mode === 'create' ? 'Create Sub-admin' : 'Edit Sub-admin'}</h2>
+          <button onClick={onClose} className="text-text-muted hover:text-text-primary">
             <X size={20} />
           </button>
         </div>
@@ -140,7 +140,7 @@ function SubadminModal({ isOpen, onClose, onSave, mode = 'create', initialData =
         <div className="px-6 py-4 border-t border-border flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2 rounded-xl text-sm font-medium bg-surface-light text-text-secondary hover:text-white transition-colors"
+            className="flex-1 px-4 py-2 rounded-xl text-sm font-medium bg-surface-light text-text-secondary hover:text-text-primary transition-colors"
           >
             Cancel
           </button>
@@ -261,7 +261,7 @@ export default function SubadminsPage() {
             <tbody>
               {subadmins.map(item => (
                 <tr key={item.id} className="border-b border-border hover:bg-surface-light transition-colors">
-                  <td className="px-4 py-3 text-white font-medium">{item.name}</td>
+                  <td className="px-4 py-3 text-text-primary font-medium">{item.name}</td>
                   <td className="px-4 py-3 text-text-secondary">{item.email}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">

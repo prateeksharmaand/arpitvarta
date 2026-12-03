@@ -87,7 +87,7 @@ export default function AuditLogsPage() {
   const apply = (e) => { e?.preventDefault(); setPage(1); setApplied(filters); };
   const reset = () => { setFilters(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); setPage(1); };
   const totalPages = Math.ceil(total / limit);
-  const select = 'bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-brand/50';
+  const select = 'bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-brand/50';
 
   return (
     <div className="p-8">
@@ -142,7 +142,7 @@ export default function AuditLogsPage() {
                 <tr onClick={() => setOpen(open === log.id ? null : log.id)} className="border-b border-divider hover:bg-surface-light/50 cursor-pointer">
                   <td className="px-4 py-3 text-text-secondary text-xs whitespace-nowrap">{format(new Date(log.created_at), 'dd MMM yyyy, HH:mm:ss')}</td>
                   <td className="px-4 py-3">
-                    <p className="text-white">{log.admin_name || log.admin_email || '—'}</p>
+                    <p className="text-text-primary">{log.admin_name || log.admin_email || '—'}</p>
                     <p className="text-xs text-text-muted">{log.admin_type || ''}</p>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-brand whitespace-nowrap">{log.action}</td>

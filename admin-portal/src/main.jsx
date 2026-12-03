@@ -16,7 +16,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <Toaster
       position="top-right"
       toastOptions={{
-        style: { background: '#1E1E1E', color: '#fff', border: '1px solid #2A2A2A' },
+        style: { background: 'rgb(var(--color-card))', color: 'rgb(var(--color-text-primary))', border: '1px solid rgb(var(--color-border))' },
         success: { iconTheme: { primary: '#43A047', secondary: '#fff' } },
         error: { iconTheme: { primary: '#E53935', secondary: '#fff' } },
       }}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Star, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
+import { BrandLogo, ThemeToggle } from '../../components/Brand'
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' })
@@ -26,13 +27,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+    <div className="relative min-h-screen flex items-center justify-center px-4 bg-background">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-10">
-          <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-16 h-16 rounded-xl shrink-0 mb-4" />
-          <h1 className="text-2xl font-bold text-text-primary">CounselA</h1>
-          <p className="text-text-secondary text-sm mt-1">Professional Portal</p>
+          <BrandLogo className="h-14 w-auto mb-3" />
+          <p className="text-text-secondary text-sm">Professional Portal</p>
         </div>
 
         <div className="card">

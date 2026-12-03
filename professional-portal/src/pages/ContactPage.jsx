@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Star, Mail, MessageCircle, Phone, Send, ChevronRight } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { BrandLogo, ThemeToggle } from '../components/Brand'
 
 const FAQS = [
   { q: 'How do I join as a professional?', a: 'Click "Join as Professional", create your account, then complete your professional profile with your specializations and rates. You can start accepting consultations immediately.' },
@@ -28,10 +29,10 @@ export default function ContactPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
-            <span className="font-bold text-lg">CounselA</span>
+            <BrandLogo className="h-9 w-auto" />
           </button>
           <div className="flex items-center gap-6">
+            <ThemeToggle />
             <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm">About</button>
             <button onClick={() => navigate('/contact')} className="text-brand text-sm font-medium">Contact</button>
             <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">Login</button>

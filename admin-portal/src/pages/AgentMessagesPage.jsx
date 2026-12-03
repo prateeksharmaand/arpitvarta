@@ -44,7 +44,7 @@ function MessageCard({ m, onChanged }) {
             </div>
           )}
           <div className="min-w-0">
-            <p className="font-medium text-white truncate">{m.agent_name || 'Agent'}</p>
+            <p className="font-medium text-text-primary truncate">{m.agent_name || 'Agent'}</p>
             <p className="text-xs text-text-muted truncate">
               {m.phone}{m.agent_email ? ` · ${m.agent_email}` : ''}{m.token_no ? ` · ${m.token_no}` : ''}
             </p>
@@ -58,7 +58,7 @@ function MessageCard({ m, onChanged }) {
         </div>
       </div>
 
-      <p className="text-sm text-white whitespace-pre-wrap break-words bg-surface-light rounded-xl px-4 py-3">{m.message}</p>
+      <p className="text-sm text-text-primary whitespace-pre-wrap break-words bg-surface-light rounded-xl px-4 py-3">{m.message}</p>
 
       {m.admin_reply && (
         <div className="border-l-2 border-brand pl-3">
@@ -76,7 +76,7 @@ function MessageCard({ m, onChanged }) {
             value={reply}
             onChange={e => setReply(e.target.value)}
             placeholder={m.admin_reply ? 'Send another reply…' : 'Write a reply — the agent sees it in the app under "Write to Us"'}
-            className="w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-brand/50"
+            className="w-full bg-surface-light border border-border rounded-xl px-3 py-2 text-sm text-text-primary resize-none focus:outline-none focus:border-brand/50"
           />
           <div className="flex gap-2 justify-end">
             <button

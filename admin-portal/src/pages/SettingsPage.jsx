@@ -62,7 +62,7 @@ export default function SettingsPage() {
               <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><Icon size={20} /></div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-white font-semibold">{title}</p>
+                  <p className="text-text-primary font-semibold">{title}</p>
                   {values && (
                     <span className={`text-[11px] px-2 py-0.5 rounded-full ${checked ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
                       {checked ? 'On' : 'Off'}

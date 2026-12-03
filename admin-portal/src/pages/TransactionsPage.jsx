@@ -33,7 +33,7 @@ function ManualModal({ type, onClose, onDone }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
       <div className="card w-full max-w-sm">
-        <h3 className="font-semibold text-white mb-4">Manual {type === 'credit' ? 'Credit' : 'Debit'}</h3>
+        <h3 className="font-semibold text-text-primary mb-4">Manual {type === 'credit' ? 'Credit' : 'Debit'}</h3>
         <div className="space-y-3">
           <div>
             <label className="text-xs text-text-secondary mb-1 block">User ID</label>
@@ -99,10 +99,10 @@ function UserGroup({ group, onRefund }) {
         onClick={() => setOpen((o) => !o)}
       >
         <td className="px-4 py-3">
-          <p className="text-white font-medium">{group.user_name}</p>
+          <p className="text-text-primary font-medium">{group.user_name}</p>
           <p className="text-text-muted text-xs">{group.user_email}</p>
         </td>
-        <td className="px-4 py-3 text-right font-semibold text-white">{fmt(group.total)}</td>
+        <td className="px-4 py-3 text-right font-semibold text-text-primary">{fmt(group.total)}</td>
         <td className="px-4 py-3 text-text-muted text-xs">
           {format(new Date(group.latest_date), 'MMM d, yyyy')}
         </td>
@@ -128,7 +128,7 @@ function UserGroup({ group, onRefund }) {
           <td className="px-4 py-2 pl-8 text-text-muted text-xs">#{t.id?.toString().slice(0, 8) || '—'}</td>
           <td className="px-4 py-2 text-right text-xs">
             <span className={typeBadge(t.type)}>{t.type.charAt(0).toUpperCase() + t.type.slice(1)}</span>
-            <span className="ml-2 font-semibold text-white">{fmt(t.amount)}</span>
+            <span className="ml-2 font-semibold text-text-primary">{fmt(t.amount)}</span>
           </td>
           <td className="px-4 py-2 text-text-muted text-xs">{format(new Date(t.created_at), 'MMM d, HH:mm')}</td>
           <td className="px-4 py-2 text-text-secondary text-xs capitalize">{t.payment_gateway || '—'}</td>

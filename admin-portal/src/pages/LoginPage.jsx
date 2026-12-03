@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { BrandLogo, ThemeToggle } from '../components/Brand';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -24,11 +25,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="relative min-h-screen bg-background flex items-center justify-center px-4">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="text-4xl mb-3">💼</div>
-          <h1 className="text-2xl font-bold text-white">CounselA Admin</h1>
+          <BrandLogo className="h-14 w-auto mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-text-primary">Admin Panel</h1>
           <p className="text-text-secondary text-sm mt-1">Sign in to your admin account</p>
         </div>
 

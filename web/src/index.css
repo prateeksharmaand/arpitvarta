@@ -33,7 +33,7 @@
     --color-success: 67 160 71;
   }
 
-  /* Day theme — white base with a soft light-yellow gradient (arpitvarta.com-style), warm neutrals for surfaces and text. */
+  /* Day theme — white base with a soft blue-tinted gradient, cool neutrals for surfaces and text. */
   :root[data-theme='light'] {
     --color-background: 255 255 255;
     --color-surface: 248 250 252;
@@ -49,7 +49,7 @@
   }
 
   :root[data-theme='light'] body {
-    background-image: linear-gradient(170deg, #ffffff 0%, #fdfbff 40%, #faf5ff 75%, #EAF2FE 100%);
+    background-image: linear-gradient(170deg, #ffffff 0%, #fbfdff 40%, #f4f8ff 75%, #EAF2FE 100%);
     background-attachment: fixed;
   }
 
@@ -135,7 +135,7 @@
   }
 
   :root[data-theme='light'] .card {
-    background-image: linear-gradient(160deg, #ffffff 0%, #fdfbff 65%, #faf5ff 100%);
+    background-image: linear-gradient(160deg, #ffffff 0%, #fbfdff 65%, #f4f8ff 100%);
   }
 
   :root[data-theme='light'] .card::before {

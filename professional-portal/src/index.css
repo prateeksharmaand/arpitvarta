@@ -3,8 +3,46 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Dark theme (default) */
+    --color-background: 10 14 24;
+    --color-surface: 16 22 36;
+    --color-surface-light: 28 37 56;
+    --color-card: 20 27 43;
+    --color-text-primary: 241 245 249;
+    --color-text-secondary: 160 172 192;
+    --color-text-muted: 110 122 145;
+    --color-border: 38 50 74;
+    --color-divider: 28 37 56;
+    --color-error: 229 57 53;
+    --color-success: 67 160 71;
+  }
+
+  /* Day theme — white base with a soft blue-tinted gradient, cool neutrals for surfaces and text. */
+  :root[data-theme='light'] {
+    --color-background: 255 255 255;
+    --color-surface: 248 250 252;
+    --color-surface-light: 239 245 254;
+    --color-card: 255 255 255;
+    --color-text-primary: 11 26 68;
+    --color-text-secondary: 71 85 105;
+    --color-text-muted: 100 116 139;
+    --color-border: 226 232 240;
+    --color-divider: 241 245 249;
+    --color-error: 229 57 53;
+    --color-success: 43 160 90;
+  }
+
+  :root[data-theme='light'] body {
+    background-image: linear-gradient(170deg, #ffffff 0%, #fbfdff 40%, #f4f8ff 75%, #EAF2FE 100%);
+    background-attachment: fixed;
+  }
+
+}
+
+@layer base {
   body {
-    @apply bg-background text-text-primary font-sans;
+    @apply bg-background text-text-primary font-sans transition-colors duration-300;
   }
 
   ::-webkit-scrollbar {

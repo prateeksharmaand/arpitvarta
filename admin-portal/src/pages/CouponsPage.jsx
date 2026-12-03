@@ -21,7 +21,7 @@ const STATE_STYLE = {
   upcoming: 'bg-blue-500/15 text-blue-300',
   expired: 'bg-red-500/15 text-red-400',
   exhausted: 'bg-yellow-500/15 text-yellow-300',
-  inactive: 'bg-white/10 text-text-muted',
+  inactive: 'bg-text-muted/15 text-text-muted',
 };
 const label = (list, key) => list.find(x => x.key === key)?.label || key;
 
@@ -41,7 +41,7 @@ const EMPTY = {
   is_active: true, show_on_home: true, banner_color: '#F97316',
 };
 
-const input = 'w-full bg-card border border-border rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-brand';
+const input = 'w-full bg-card border border-border rounded-xl px-3 py-2 text-text-primary text-sm focus:outline-none focus:border-brand';
 const Field = ({ label: l, hint, children }) => (
   <div>
     <label className="text-xs text-text-muted mb-1 block">{l}</label>
@@ -118,8 +118,8 @@ function CouponModal({ coupon, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-white">{isEdit ? 'Edit coupon' : 'New coupon'}</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-white"><X size={18} /></button>
+          <h2 className="text-lg font-bold text-text-primary">{isEdit ? 'Edit coupon' : 'New coupon'}</h2>
+          <button onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={18} /></button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -226,7 +226,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
           </Field>
         </div>
 
-        <div className="mt-5 rounded-xl p-4 text-white" style={{ background: f.banner_color || '#F97316' }}>
+        <div className="mt-5 rounded-xl p-4 text-text-primary" style={{ background: f.banner_color || '#F97316' }}>
           <p className="text-xs opacity-80">{f.category === 'festival' && f.festival_name ? `${f.festival_name} offer` : label(CATEGORIES, f.category)}</p>
           <p className="font-bold">{f.title || 'Coupon title'}</p>
           <p className="text-sm">{preview(f)}</p>
@@ -234,7 +234,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-white text-sm">Cancel</button>
+          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary hover:text-text-primary text-sm">Cancel</button>
           <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-brand text-white font-medium text-sm hover:bg-brand/90 disabled:opacity-50">
             {saving ? 'Saving…' : (isEdit ? 'Save changes' : 'Create coupon')}
           </button>
@@ -251,8 +251,8 @@ function RedemptionsModal({ coupon, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-white">Used by — {coupon.code}</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-white"><X size={18} /></button>
+          <h2 className="text-lg font-bold text-text-primary">Used by — {coupon.code}</h2>
+          <button onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={18} /></button>
         </div>
         {!rows ? <p className="text-text-muted text-sm">Loading…</p> : rows.length === 0 ? <p className="text-text-muted text-sm">Nobody has used this coupon yet.</p> : (
           <table className="w-full text-sm">
@@ -260,7 +260,7 @@ function RedemptionsModal({ coupon, onClose }) {
             <tbody>
               {rows.map(r => (
                 <tr key={r.id} className="border-t border-border text-text-secondary">
-                  <td className="py-2"><div className="text-white">{r.user_name}</div><div className="text-xs">{r.user_email || r.user_phone}</div></td>
+                  <td className="py-2"><div className="text-text-primary">{r.user_name}</div><div className="text-xs">{r.user_email || r.user_phone}</div></td>
                   <td>{label(APPLIES, r.context)}</td>
                   <td>₹{Number(r.discount_amount).toFixed(2)}</td>
                   <td>{fmt(r.created_at)}</td>
@@ -327,15 +327,15 @@ export default function CouponsPage() {
             {s ? s[0].toUpperCase() + s.slice(1) : 'All'}{s && counts[s] ? ` (${counts[s]})` : ''}
           </button>
         ))}
-        <select className="bg-card border border-border rounded-lg px-2 py-1.5 text-xs text-white" value={filters.category} onChange={e => setFilters(f => ({ ...f, category: e.target.value }))}>
+        <select className="bg-card border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary" value={filters.category} onChange={e => setFilters(f => ({ ...f, category: e.target.value }))}>
           <option value="">All offer types</option>
           {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <select className="bg-card border border-border rounded-lg px-2 py-1.5 text-xs text-white" value={filters.applies_to} onChange={e => setFilters(f => ({ ...f, applies_to: e.target.value }))}>
+        <select className="bg-card border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary" value={filters.applies_to} onChange={e => setFilters(f => ({ ...f, applies_to: e.target.value }))}>
           <option value="">Used anywhere</option>
           {APPLIES.map(a => <option key={a.key} value={a.key}>{a.label}</option>)}
         </select>
-        <input className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-white flex-1 min-w-[160px]" placeholder="Search code, title or festival… (Enter)"
+        <input className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary flex-1 min-w-[160px]" placeholder="Search code, title or festival… (Enter)"
           value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} onKeyDown={e => e.key === 'Enter' && load()} />
       </div>
 
@@ -355,13 +355,13 @@ export default function CouponsPage() {
               {coupons.map(c => (
                 <tr key={c.id} className="border-t border-border align-top">
                   <td className="px-4 py-3">
-                    <button onClick={() => { navigator.clipboard?.writeText(c.code); toast.success('Code copied'); }} className="font-mono text-white flex items-center gap-1.5 hover:text-brand">
+                    <button onClick={() => { navigator.clipboard?.writeText(c.code); toast.success('Code copied'); }} className="font-mono text-text-primary flex items-center gap-1.5 hover:text-brand">
                       {c.code} <Copy size={12} />
                     </button>
                     {c.show_on_home && <span className="text-[10px] text-brand">on home banner</span>}
                   </td>
                   <td className="py-3 pr-3">
-                    <div className="text-white">{c.title}</div>
+                    <div className="text-text-primary">{c.title}</div>
                     <div className="text-xs text-text-muted">{c.summary}</div>
                     <div className="text-[11px] text-text-muted mt-0.5">{c.category === 'festival' && c.festival_name ? `🎉 ${c.festival_name}` : label(CATEGORIES, c.category)}</div>
                   </td>
@@ -377,7 +377,7 @@ export default function CouponsPage() {
                   <td className="py-3"><span className={`text-xs px-2 py-0.5 rounded-full ${STATE_STYLE[c.state]}`}>{c.state}</span></td>
                   <td className="py-3 px-4">
                     <div className="flex justify-end gap-1">
-                      <button title="Used by" onClick={() => setUsedBy(c)} className="p-2 rounded-lg text-text-muted hover:text-white"><Users size={16} /></button>
+                      <button title="Used by" onClick={() => setUsedBy(c)} className="p-2 rounded-lg text-text-muted hover:text-text-primary"><Users size={16} /></button>
                       <button title={c.is_active ? 'Switch off' : 'Switch on'} onClick={() => toggle(c)} className={`p-2 rounded-lg ${c.is_active ? 'text-green-400' : 'text-text-muted'}`}>{c.is_active ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}</button>
                       <button title="Edit" onClick={() => setModal(c)} className="p-2 rounded-lg text-text-muted hover:text-brand"><Pencil size={16} /></button>
                       <button title="Delete" onClick={() => remove(c)} className="p-2 rounded-lg text-text-muted hover:text-red-400"><Trash2 size={16} /></button>

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useFeatures } from '../lib/features'
 import { Star, Wallet, Radio, MessageSquare, TrendingUp, Shield, Clock, ChevronRight, Users, Award, Zap } from 'lucide-react'
+import { BrandLogo, ThemeToggle } from '../components/Brand'
 
 const FEATURES = [
   {
@@ -65,10 +66,10 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
-            <span className="font-bold text-lg">CounselA</span>
+            <BrandLogo className="h-9 w-auto" />
           </div>
           <div className="flex items-center gap-6">
+            <ThemeToggle />
             <button onClick={() => navigate('/about')} className="text-text-secondary hover:text-text-primary text-sm hidden md:block">About</button>
             <button onClick={() => navigate('/contact')} className="text-text-secondary hover:text-text-primary text-sm hidden md:block">Contact</button>
             <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Star, Heart, Target, Eye, ChevronRight, ArrowLeft } from 'lucide-react'
+import { BrandLogo, ThemeToggle } from '../components/Brand'
 
 const TEAM = [
   { name: 'Prateek Sharma', role: 'Founder & CEO', initials: 'PS' },
@@ -22,10 +23,10 @@ export default function AboutPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <button onClick={() => navigate('/')} className="flex items-center gap-2.5">
-            <img src={`${import.meta.env.BASE_URL}brand/mark-tile.png`} alt="" className="w-8 h-8 rounded-xl shrink-0" />
-            <span className="font-bold text-lg">CounselA</span>
+            <BrandLogo className="h-9 w-auto" />
           </button>
           <div className="flex items-center gap-6">
+            <ThemeToggle />
             <button onClick={() => navigate('/about')} className="text-brand text-sm font-medium">About</button>
             <button onClick={() => navigate('/contact')} className="text-text-secondary hover:text-text-primary text-sm">Contact</button>
             <button onClick={() => navigate('/login')} className="btn-primary py-2 px-5 w-auto text-sm">Login</button>
