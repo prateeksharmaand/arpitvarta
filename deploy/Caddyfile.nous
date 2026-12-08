@@ -1,0 +1,70 @@
+# ── CounselA (/opt/arpitvarta: db + backend on beyondlife_default; sites in /opt/sites/arpitvarta) ──
+# Added to /opt/beyondlife/deploy/Caddyfile by deploy/deploy-nous.sh caddy. Removing this block and
+# reloading Caddy takes CounselA offline without touching anything else on the server.
+(arpitvarta_backend) {
+	reverse_proxy arpitvarta-backend:3000 {
+		flush_interval -1
+		transport http {
+			read_timeout 5m
+		}
+	}
+}
+
+arpitvarta.noushealthcare.online {
+	import security
+	header X-Frame-Options SAMEORIGIN
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+
+	# Backend on the site's own origin too: the admin portal calls /api/admin relatively,
+	# and stored file links use this domain for /uploads
+	@backend path /api/* /socket.io/* /uploads/* /health
+	handle @backend {
+		import arpitvarta_backend
+	}
+
+	# Hashed build assets never change; HTML is checked on every visit
+	@assets path /assets/* /admin/assets/* /professional-portal/assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@html not path /assets/* /admin/assets/* /professional-portal/assets/*
+	header @html Cache-Control "no-cache"
+
+	# A missing build file is a real 404, never the HTML page (that blanks pages after a deploy)
+	handle /assets/* {
+		root * /srv/sites/arpitvarta/web
+		file_server
+	}
+	@appassets path /admin/assets/* /professional-portal/assets/*
+	handle @appassets {
+		root * /srv/sites/arpitvarta
+		file_server
+	}
+
+	handle /admin* {
+		root * /srv/sites/arpitvarta
+		try_files {path} {path}/ /admin/index.html
+		file_server
+	}
+	handle /professional-portal* {
+		root * /srv/sites/arpitvarta
+		try_files {path} {path}/ /professional-portal/index.html
+		file_server
+	}
+	handle {
+		root * /srv/sites/arpitvarta/web
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}
+
+arpitvartaapi.noushealthcare.online {
+	import security
+	header X-Frame-Options DENY
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+	import arpitvarta_backend
+}

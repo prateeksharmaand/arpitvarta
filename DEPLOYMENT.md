@@ -82,11 +82,29 @@ docker compose -f docker-compose.local.yml exec db psql -U arpitvarta_user -d ar
 | User App | Flutter (Android) | — |
 | Professional App | Flutter (Android) | — |
 | Agent Onboarding App | Flutter (Android) | — |
-| Professional Portal (Web) | React + Vite | https://www.arpitvarta.com |
-| Admin Portal (Web) | React + Vite | https://www.arpitvarta.com/admin |
-| Backend API | Node.js + Express | https://api.arpitvarta.com |
+| Website (Web) | React + Vite | https://arpitvarta.noushealthcare.online |
+| Professional Portal (Web) | React + Vite | https://arpitvarta.noushealthcare.online/professional-portal/ |
+| Admin Portal (Web) | React + Vite | https://arpitvarta.noushealthcare.online/admin/ |
+| Backend API (apps) | Node.js + Express | https://arpitvartaapi.noushealthcare.online |
 | Database | PostgreSQL 15 | Internal (Docker) |
-| Hosting | VPS (Docker Compose) | /opt/arpitvarta |
+| Hosting | noushealthcare VPS 187.127.135.184 (shared Caddy) | /opt/arpitvarta, sites in /opt/sites/arpitvarta |
+
+### Current production: the shared noushealthcare VPS
+
+CounselA runs on the shared VPS behind its Caddy (`beyondlife-caddy-1`, automatic HTTPS). Deploy from your Mac:
+
+```bash
+bash deploy/deploy-nous.sh backend   # sync backend, rebuild, restart (new migrations run on start)
+bash deploy/deploy-nous.sh sites     # build website + professional portal + admin portal, upload
+bash deploy/deploy-nous.sh all       # both
+bash deploy/deploy-nous.sh caddy     # only if deploy/Caddyfile.nous changed
+```
+
+Secrets live only on the server in `/opt/arpitvarta/backend/.env`. Razorpay webhook URL:
+`https://arpitvartaapi.noushealthcare.online/api/wallet/razorpay-webhook`. Backup:
+`ssh root@187.127.135.184 'cd /opt/arpitvarta && docker compose -f docker-compose.nous.yml exec -T db sh -c "pg_dump -U \$POSTGRES_USER -d \$POSTGRES_DB" | gzip > backups/arpitvarta-$(date +%F).sql.gz'`
+
+The sections below describe the original standalone single-VPS setup (`deploy/deploy.sh`), kept for reference.
 
 ---
 

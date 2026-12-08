@@ -1,0 +1,63 @@
+# CounselA — production stack on the shared noushealthcare VPS (187.127.135.184), compose project "arpitvarta".
+#
+#   Website + portals: https://arpitvarta.noushealthcare.online  (/, /professional-portal/, /admin/)
+#   API (apps):        https://arpitvartaapi.noushealthcare.online
+#
+# The VPS already runs other apps behind one Caddy container (beyondlife-caddy-1, ports 80/443,
+# config /opt/beyondlife/deploy/Caddyfile). This stack publishes no ports: the backend joins Caddy's
+# network (beyondlife_default) as "arpitvarta-backend", and Caddy serves the three React sites as
+# static files from /opt/sites/arpitvarta. See deploy/Caddyfile.nous and deploy/deploy-nous.sh.
+name: arpitvarta
+
+services:
+
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-arpitvarta_db}
+      POSTGRES_USER:     ${DB_USER:-arpitvarta_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-arpitvarta_user} -d ${DB_NAME:-arpitvarta_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    networks: [internal]
+    logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+  # REST + Socket.io + /uploads. Runs pending migrations on start (docker-entrypoint.sh).
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: arpitvarta-backend:latest
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DB_HOST: db
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+    mem_limit: 512m
+    networks:
+      internal: {}
+      edge:
+        aliases: [arpitvarta-backend]
+    logging: *logs
+
+volumes:
+  postgres_data:
+  uploads:
+
+networks:
+  internal: {}
+  edge:
+    external: true
+    name: beyondlife_default

@@ -428,7 +428,7 @@ exports.reconcilePending = async (req, res) => {
 };
 
 // Razorpay webhook (configure in Razorpay dashboard → Webhooks:
-//   URL  https://api.arpitvarta.com/api/wallet/razorpay-webhook
+//   URL  https://arpitvartaapi.noushealthcare.online/api/wallet/razorpay-webhook
 //   events: payment.captured, order.paid
 //   secret: same value as RAZORPAY_WEBHOOK_SECRET)
 // Mounted with express.raw() in server.js so the signature is computed on the raw body.

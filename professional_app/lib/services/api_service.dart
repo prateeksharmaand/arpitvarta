@@ -10,7 +10,7 @@ import '../models/professional.dart';
 class ApiService {
   /// Backend host. Production by default; point a test build elsewhere with
   /// `--dart-define=API_HOST=http://10.0.2.2:3000` (Android emulator).
-  static const String apiHost = String.fromEnvironment('API_HOST', defaultValue: 'https://api.arpitvarta.com');
+  static const String apiHost = String.fromEnvironment('API_HOST', defaultValue: 'https://arpitvartaapi.noushealthcare.online');
   static const String baseUrl = '$apiHost/api';
   static const String socketUrl = apiHost;
   static const _storage = FlutterSecureStorage();
