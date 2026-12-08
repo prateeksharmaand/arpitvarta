@@ -258,6 +258,8 @@ class LiveSession {
   final double totalTips;
   final String? scheduledAt;
   final String? startedAt;
+  /// Hosted by the signed-in professional — only then may they go live / end it
+  final bool isMine;
 
   LiveSession({
     required this.id,
@@ -272,6 +274,7 @@ class LiveSession {
     this.totalTips = 0,
     this.scheduledAt,
     this.startedAt,
+    this.isMine = false,
   });
 
   factory LiveSession.fromJson(Map<String, dynamic> json) => LiveSession(
@@ -287,6 +290,7 @@ class LiveSession {
     totalTips: double.tryParse(json['total_tips']?.toString() ?? '0') ?? 0,
     scheduledAt: json['scheduled_at'],
     startedAt: json['started_at'],
+    isMine: json['is_mine'] == true,
   );
 
   bool get isLive => status == 'live';

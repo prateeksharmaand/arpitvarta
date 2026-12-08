@@ -161,17 +161,22 @@ async function sendPushNotification(userIds, title, body, data = {}, opts = {}) 
 }
 
 // Live Sessions
+// ?mine=1 → only the caller's own sessions (the professional's management screens).
+// Every row carries is_mine so clients never offer host controls on someone else's session.
 exports.getLiveSessions = async (req, res) => {
   try {
+    const mine = req.query.mine === '1' || req.query.mine === 'true';
     const result = await db.query(`
-      SELECT ls.*, a.display_name as professional_name, a.specializations, u.avatar_url
+      SELECT ls.*, a.display_name as professional_name, a.specializations, u.avatar_url,
+             (a.user_id = $1) AS is_mine
       FROM live_sessions ls
       JOIN professionals a ON ls.professional_id = a.id
       JOIN users u ON a.user_id = u.id
-      WHERE ls.status IN ('scheduled','live','ended')
-      ORDER BY CASE ls.status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END, ls.scheduled_at ASC
-      LIMIT 20
-    `);
+      WHERE ${mine ? 'a.user_id = $1' : "ls.status IN ('scheduled','live','ended')"}
+      ORDER BY CASE ls.status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END,
+               ${mine ? 'ls.created_at DESC' : 'ls.scheduled_at ASC'}
+      LIMIT ${mine ? 50 : 20}
+    `, [req.user.id]);
     res.json({ success: true, data: result.rows });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });

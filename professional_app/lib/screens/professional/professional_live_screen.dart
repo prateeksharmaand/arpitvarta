@@ -273,7 +273,7 @@ class _ProfessionalLiveView extends StatelessWidget {
           const SizedBox(width: 8),
           _statPill(context, Icons.star_outline, '₹${session.totalTips.toStringAsFixed(0)} tips'),
         ]),
-        if (session.status == 'scheduled' || session.status == 'live') ...[
+        if (session.isMine && (session.status == 'scheduled' || session.status == 'live')) ...[
           const SizedBox(height: 12),
           Row(children: [
             if (session.status == 'scheduled')

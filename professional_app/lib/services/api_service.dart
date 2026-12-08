@@ -236,7 +236,7 @@ class ApiService {
 
   // ── Live & Community ──────────────────────────────────────────
   static Future<List<LiveSession>> getLiveSessions() async {
-    final r = await http.get(Uri.parse('$baseUrl/live/sessions'), headers: await _headers(auth: true));
+    final r = await http.get(Uri.parse('$baseUrl/live/sessions?mine=1'), headers: await _headers(auth: true));
     return ((await _handle(r))['data'] as List).map((e) => LiveSession.fromJson(e)).toList();
   }
 

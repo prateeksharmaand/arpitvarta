@@ -33,8 +33,9 @@ export default function BroadcastPage() {
   useEffect(() => {
     liveAPI.getSessions()
       .then(res => {
-        const found = (res.data.data || []).find(s => String(s.id) === String(id))
+        const found = (res.data.data || []).find(s => String(s.id) === String(id) && s.is_mine)
         if (found) { setSession(found); setViewerCount(found.viewer_count || 0) }
+        else { toast.error('You can only broadcast your own live sessions'); navigate('/live', { replace: true }) }
       })
       .catch(() => toast.error('Could not load session'))
   }, [id])

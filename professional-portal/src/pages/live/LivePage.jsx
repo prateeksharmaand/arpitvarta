@@ -29,7 +29,7 @@ export default function LivePage() {
     setCreating(true)
     try {
       const res = await liveAPI.createSession({ title: newTitle, description: newDesc })
-      setSessions(p => [res.data.data, ...p])
+      setSessions(p => [{ ...res.data.data, is_mine: true }, ...p])
       setNewTitle('')
       setNewDesc('')
       setShowForm(false)
@@ -74,9 +74,11 @@ export default function LivePage() {
     )
   }
 
-  const liveSessions = sessions.filter(s => s.status === 'live')
-  const scheduled = sessions.filter(s => s.status === 'scheduled')
-  const past = sessions.filter(s => s.status === 'ended')
+  // Host controls only for this professional's own sessions
+  const own = sessions.filter(s => s.is_mine)
+  const liveSessions = own.filter(s => s.status === 'live')
+  const scheduled = own.filter(s => s.status === 'scheduled')
+  const past = own.filter(s => s.status === 'ended')
 
   return (
     <div className="space-y-6">
@@ -155,7 +157,7 @@ export default function LivePage() {
         </section>
       )}
 
-      {!loading && sessions.length === 0 && !showForm && (
+      {!loading && own.length === 0 && !showForm && (
         <div className="flex flex-col items-center justify-center py-16 gap-4">
           <div className="w-16 h-16 rounded-2xl bg-brand/20 flex items-center justify-center">
             <Radio size={28} className="text-brand" />

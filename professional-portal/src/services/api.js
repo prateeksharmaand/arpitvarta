@@ -72,7 +72,7 @@ export const professionalAPI = {
 }
 
 export const liveAPI = {
-  getSessions: () => api.get('/live/sessions'),
+  getSessions: () => api.get('/live/sessions', { params: { mine: 1 } }),
   createSession: (data) => api.post('/live/sessions', data),
   startSession: (id) => api.patch(`/live/sessions/${id}/start`),
   endSession: (id) => api.patch(`/live/sessions/${id}/end`),
