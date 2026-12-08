@@ -6,10 +6,11 @@ import '../theme/app_theme.dart';
 
 /// Page background: soft brand-tinted gradient with two blurred accent circles, and an
 /// optional two-line tagline at the bottom. [child] sits on top (already inside a SafeArea);
-/// screens add [AuthBackground.footerSpace] below their content so it ends above the tagline.
+/// The tagline sits below the (scrolling) content in the layout, never over it, so a tall form
+/// can't run into it; it is hidden while the keyboard is open.
 class AuthBackground extends StatelessWidget {
-  /// Space to leave under the content so the tagline stays visible.
-  static double footerSpace(BuildContext context) => 96;
+  /// Breathing room under the content, above the tagline.
+  static double footerSpace(BuildContext context) => 16;
   final Widget child;
   final String watermark; // kept for API compatibility; no longer drawn
   /// Two-line tagline shown at the bottom, e.g. ['Talk to Trusted', 'Professionals Anytime'].
@@ -33,9 +34,16 @@ class AuthBackground extends StatelessWidget {
       child: Stack(fit: StackFit.expand, children: [
         Positioned(top: -80, right: -80, child: IgnorePointer(child: blob(260, dark ? 0.14 : 0.18))),
         Positioned(bottom: -100, left: -90, child: IgnorePointer(child: blob(300, dark ? 0.12 : 0.16))),
-        if (tagline.isNotEmpty)
-          Positioned(left: 24, right: 24, bottom: 24, child: IgnorePointer(child: SafeArea(top: false, child: _Tagline(lines: tagline)))),
-        SafeArea(child: child),
+        SafeArea(
+          child: Column(children: [
+            Expanded(child: child),
+            if (tagline.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+                child: IgnorePointer(child: _Tagline(lines: tagline)),
+              ),
+          ]),
+        ),
       ]),
     );
   }
