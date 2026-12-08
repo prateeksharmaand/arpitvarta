@@ -13,6 +13,7 @@ const transcription = require('../utils/transcription');
 const coupons = require('../utils/coupons');
 const Sched = require('../utils/scheduledSessions');
 const { tx } = require('../utils/walletOps');
+const CX = require('../utils/contactExchange');
 
 const billingEngines = new Map(); // consultationId -> BillingEngine
 const activeRooms = new Map();    // consultationId -> { userId, professionalId, type }
@@ -825,6 +826,117 @@ function initSocket(io) {
       }
     });
 
+    // ─── CONTACT DETAILS ON REQUEST ─────────────────────────────
+    // Contact details never go through ordinary messages. The professional may
+    // ask for them (request_contact) and the client answers through the card
+    // (share_contact): only the fields asked for, once per request.
+    const postContactMessage = async (consultationId, senderRole, type, body, preview) => {
+      const c = await db.query(
+        'SELECT user_id, professional_id FROM consultations WHERE id = $1', [consultationId]
+      );
+      const msg = await db.query(
+        `INSERT INTO consultation_messages (consultation_id, sender_id, sender_type, message_type, content)
+         VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        [consultationId, userId, senderRole, type, JSON.stringify(body)]
+      );
+      if (c.rows.length) {
+        await saveMessage({
+          userId: c.rows[0].user_id,
+          professionalId: c.rows[0].professional_id,
+          consultationId,
+          senderId: userId,
+          senderRole,
+          message: JSON.stringify(body),
+          messageType: type,
+          preview,
+        }).catch(err => console.error('[contact] thread save failed:', err.message));
+      }
+      billingEngines.get(consultationId)?.resetActivity();
+      io.to(`consultation:${consultationId}`).emit('new_message', msg.rows[0]);
+    };
+    const contactError = (consultationId, message) =>
+      socket.emit('contact_error', { consultation_id: consultationId, message });
+
+    socket.on('request_contact', async ({ consultation_id, fields }) => {
+      try {
+        if (await partyOf(consultation_id) !== 'professional') return;
+        const wanted = CX.cleanFields(fields);
+        if (!wanted.length) return contactError(consultation_id, 'Choose phone number, email or both.');
+        const st = await db.query('SELECT status FROM consultations WHERE id = $1', [consultation_id]);
+        if (!['queued', 'active'].includes(st.rows[0]?.status)) {
+          return contactError(consultation_id, 'This consultation has ended.');
+        }
+        const prior = await db.query(
+          `SELECT content, message_type FROM consultation_messages
+            WHERE consultation_id = $1 AND message_type IN ('contact_request','contact_share')`,
+          [consultation_id]
+        );
+        const requests = prior.rows.filter(r => r.message_type === 'contact_request');
+        const answered = new Set(prior.rows.filter(r => r.message_type === 'contact_share')
+          .map(r => { try { return JSON.parse(r.content).rid; } catch { return null; } }));
+        if (requests.some(r => { try { return !answered.has(JSON.parse(r.content).rid); } catch { return false; } })) {
+          return contactError(consultation_id, 'You already asked — wait for the client to respond.');
+        }
+        if (requests.length >= CX.MAX_REQUESTS_PER_CONSULTATION) {
+          return contactError(consultation_id, 'You can ask for contact details at most 3 times per consultation.');
+        }
+        const rid = require('crypto').randomUUID();
+        await postContactMessage(consultation_id, 'professional', 'contact_request', { rid, fields: wanted }, CX.requestPreview(wanted));
+      } catch (err) {
+        console.error('[contact] request failed:', err.message);
+      }
+    });
+
+    socket.on('share_contact', async ({ consultation_id, rid, phone, email, declined, consent, consent_text }) => {
+      try {
+        if (await partyOf(consultation_id) !== 'user') return;
+        if (typeof rid !== 'string' || !rid) return;
+        const st = await db.query('SELECT status FROM consultations WHERE id = $1', [consultation_id]);
+        if (!['queued', 'active'].includes(st.rows[0]?.status)) {
+          return contactError(consultation_id, 'This consultation has ended.');
+        }
+        const rows = await db.query(
+          `SELECT content, message_type FROM consultation_messages
+            WHERE consultation_id = $1 AND message_type IN ('contact_request','contact_share')`,
+          [consultation_id]
+        );
+        const parse = (r) => { try { return JSON.parse(r.content); } catch { return {}; } };
+        const request = rows.rows.find(r => r.message_type === 'contact_request' && parse(r).rid === rid);
+        if (!request) return contactError(consultation_id, 'This request is no longer available.');
+        if (rows.rows.some(r => r.message_type === 'contact_share' && parse(r).rid === rid)) {
+          return contactError(consultation_id, 'You already answered this request.');
+        }
+
+        let body;
+        if (declined === true) {
+          body = { rid, declined: true };
+        } else {
+          const asked = parse(request).fields || [];
+          body = { rid };
+          if (asked.includes('phone') && phone != null && String(phone).trim()) {
+            const p = CX.cleanPhone(String(phone));
+            if (!p) return contactError(consultation_id, 'Enter a valid phone number.');
+            body.phone = p;
+          }
+          if (asked.includes('email') && email != null && String(email).trim()) {
+            const e = CX.cleanEmail(String(email));
+            if (!e) return contactError(consultation_id, 'Enter a valid email address.');
+            body.email = e;
+          }
+          if (!body.phone && !body.email) return contactError(consultation_id, 'Enter the details to share, or decline.');
+          // The client must agree to share for use outside the platform; record what they agreed to
+          if (consent !== true) return contactError(consultation_id, 'Please agree to the consent statement before sharing.');
+          body.consent = {
+            agreed_at: new Date().toISOString(),
+            text: typeof consent_text === 'string' && consent_text.trim() ? consent_text.trim().slice(0, 500) : CX.DEFAULT_CONSENT_TEXT,
+          };
+        }
+        await postContactMessage(consultation_id, 'user', 'contact_share', body, CX.sharePreview(body));
+      } catch (err) {
+        console.error('[contact] share failed:', err.message);
+      }
+    });
+
     // ─── TYPING INDICATORS ──────────────────────────────────────
     socket.on('typing_start', ({ consultation_id }) => {
       if (!inRoom(consultation_id)) return;
@@ -929,6 +1041,10 @@ function initSocket(io) {
       try {
         if (await blockedFromLive(session_id)) return socket.emit('error', { message: 'This live session is not available to you.', code: 'blocked' });
         // Amount must be a positive whole-rupee value (a negative "tip" would credit the sender)
+        if (message && detectContactInfo(String(message)).blocked) {
+          const check = detectContactInfo(String(message));
+          return socket.emit('message_blocked', { session_id, reason: 'contact_sharing', detected: check.detected, message: blockedMessageText(check.detected) });
+        }
         const tipAmount = Number(amount);
         if (!Number.isFinite(tipAmount) || tipAmount < 1 || tipAmount > 100000 || Math.round(tipAmount) !== tipAmount) {
           return socket.emit('error', { message: 'Enter a valid tip amount', code: 'invalid_amount' });

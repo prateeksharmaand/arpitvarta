@@ -5,6 +5,7 @@ import '../../services/chat_crypto.dart';
 import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
 import '../../widgets/voice_note.dart';
+import '../../widgets/contact_request.dart';
 import '../../widgets/secure_chat_notice.dart';
 import '../../widgets/app_shimmer.dart';
 
@@ -276,7 +277,18 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
 
     Widget bubbleContent;
-    if (type == 'e2e_audio' || type == 'audio') {
+    if (type == 'contact_request') {
+      final body = contactBody(content as String?);
+      bubbleContent = ContactRequestCard(
+        body: body,
+        professionalName: widget.professionalName,
+        answered: _messages.any((m) => m['message_type'] == 'contact_share' && contactBody((m['message'] ?? m['content']) as String?)['rid'] == body['rid']),
+        canAnswer: false,
+        onRespond: () {},
+      );
+    } else if (type == 'contact_share') {
+      bubbleContent = ContactShareCard(body: contactBody(content as String?));
+    } else if (type == 'e2e_audio' || type == 'audio') {
       bubbleContent = VoiceNoteBubble(
         payloadJson: type == 'e2e_audio' ? content : null,
         url: type == 'audio' ? content : null,

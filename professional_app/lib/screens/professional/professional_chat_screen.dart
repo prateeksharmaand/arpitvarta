@@ -15,6 +15,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/sound_service.dart';
 import '../../utils/block_user.dart';
 import '../../utils/contact_filter.dart';
+import '../../widgets/contact_request.dart';
 
 class ProfessionalChatScreen extends StatefulWidget {
   final String consultationId;
@@ -158,6 +159,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     SocketService.instance.off('peer_typing');
     SocketService.instance.off('consultation_ended');
     SocketService.instance.off('message_blocked');
+    SocketService.instance.off('contact_error');
     SocketService.instance.off('e2e_key_stale');
     _recorder.dispose();
     _ctrl.dispose();
@@ -172,7 +174,9 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     socket.on('new_message', (data) {
       if (!mounted) return;
       final msg = Map<String, dynamic>.from(data as Map);
-      if (msg['sender_type'] == 'professional') return;
+      final type = msg['message_type'] ?? msg['type'];
+      // Own messages are shown when sent — except contact requests, which only the server creates
+      if (msg['sender_type'] == 'professional' && type != 'contact_request') return;
       final normalized = {...msg, 'type': msg['message_type'] ?? msg['type'] ?? 'text'};
       _cubit.addMessage(normalized);
       SoundService.instance.playMessage(); // Settings → Sounds & vibration
@@ -191,6 +195,10 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     socket.on('e2e_key_stale', (_) async {
       await _cubit.onKeyStale();
       if (mounted) setState(() {});
+    });
+    socket.on('contact_error', (data) {
+      if (!mounted) return;
+      _showRuleSnack((data is Map ? data['message'] : null) as String? ?? 'Could not send the request.');
     });
     socket.on('message_blocked', (data) {
       if (!mounted) return;
@@ -286,6 +294,13 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     _scrollBottom();
   }
 
+  Future<void> _requestContact() async {
+    if (_cubit.state.isEnded) return;
+    final fields = await pickContactFields(context);
+    if (fields == null || fields.isEmpty || !mounted) return;
+    SocketService.instance.emit('request_contact', {'consultation_id': widget.consultationId, 'fields': fields});
+  }
+
   void _showImageOptions() {
     if (_cubit.state.isEnded) return;
     showModalBottomSheet(
@@ -298,7 +313,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-              const Text('Send Image', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const Text('Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
                 leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.photo_library, color: Colors.white)),
@@ -320,6 +335,12 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                   },
                 ),
                 onTap: () { Navigator.pop(context); _pickAndSendImage(ImageSource.camera); },
+              ),
+              ListTile(
+                leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.contact_phone_outlined, color: Colors.white)),
+                title: const Text('Request contact details'),
+                subtitle: const Text('Ask the client for their phone number or email'),
+                onTap: () { Navigator.pop(context); _requestContact(); },
               ),
             ]),
           ),
@@ -407,8 +428,20 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                   PopupMenuButton<String>(
                     icon: Icon(Icons.more_vert, color: context.clr.txtPrimary),
                     color: context.clr.card,
-                    onSelected: (v) { if (v == 'block') _blockUser(); },
+                    onSelected: (v) {
+                      if (v == 'block') _blockUser();
+                      if (v == 'contact') _requestContact();
+                    },
                     itemBuilder: (_) => [
+                      if (!state.isEnded)
+                        PopupMenuItem(
+                          value: 'contact',
+                          child: Row(children: [
+                            Icon(Icons.contact_phone_outlined, color: context.clr.txtPrimary, size: 18),
+                            const SizedBox(width: 10),
+                            Text('Request contact details', style: TextStyle(color: context.clr.txtPrimary)),
+                          ]),
+                        ),
                       PopupMenuItem(
                         value: 'block',
                         child: Row(children: [
@@ -515,7 +548,14 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     );
 
     Widget content;
-    if (msgType == 'e2e_audio' || msgType == 'audio') {
+    if (msgType == 'contact_request') {
+      final body = contactBody(msg['content'] ?? msg['message']);
+      final answered = _cubit.state.messages.any((m) =>
+          (m['type'] ?? m['message_type']) == 'contact_share' && contactBody(m['content'] ?? m['message'])['rid'] == body['rid']);
+      content = ContactRequestCard(body: body, answered: answered);
+    } else if (msgType == 'contact_share') {
+      content = ContactShareCard(body: contactBody(msg['content'] ?? msg['message']));
+    } else if (msgType == 'e2e_audio' || msgType == 'audio') {
       content = VoiceNoteBubble(
         payloadJson: msgType == 'e2e_audio' ? (msg['content'] ?? msg['message']) as String? : null,
         url: msgType == 'audio' ? (msg['content'] ?? msg['message']) as String? : null,

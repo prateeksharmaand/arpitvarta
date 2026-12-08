@@ -17,6 +17,8 @@ import '../../widgets/encrypted_image.dart';
 import '../../widgets/voice_note.dart';
 import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
+import '../../widgets/contact_request.dart';
+import '../../providers/auth_provider.dart';
 import 'chat_history_screen.dart';
 
 class ChatMessage {
@@ -194,7 +196,8 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _socket.on('new_message', (data) {
-      if (data['sender_type'] != 'user') {
+      // Own messages are shown when sent — except contact shares, which only the server creates
+      if (data['sender_type'] != 'user' || data['message_type'] == 'contact_share') {
         final d = _decode(data['content'] as String?, (data['message_type'] ?? data['type'] ?? 'text') as String);
         _bloc.add(ChatMessageReceived(ChatMessage(
           id: data['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
@@ -280,6 +283,11 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     // Server-side safety net for the contact-details rule
+    _socket.on('contact_error', (data) {
+      if (!mounted) return;
+      final msg = (data is Map ? data['message'] : null) as String? ?? 'Could not share your details.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    });
     _socket.on('message_blocked', (data) {
       if (!mounted) return;
       final msg = (data is Map ? data['message'] : null) as String? ?? 'Message not sent.';
@@ -589,6 +597,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.off('session_time_warning');
     _socket.off('error');
     _socket.off('message_blocked');
+    _socket.off('contact_error');
     _socket.off('e2e_key_stale');
     _socket.reset();
     _bloc.close();
@@ -808,6 +817,29 @@ class _ChatScreenState extends State<ChatScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => _FullscreenImageScreen(url: imageUrl)));
   }
 
+  Future<void> _respondToContactRequest(Map<String, dynamic> body) async {
+    final cid = _bloc.state.consultationId;
+    if (cid == null) return;
+    final me = context.read<AuthProvider>().user;
+    final res = await showShareContactSheet(
+      context,
+      professionalName: widget.professional.displayName,
+      fields: List.from(body['fields'] as List? ?? const []),
+      phone: me?.phone,
+      email: me?.email,
+    );
+    if (res == null || !mounted) return;
+    _socket.emit('share_contact', {
+      'consultation_id': cid,
+      'rid': body['rid'],
+      if (res.declined) 'declined': true,
+      if (res.phone != null) 'phone': res.phone,
+      if (res.email != null) 'email': res.email,
+      if (!res.declined) 'consent': true,
+      if (res.consentText != null) 'consent_text': res.consentText,
+    });
+  }
+
   Widget _buildMessageBubble(ChatMessage msg) {
     if (msg.senderType == 'system') {
       return Padding(
@@ -833,7 +865,19 @@ class _ChatScreenState extends State<ChatScreen> {
     );
 
     Widget bubbleContent;
-    if (msg.type == 'e2e_audio' || msg.type == 'audio') {
+    if (msg.type == 'contact_request') {
+      final body = contactBody(msg.content);
+      final answered = _bloc.state.messages.any((m) => m.type == 'contact_share' && contactBody(m.content)['rid'] == body['rid']);
+      bubbleContent = ContactRequestCard(
+        body: body,
+        professionalName: widget.professional.displayName,
+        answered: answered,
+        canAnswer: !_bloc.state.isEnded && _bloc.state.consultationId != null,
+        onRespond: () => _respondToContactRequest(body),
+      );
+    } else if (msg.type == 'contact_share') {
+      bubbleContent = ContactShareCard(body: contactBody(msg.content));
+    } else if (msg.type == 'e2e_audio' || msg.type == 'audio') {
       bubbleContent = VoiceNoteBubble(
         payloadJson: msg.type == 'e2e_audio' ? msg.content : null,
         url: msg.type == 'audio' ? msg.content : null,

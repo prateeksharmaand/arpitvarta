@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import '../../widgets/contact_request.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
@@ -318,7 +319,15 @@ class _ProfessionalUserThreadScreenState extends State<ProfessionalUserThreadScr
     );
 
     Widget bubbleChild;
-    if (type == 'e2e_audio' || type == 'audio') {
+    if (type == 'contact_request') {
+      final body = contactBody(content);
+      bubbleChild = ContactRequestCard(
+        body: body,
+        answered: _messages.any((m) => m['message_type'] == 'contact_share' && contactBody(m['message'] ?? m['content'])['rid'] == body['rid']),
+      );
+    } else if (type == 'contact_share') {
+      bubbleChild = ContactShareCard(body: contactBody(content));
+    } else if (type == 'e2e_audio' || type == 'audio') {
       bubbleChild = VoiceNoteBubble(
         payloadJson: type == 'e2e_audio' ? content as String : null,
         url: type == 'audio' ? content as String : null,

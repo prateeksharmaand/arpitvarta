@@ -11,6 +11,7 @@ import { setPageMeta } from '../lib/demo'
 import { useChatUnlock } from '../lib/useChatUnlock'
 import EncryptedImage from '../lib/EncryptedImage'
 import { VoiceNote, useVoiceRecorder, fmtDuration } from '../lib/VoiceNote'
+import { ContactRequestCard, ContactShareCard, contactBody } from '../components/chat/ContactRequest'
 
 function formatTime(totalSeconds) {
   const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0')
@@ -56,7 +57,7 @@ export default function Chat() {
   }, [])
 
   const {
-    status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, sendVoiceNote, notice, endToEnd, setTyping, endConsultation,
+    status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, sendVoiceNote, respondContact, notice, endToEnd, setTyping, endConsultation,
   } = useConsultation({ professionalId: id, type: 'chat', enabled: unlocked })
 
   useEffect(() => {
@@ -235,6 +236,21 @@ export default function Chat() {
             )}
             {messages.map((msg, i) => {
               const own = isOwnMessage(msg)
+              if (msg.type === 'contact_request') {
+                const body = contactBody(msg.content)
+                return (
+                  <ContactRequestCard
+                    key={msg.id || i}
+                    body={body}
+                    professionalName={professional?.name || 'Your professional'}
+                    answered={messages.some((m) => m.type === 'contact_share' && contactBody(m.content).rid === body.rid)}
+                    canAnswer={status === 'active'}
+                    user={user}
+                    onRespond={respondContact}
+                  />
+                )
+              }
+              if (msg.type === 'contact_share') return <ContactShareCard key={msg.id || i} body={contactBody(msg.content)} />
               return (
                 <div
                   key={msg.id || i}

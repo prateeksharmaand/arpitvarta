@@ -92,6 +92,7 @@ export function useConsultation({ professionalId, type, enabled = true }) {
     })
 
     socket.on('message_blocked', (data) => setNotice(data?.message || 'Message not sent.'))
+    socket.on('contact_error', (data) => setNotice(data?.message || 'Could not share your details.'))
 
     socket.on('peer_typing', (data) => {
       setPeerTyping(!!data?.typing)
@@ -181,6 +182,12 @@ export function useConsultation({ professionalId, type, enabled = true }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** Answers a professional's contact request: { rid, phone?, email?, consent, consent_text } or { rid, declined: true }. */
+  const respondContact = useCallback((data) => {
+    if (!socketRef.current || !consultationIdRef.current) return
+    socketRef.current.emit('share_contact', { consultation_id: consultationIdRef.current, ...data })
+  }, [])
+
   const setTyping = useCallback((typing) => {
     if (!socketRef.current || !consultationIdRef.current) return
     socketRef.current.emit(typing ? 'typing_start' : 'typing_stop', {
@@ -205,6 +212,7 @@ export function useConsultation({ professionalId, type, enabled = true }) {
     sendMessage,
     sendImage,
     sendVoiceNote,
+    respondContact,
     notice,
     endToEnd: !!peerKey,
     setTyping,

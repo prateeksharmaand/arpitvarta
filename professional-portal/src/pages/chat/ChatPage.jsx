@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square, Mic, Trash2 } from 'lucide-react'
+import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square, Mic, Trash2, Contact } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { professionalAPI } from '../../services/api'
 import { getSocket } from '../../services/socket'
@@ -13,12 +13,14 @@ import { detectContactInfo, blockedMessageText } from '../../lib/contactFilter'
 import { track } from '../../lib/analytics'
 import CallScreen from '../call/CallScreen'
 import NoConsultations from './NoConsultations'
+import { RequestContactDialog, ContactRequestCard, ContactShareCard, contactBody } from './ContactRequest'
 
 export default function ChatPage() {
   const [consultations, setConsultations] = useState([])
   const [selected, setSelected] = useState(null)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
+  const [askContact, setAskContact] = useState(false)
   const [loading, setLoading] = useState(true)
   const [incomingRequest, setIncomingRequest] = useState(null)
   const [showGreetings, setShowGreetings] = useState(false)
@@ -319,6 +321,8 @@ export default function ChatPage() {
         }
       }
       const onBlocked = (data) => setNotice(data?.message || 'Message not sent.')
+      const onContactError = (data) => { if (data?.consultation_id === selected.id) toast.error(data?.message || 'Could not send the request') }
+      socket.on('contact_error', onContactError)
       socket.on('new_message', handler)
       socket.on('e2e_key_stale', onStale)
       socket.on('message_blocked', onBlocked)
@@ -327,6 +331,7 @@ export default function ChatPage() {
         socket.off('new_message', handler)
         socket.off('e2e_key_stale', onStale)
         socket.off('message_blocked', onBlocked)
+        socket.off('contact_error', onContactError)
       }
     }
     return () => { live = false }
@@ -448,6 +453,21 @@ export default function ChatPage() {
                 {Math.round((selected.duration_seconds || 0) / 60)}m
               </div>
               {selected.status === 'active' && (
+                <button onClick={() => setAskContact(true)} title="Ask the client for their phone number or email"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand/15 text-brand hover:bg-brand/25 transition-colors text-xs font-medium">
+                  <Contact size={12} /> Request contact
+                </button>
+              )}
+              {askContact && (
+                <RequestContactDialog
+                  onClose={() => setAskContact(false)}
+                  onSend={(fields) => {
+                    setAskContact(false)
+                    getSocket()?.emit('request_contact', { consultation_id: selected.id, fields })
+                  }}
+                />
+              )}
+              {selected.status === 'active' && (
                 <button onClick={endChat} disabled={ending}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-error/15 text-error hover:bg-error/25 transition-colors text-xs font-medium disabled:opacity-50">
                   <Square size={12} /> {ending ? 'Ending…' : 'End chat'}
@@ -484,7 +504,15 @@ export default function ChatPage() {
             {messages.length === 0 && !showGreetings && (
               <p className="text-text-muted text-sm text-center py-8">No messages yet</p>
             )}
-            {messages.map((m, idx) => (
+            {messages.map((m, idx) => (m.type === 'contact_request' || m.type === 'contact_share') ? (
+              <div key={m.id} className={`flex ${m.sender_type === 'professional' ? 'justify-end' : 'justify-start'} animate-message-in`}>
+                {m.type === 'contact_request'
+                  ? <ContactRequestCard
+                      body={contactBody(m.content || m.message)}
+                      answered={messages.some(x => x.type === 'contact_share' && contactBody(x.content || x.message).rid === contactBody(m.content || m.message).rid)} />
+                  : <ContactShareCard body={contactBody(m.content || m.message)} />}
+              </div>
+            ) : (
               <div
                 key={m.id}
                 style={{ animationDelay: `${idx === messages.length - 1 ? 0 : 0}ms` }}

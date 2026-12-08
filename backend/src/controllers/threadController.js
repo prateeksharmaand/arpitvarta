@@ -82,7 +82,8 @@ exports.getMessages = async (req, res) => {
 };
 
 // Called internally when a message is sent (from socket handler)
-exports.saveMessage = async ({ userId, professionalId, consultationId, senderId, senderRole, message, messageType = 'text' }) => {
+// preview: what the chat list shows as the last message (defaults to the message itself)
+exports.saveMessage = async ({ userId, professionalId, consultationId, senderId, senderRole, message, messageType = 'text', preview }) => {
   const thread = await ensureThread(userId, professionalId);
 
   const { rows } = await db.query(
@@ -101,7 +102,7 @@ exports.saveMessage = async ({ userId, professionalId, consultationId, senderId,
          last_message_at = NOW(),
          unread_count = unread_count + $2
      WHERE id = $3`,
-    [message, isIncoming ? 1 : 0, thread.id]
+    [preview ?? message, isIncoming ? 1 : 0, thread.id]
   );
 
   return { ...rows[0], thread_id: thread.id };

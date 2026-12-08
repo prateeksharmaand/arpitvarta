@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { detectContactInfo, blockedMessageText } = require('../utils/contactFilter');
 const { recordEnd } = require('../utils/consultationEnd');
 const { clientNameSql, clientAvatarSql } = require('../utils/anonymity');
 
@@ -106,6 +107,11 @@ exports.submitReview = async (req, res) => {
     }
     if (review_text != null && String(review_text).length > 2000) {
       return res.status(400).json({ success: false, message: 'Review is too long (max 2000 characters)' });
+    }
+    // Reviews are public: no phone numbers / email addresses
+    if (review_text) {
+      const contact = detectContactInfo(String(review_text));
+      if (contact.blocked) return res.status(400).json({ success: false, code: 'contact_sharing', message: blockedMessageText(contact.detected) });
     }
     // Only someone who actually consulted this professional can review that session
     if (!consultation_id) return res.status(400).json({ success: false, message: 'consultation_id is required' });
