@@ -1,3 +1,4 @@
+import 'dart:io';
 import '../../widgets/sliding_indexed_stack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -109,7 +110,13 @@ class _MainScreenState extends State<MainScreen> {
       // Sits just above the home indicator: the bottom inset minus 14 px (34 → 20 on iPhones),
       // at least 8 px on phones without one
       child: Padding(
-        padding: EdgeInsets.only(bottom: (MediaQuery.viewPaddingOf(context).bottom - 14).clamp(8.0, 40.0)),
+        // iOS: tuck into the home-indicator area (inset minus 14). Android: stay fully above the
+        // system bar (3-button bar or gesture handle), so nothing is hidden behind it.
+        padding: EdgeInsets.only(
+          bottom: Platform.isIOS
+              ? (MediaQuery.viewPaddingOf(context).bottom - 14).clamp(8.0, 40.0)
+              : MediaQuery.viewPaddingOf(context).bottom + 8,
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           child: Container(

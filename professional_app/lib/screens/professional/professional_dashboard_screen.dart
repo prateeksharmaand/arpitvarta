@@ -59,7 +59,7 @@ class _ProfessionalDashboardView extends StatelessWidget {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text('Welcome, ${auth.user?.name?.split(' ').first ?? ''} ✨',
+                Text('Welcome, ${_greetingName(auth.user?.name)} ✨',
                   style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
                 Text('Performance Overview', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
               ],
@@ -297,4 +297,13 @@ class _ClientAvatar extends StatelessWidget {
       child: Image.network(url!, width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initial),
     );
   }
+}
+
+/// First name for the greeting, keeping a leading title: "Dr. Priya Sharma" -> "Dr. Priya".
+String _greetingName(String? name) {
+  final words = (name ?? '').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return '';
+  const titles = {'dr', 'dr.', 'prof', 'prof.', 'adv', 'adv.', 'ca', 'mr', 'mr.', 'ms', 'ms.', 'mrs', 'mrs.', 'er', 'er.'};
+  if (titles.contains(words.first.toLowerCase()) && words.length > 1) return '${words[0]} ${words[1]}';
+  return words.first;
 }
