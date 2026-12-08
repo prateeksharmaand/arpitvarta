@@ -14,6 +14,10 @@ import '../wallet/wallet_screen.dart';
 import '../consultation/chat_history_screen.dart';
 import '../../utils/invite_share.dart';
 import 'edit_profile_screen.dart';
+import '../../utils/join_professional.dart';
+import '../../widgets/interest_picker.dart';
+import '../../blocs/home/home_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class _InviteCard extends StatelessWidget {
   final String? name;
@@ -70,6 +74,64 @@ Future<void> _contactSupport(BuildContext context) async {
   if (!opened) messenger.showSnackBar(SnackBar(content: Text(fallback)));
 }
 
+/// The home screen's cubit, when the profile is opened from the main tabs.
+HomeCubit? _maybeHomeCubit(BuildContext context) {
+  try {
+    return context.read<HomeCubit>();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Anonymous mode: professionals see "Anonymous XXXX" and no photo instead of
+/// the user's name and picture (consultations, chats, reviews, community, live).
+class _AnonymousTile extends StatefulWidget {
+  const _AnonymousTile();
+
+  @override
+  State<_AnonymousTile> createState() => _AnonymousTileState();
+}
+
+class _AnonymousTileState extends State<_AnonymousTile> {
+  bool _saving = false;
+
+  Future<void> _set(bool value) async {
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<AuthProvider>().updateSettings({'anonymous_mode': value});
+      messenger.showSnackBar(SnackBar(content: Text(value
+          ? 'Anonymous mode is on. Professionals will not see your name or photo.'
+          : 'Anonymous mode is off. Professionals see your name and photo.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not change anonymous mode: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = context.watch<AuthProvider>().user?.anonymousMode ?? false;
+    return ListTile(
+      leading: Icon(on ? Icons.visibility_off_rounded : Icons.visibility_outlined, color: context.clr.accent, size: 22),
+      title: Text('Anonymous mode', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15)),
+      subtitle: Text(
+        on ? 'Professionals see you as "Anonymous"' : 'Hide your name and photo from professionals',
+        style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+      ),
+      trailing: _saving
+          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+          : Switch(
+              value: on,
+              activeThumbColor: context.clr.onAccent,
+              activeTrackColor: context.clr.accent,
+              onChanged: _set,
+            ),
+    );
+  }
+}
+
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -116,6 +178,8 @@ class ProfileScreen extends StatelessWidget {
               ),
             const SizedBox(height: 20),
             _InviteCard(name: user?.name),
+            const SizedBox(height: 12),
+            const JoinProfessionalCard(),
             const SizedBox(height: 20),
             _buildSection(context, s.account, cardColor, textMuted, [
               _buildTile(context, Icons.person_outline, s.editProfile, '', textMuted, accentColor,
@@ -128,6 +192,13 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
               _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen()))),
+              _buildTile(context, Icons.interests_outlined, 'Services I need',
+                  'Online professionals from these show first on Home', accentColor, accentColor,
+                  onTap: () async {
+                    final homeCubit = _maybeHomeCubit(context);
+                    if (await showInterestSheet(context)) homeCubit?.refresh();
+                  }),
+              const _AnonymousTile(),
               _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textMuted, accentColor,
                   onTap: () => _showPrivacyPolicy(context, cardColor, accentColor, textMuted)),
               _buildLanguageTile(context, s, accentColor, textMuted),

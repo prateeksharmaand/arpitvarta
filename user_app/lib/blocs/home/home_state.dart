@@ -35,6 +35,11 @@ class HomeLoaded extends HomeState {
   });
 
   double get walletBalance => double.tryParse('${dashboardData?['wallet_balance'] ?? 0}') ?? 0;
+  /// The services chosen at sign-up (from GET /dashboard)
+  List<int> get interestCategoryIds => ((dashboardData?['interest_category_ids'] as List?) ?? const [])
+      .map((e) => int.tryParse('$e')).whereType<int>().toList();
+  /// True when the online row is filtered to those services
+  bool get onlineForYou => dashboardData?['online_for_you'] == true;
   List<dynamic> get liveSessions => (dashboardData?['live_sessions'] as List?) ?? const [];
 
   HomeLoaded copyWith({

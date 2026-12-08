@@ -16,6 +16,7 @@ import { testimonials } from '../data/services'
 import { blogArticles } from '../data/blog'
 import { useFeatures } from '../lib/features'
 import { setPageMeta } from '../lib/demo'
+import { useAuth } from '../context/AuthContext'
 
 const examplePrompts = [
   'My landlord won’t return my security deposit',
@@ -80,6 +81,22 @@ export default function Home() {
       cancelled = true
     }
   }, [])
+
+  // Signed-in users who chose services at sign-up: who from those is online now
+  const { user } = useAuth()
+  const interestKey = (user?.interest_category_ids || []).join(',')
+  const [forYou, setForYou] = useState(null)
+  useEffect(() => {
+    if (!interestKey) { setForYou(null); return }
+    let cancelled = false
+    fetchProfessionals({ limit: 8, onlineOnly: true, categoryIds: interestKey.split(',') })
+      .then(({ list }) => { if (!cancelled) setForYou(list.map(normalizeProfessional)) })
+      .catch(() => { if (!cancelled) setForYou([]) })
+    return () => { cancelled = true }
+  }, [interestKey])
+  const interestNames = categories
+    .filter((c) => (user?.interest_category_ids || []).includes(c.id))
+    .map((c) => c.name)
 
   const blogTeasers = useMemo(() => blogArticles.slice(0, 4), [])
   const totalPros = categories.reduce((n, c) => n + (c.professional_count || 0), 0)
@@ -206,6 +223,22 @@ export default function Home() {
           ))}
         </div>
       </Reveal>
+
+      {/* Online now in the services the user chose */}
+      {interestKey && forYou?.length > 0 && (
+        <Reveal as="section" className="container-page pt-12 sm:pt-16">
+          <SectionHeading
+            eyebrow="Online for you"
+            title="Available right now"
+            subtitle={interestNames.length ? `Online ${interestNames.slice(0, 3).join(', ')}${interestNames.length > 3 ? ' and more' : ''}. Change your services in My Account.` : undefined}
+            actionLabel="Change services"
+            actionTo="/account"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 stagger-children">
+            {forYou.map((p) => <ProfessionalCard key={p.id} professional={p} />)}
+          </div>
+        </Reveal>
+      )}
 
       {/* Top professionals */}
       <Reveal as="section" className="container-page py-12 sm:py-16">

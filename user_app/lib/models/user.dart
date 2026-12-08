@@ -11,6 +11,10 @@ class User {
   final String role;
   final String subscriptionPlan;
   final String? createdAt;
+  /// Anonymous mode: professionals see "Anonymous XXXX" and no photo.
+  final bool anonymousMode;
+  /// The professional services (category ids) chosen at sign-up; drive the home page.
+  final List<int> interestCategoryIds;
 
   User({
     required this.id,
@@ -24,6 +28,8 @@ class User {
     this.role = 'user',
     this.subscriptionPlan = 'free',
     this.createdAt,
+    this.anonymousMode = false,
+    this.interestCategoryIds = const [],
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -39,6 +45,11 @@ class User {
       role: json['role'] ?? 'user',
       subscriptionPlan: json['subscription_plan'] ?? 'free',
       createdAt: json['created_at'],
+      anonymousMode: json['anonymous_mode'] == true,
+      interestCategoryIds: ((json['interest_category_ids'] as List?) ?? const [])
+          .map((e) => int.tryParse('$e'))
+          .whereType<int>()
+          .toList(),
     );
   }
 
@@ -46,6 +57,7 @@ class User {
     'id': id, 'email': email, 'name': name, 'avatar_url': avatarUrl,
     'phone': phone, 'gender': gender, 'date_of_birth': dateOfBirth,
     'city': city, 'role': role, 'subscription_plan': subscriptionPlan,
+    'anonymous_mode': anonymousMode, 'interest_category_ids': interestCategoryIds,
   };
 
   bool get isPremium => subscriptionPlan != 'free';

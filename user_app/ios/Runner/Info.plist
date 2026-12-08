@@ -2,10 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>counselapro</string>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CounselA uses the microphone for voice and video consultations with professionals.</string>
+	<string>CounselA uses the microphone for voice and video consultations and to record voice notes in chat.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>CounselA uses the camera for video consultations and to take your profile photo.</string>
+	<string>CounselA uses the camera for video consultations, your profile photo and photos you share in chat.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CounselA lets you share photos and documents with your professional in chat and set a profile photo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -72,10 +76,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>CounselA uses your camera for video consultations and to take photos you share in chat.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>CounselA uses your microphone for voice and video consultations.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CounselA lets you choose photos to share in chats and for your profile.</string>
 </dict>

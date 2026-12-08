@@ -50,12 +50,7 @@ const authLimiter = rateLimit({
   skipSuccessfulRequests: true, // only failed attempts count
   message: { success: false, message: 'Too many attempts. Please wait 15 minutes and try again.' },
 });
-const otpLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
-  message: { success: false, message: 'Too many verification requests. Please try again in an hour.' },
-});
 app.use(['/api/auth/login', '/api/auth/register', '/api/admin/login', '/api/auth/change-password', '/api/auth/forgot-password', '/api/auth/reset-password'], authLimiter);
-app.use(['/api/hirings/send-otp', '/api/hirings/verify-otp'], otpLimiter);
 app.use(morgan('dev'));
 // Razorpay webhook needs the raw body for signature verification — must be before express.json()
 app.post('/api/wallet/razorpay-webhook', express.raw({ type: '*/*', limit: '1mb' }), require('./src/controllers/walletController').razorpayWebhook);
@@ -93,7 +88,7 @@ app.use('/api/agora', require('./src/routes/agora'));
 app.use('/api/withdrawal', require('./src/routes/withdrawal'));
 app.use('/api/consultations', require('./src/routes/consultations'));
 app.use('/api/admin', require('./src/routes/admin'));
-app.use('/api/hirings', require('./src/routes/hirings'));
+app.get('/api/onboarding', require('./src/controllers/onboardingController').listPublic);
 app.use('/api/coupons', require('./src/routes/coupons'));
 app.use('/api/scheduled-sessions', require('./src/routes/scheduledSessions'));
 app.use('/api/settings', require('./src/routes/settings'));

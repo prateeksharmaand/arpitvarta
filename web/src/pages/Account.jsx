@@ -6,7 +6,7 @@ import {
   UserRound, LogOut, Mail, CalendarDays, Wallet as WalletIcon, MessageCircle,
   History, Plus, Loader2, PhoneCall, ChevronRight, Sun, Sparkles, Lock,
   Users, Bell, Star, Trash2, Pencil, X, Video, Radio, Eye, Heart, MessageSquare,
-  BadgeCheck, Send,
+  BadgeCheck, Send, EyeOff, Shapes, BriefcaseBusiness,
 } from 'lucide-react'
 import { T, translateText } from '@i18n'
 import Card from '../components/ui/Card'
@@ -22,6 +22,7 @@ import {
 import { submitProfessionalReview } from '../lib/professionals'
 import { api, ApiError } from '../lib/api'
 import { setPageMeta } from '../lib/demo'
+import InterestPicker from '../components/account/InterestPicker'
 
 const tabs = [
   { id: 'profile', label: 'Profile', icon: UserRound, description: 'Your personal and contact details.' },
@@ -121,7 +122,102 @@ function ProfileTab({ user, onSaved }) {
           </div>
         </form>
       </Card>
+      <InterestsCard user={user} />
+      <AnonymousCard user={user} />
+      <Link to="/become-a-professional" className="card flex items-center gap-4 hover:border-brand/50 transition-colors">
+        <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><BriefcaseBusiness size={20} /></div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold">Become a Professional</h3>
+          <p className="text-sm text-text-secondary mt-1">Are you an expert? Earn by consulting on CounselA.</p>
+        </div>
+        <ChevronRight size={18} className="text-text-muted" />
+      </Link>
     </div>
+  )
+}
+
+// Anonymous mode: professionals see "Anonymous XXXX" and no photo instead of
+// the user's name and picture (consultations, chats, reviews, community, live).
+function AnonymousCard({ user }) {
+  const { updateSettings } = useAuth()
+  const [saving, setSaving] = useState(false)
+  const on = !!user.anonymous_mode
+
+  async function toggle() {
+    setSaving(true)
+    try {
+      await updateSettings({ anonymous_mode: !on })
+      toast.success(!on ? 'Anonymous mode is on. Professionals will not see your name or photo.' : 'Anonymous mode is off.')
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not change anonymous mode.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card className="flex items-start gap-4">
+      <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><EyeOff size={20} /></div>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold">Anonymous mode</h3>
+        <p className="text-sm text-text-secondary mt-1">
+          {on
+            ? 'Professionals see you as “Anonymous” with no photo — in consultations, chats, reviews, community and live sessions.'
+            : 'Hide your name and photo from professionals. Our support team can still see your account.'}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="Anonymous mode"
+        disabled={saving}
+        onClick={toggle}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${on ? 'bg-brand' : 'bg-surface-light border border-border'}`}
+      >
+        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      </button>
+    </Card>
+  )
+}
+
+// The services the user needs (chosen at sign-up): Home shows online professionals from these first
+function InterestsCard({ user }) {
+  const { updateSettings } = useAuth()
+  const saved = user.interest_category_ids || []
+  const [selected, setSelected] = useState(saved)
+  const [saving, setSaving] = useState(false)
+  const dirty = selected.length !== saved.length || selected.some((id) => !saved.includes(id))
+
+  async function save() {
+    setSaving(true)
+    try {
+      const u = await updateSettings({ interest_category_ids: selected })
+      setSelected(u.interest_category_ids || [])
+      toast.success('Saved. Home now shows online professionals from these first.')
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not save.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex items-start gap-4 mb-4">
+        <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><Shapes size={20} /></div>
+        <div>
+          <h3 className="font-semibold">Services I need</h3>
+          <p className="text-sm text-text-secondary mt-1">The home page shows online professionals from these first.</p>
+        </div>
+      </div>
+      <InterestPicker selected={selected} onChange={setSelected} />
+      <div className="flex justify-end mt-4">
+        <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={save}>
+          {saving ? <Loader2 size={16} className="animate-spin" /> : null} Save
+        </button>
+      </div>
+    </Card>
   )
 }
 

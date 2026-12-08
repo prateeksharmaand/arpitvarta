@@ -69,7 +69,8 @@ export function AuthProvider({ children }) {
   }
 
   async function register(data) {
-    const res = await authAPI.register(data)
+    // Professional sign-up: no client wallet credit
+    const res = await authAPI.register({ ...data, account_type: 'professional' })
     const { user: userData, token } = res.data.data
     localStorage.setItem('token', token)
     localStorage.setItem('user', JSON.stringify(userData))

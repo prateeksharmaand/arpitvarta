@@ -235,7 +235,8 @@ export default function ProfessionalsPage() {
   const [professionals, setProfessionals] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState('');
+  // /professionals?status=pending opens straight on new sign-ups waiting for review
+  const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get('status') || '');
   const [loading, setLoading] = useState(false);
   const [ratesModal, setRatesModal] = useState(null);
   const [detail, setDetail] = useState(null);

@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { clientNameSql, clientAvatarSql } = require('../utils/anonymity');
 const { detectContactInfo, blockedMessageText } = require('../utils/contactFilter');
 const admin = require('firebase-admin');
 
@@ -260,7 +261,7 @@ exports.getCommunityPosts = async (req, res) => {
     const offset = (page - 1) * limit;
 
     let query = `
-      SELECT cp.*, u.name as author_name, u.avatar_url as author_avatar,
+      SELECT cp.*, ${clientNameSql('u')} as author_name, ${clientAvatarSql('u')} as author_avatar,
              a.display_name as professional_name, a.profession_title as professional_title, a.is_verified,
              EXISTS(SELECT 1 FROM post_likes pl WHERE pl.post_id = cp.id AND pl.user_id = $1) AS is_liked
       FROM community_posts cp
@@ -339,7 +340,7 @@ exports.toggleLike = async (req, res) => {
 exports.getComments = async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT pc.*, u.name as user_name, u.avatar_url as user_avatar
+      SELECT pc.*, ${clientNameSql('u')} as user_name, ${clientAvatarSql('u')} as user_avatar
       FROM post_comments pc JOIN users u ON pc.user_id = u.id
       WHERE pc.post_id = $1 ORDER BY pc.created_at ASC
     `, [req.params.post_id]);

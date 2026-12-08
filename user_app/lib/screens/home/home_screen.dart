@@ -250,7 +250,12 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 // Flexible + ellipsis so large system text can't push the buttons off-screen
                 Flexible(
-                  child: Text(s.onlineProfessionals, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(state.onlineForYou ? 'Online for you' : s.onlineProfessionals, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+                    // Chose services at sign-up, but none of those are online right now
+                    if (!state.onlineForYou && state.interestCategoryIds.isNotEmpty && professionals.isNotEmpty)
+                      Text('No one from your services is online — showing all', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: context.clr.txtMuted)),
+                  ]),
                 ),
                 Row(children: [
                   GestureDetector(

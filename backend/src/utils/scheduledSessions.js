@@ -62,7 +62,7 @@ async function broadcast(sessionId, event = 'scheduled_session_updated') {
 async function getDetail(id) {
   const r = await db.query(
     `SELECT s.*, a.display_name AS professional_name, a.avatar_url AS professional_avatar, a.user_id AS professional_user_id,
-            u.name AS user_name
+            u.name AS user_name, u.anonymous_mode AS user_anonymous
      FROM scheduled_sessions s
      LEFT JOIN professionals a ON a.id = s.professional_id
      JOIN users u ON u.id = s.user_id

@@ -62,12 +62,27 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> _silentRefresh() async {
     if (isClosed || state is! HomeLoaded) return;
     try {
-      final data = await ApiService.getProfessionals(onlineOnly: true);
+      final (data, forYou) = await _fetchOnline();
       final current = state;
       if (!isClosed && current is HomeLoaded) {
-        emit(current.copyWith(onlineProfessionals: data.take(_maxShown).toList().cast<Professional>()));
+        emit(current.copyWith(
+          onlineProfessionals: data.take(_maxShown).toList().cast<Professional>(),
+          dashboardData: {...?current.dashboardData, 'online_for_you': forYou},
+        ));
       }
     } catch (_) {}
+  }
+
+  /// Online professionals in the user's chosen services, or everyone online when
+  /// none of those are (same rule as GET /dashboard). Returns (list, filtered?).
+  Future<(List<Professional>, bool)> _fetchOnline() async {
+    final current = state;
+    final interests = current is HomeLoaded ? current.interestCategoryIds : const <int>[];
+    if (interests.isNotEmpty) {
+      final mine = await ApiService.getProfessionals(onlineOnly: true, categoryIds: interests);
+      if (mine.isNotEmpty) return (mine, true);
+    }
+    return (await ApiService.getProfessionals(onlineOnly: true), false);
   }
 
   @override
@@ -107,8 +122,9 @@ class HomeCubit extends Cubit<HomeState> {
     if (current is HomeLoaded) {
       emit(current.copyWith(professionalsRefreshing: true));
       try {
-        final data = await ApiService.getProfessionals(onlineOnly: true);
+        final (data, forYou) = await _fetchOnline();
         emit(current.copyWith(
+          dashboardData: {...?current.dashboardData, 'online_for_you': forYou},
           onlineProfessionals: data.take(_maxShown).toList(),
           professionalsRefreshing: false,
         ));

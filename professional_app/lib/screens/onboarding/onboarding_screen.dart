@@ -1,55 +1,20 @@
 import 'dart:math';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/onboarding_content.dart';
 import '../../theme/app_theme.dart';
 import '../auth/login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  /// Slides from Admin → App Onboarding (loaded on the splash screen); the
+  /// built-in slides when none are given.
+  final List<OnboardingSlide>? slides;
+  const OnboardingScreen({super.key, this.slides});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
-
-class _OnboardingData {
-  final String icon;
-  final String title;
-  final String subtitle;
-  final List<String> symbols;
-  final List<String> pills;
-
-  const _OnboardingData({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.symbols,
-    required this.pills,
-  });
-}
-
-const _pages = [
-  _OnboardingData(
-    icon: '💼',
-    title: 'Your Expertise,\nOnline',
-    subtitle: 'Doctor, lawyer, CA, coach, tutor or any other expert — turn your skills into a flexible online practice on CounselA.',
-    symbols: ['🩺', '⚖️', '📊', '💰', '🧠', '🎯', '📚', '🏋️', '💻', '📈', '🏠', '🐾'],
-    pills: ['Any profession', 'Verified badge', 'Your rates'],
-  ),
-  _OnboardingData(
-    icon: '💬',
-    title: 'Connect &\nConsult Instantly',
-    subtitle: 'Receive consultation requests via live chat or voice call. Set your own availability and earn on your schedule.',
-    symbols: ['💬', '📞', '🎥', '✅', '⏱️', '🔒', '⭐', '💳', '📄', '🗂️', '🤝', '✦'],
-    pills: ['Live Chat', 'Voice Call', 'Earn per minute'],
-  ),
-  _OnboardingData(
-    icon: '💰',
-    title: 'Grow Your\nPractice',
-    subtitle: 'Build your reputation, go live to reach thousands, earn per minute, and track your earnings in one place.',
-    symbols: ['📈', '💰', '⭐', '🏆', '📣', '🎙️', '💡', '🚀', '🤝', '🎯', '📅', '✦'],
-    pills: ['Earn Per Minute', 'Go Live', 'Track Earnings'],
-  ),
-];
 
 // Every page reserves the same space for each block, so the icon, title and
 // pills sit at identical positions on every page no matter how many lines the
@@ -65,6 +30,8 @@ const double _pillsBox = 76; // room for two rows of pills
 
 class _OnboardingScreenState extends State<OnboardingScreen> with TickerProviderStateMixin {
   final _pageController = PageController();
+  late final List<OnboardingSlide> _pages =
+      (widget.slides?.isNotEmpty ?? false) ? widget.slides! : OnboardingContent.builtIn;
   late final AnimationController _bgAnimController;
   late final AnimationController _introController; // one-time entrance fade only
   int _currentPage = 0;
@@ -152,7 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               child: Stack(
                 children: [
                   RepaintBoundary(
-                    child: _BackgroundSymbols(page: page, rotation: _bgAnimController, accentColor: accent),
+                    child: _BackgroundSymbols(pages: _pages, page: page, rotation: _bgAnimController, accentColor: accent),
                   ),
                   FadeTransition(
                     opacity: CurvedAnimation(parent: _introController, curve: Curves.easeOut),
@@ -204,26 +171,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 }
 
 class _BackgroundSymbols extends StatelessWidget {
+  final List<OnboardingSlide> pages;
   final double page;
   final Animation<double> rotation;
   final Color accentColor;
 
-  const _BackgroundSymbols({required this.page, required this.rotation, required this.accentColor});
+  const _BackgroundSymbols({required this.pages, required this.page, required this.rotation, required this.accentColor});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // In light mode use a darker shade of accent; in dark mode use accent directly
     final symbolColor = isDark ? accentColor : Color.lerp(accentColor, const Color(0xFF0F172A), 0.4)!;
-    final i = page.floor().clamp(0, _pages.length - 1);
-    final j = (i + 1).clamp(0, _pages.length - 1);
+    final i = page.floor().clamp(0, pages.length - 1);
+    final j = (i + 1).clamp(0, pages.length - 1);
     return AnimatedBuilder(
       animation: rotation,
       builder: (_, __) => CustomPaint(
         size: MediaQuery.of(context).size,
         painter: _SymbolsPainter(
-          from: _pages[i].symbols,
-          to: _pages[j].symbols,
+          from: pages[i].symbols,
+          to: pages[j].symbols,
           blend: page - i,
           rotation: rotation.value * 2 * pi,
           color: symbolColor,
@@ -234,7 +202,7 @@ class _BackgroundSymbols extends StatelessWidget {
 }
 
 class _OnboardingPage extends StatelessWidget {
-  final _OnboardingData data;
+  final OnboardingSlide data;
   final Color accentColor;
   final double offset;
 
@@ -263,7 +231,7 @@ class _OnboardingPage extends StatelessWidget {
                   offset: Offset(offset * width * 0.35, 0),
                   child: Transform.scale(
                     scale: 1 - distance * 0.15,
-                    child: SizedBox(height: _iconBox, child: Center(child: _IconWidget(accentColor: accentColor, icon: data.icon))),
+                    child: SizedBox(height: _iconBox, child: Center(child: _IconWidget(accentColor: accentColor, icon: data.icon, imageUrl: data.imageUrl))),
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -343,7 +311,8 @@ class _OnboardingPage extends StatelessWidget {
 class _IconWidget extends StatelessWidget {
   final Color accentColor;
   final String icon;
-  const _IconWidget({required this.accentColor, required this.icon});
+  final String? imageUrl;
+  const _IconWidget({required this.accentColor, required this.icon, this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -375,7 +344,14 @@ class _IconWidget extends StatelessWidget {
             border: Border.all(color: accentColor.withValues(alpha: 0.4), width: 1.5),
             boxShadow: [BoxShadow(color: accentColor.withValues(alpha: 0.25), blurRadius: 32, spreadRadius: 4)],
           ),
-          child: Center(child: Text(icon, style: const TextStyle(fontSize: 44))),
+          clipBehavior: Clip.antiAlias,
+          child: imageUrl == null
+              ? Center(child: Text(icon, style: const TextStyle(fontSize: 44)))
+              : CachedNetworkImage(
+                  imageUrl: imageUrl!,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => Center(child: Text(icon, style: const TextStyle(fontSize: 44))),
+                ),
         ),
       ],
     );

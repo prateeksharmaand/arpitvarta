@@ -257,14 +257,6 @@ flutter pub get
 flutter build apk --release --split-per-abi
 ```
 
-### Onboarding App
-
-```bash
-cd onboarding_app
-flutter pub get
-flutter build apk --release --split-per-abi
-```
-
 ### Keystore files (not in git)
 
 Create **new** upload keystores for the CounselA apps — do not reuse GrahVarta's signing keys:
@@ -290,7 +282,6 @@ Create a new Firebase project for CounselA and register `com.arpitvarta.user` an
 Required files (not in git):
 - `user_app/android/app/google-services.json`
 - `professional_app/android/app/google-services.json`
-- `onboarding_app/android/app/google-services.json`
 
 ### Push Notifications
 

@@ -73,8 +73,8 @@ class ApiService {
   }
 
   // ── Auth ──────────────────────────────────────────────────────
-  static Future<Map<String, dynamic>> register({required String email, required String password, required String name, String? phone, String? city}) async {
-    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'phone': phone, 'city': city}));
+  static Future<Map<String, dynamic>> register({required String email, required String password, required String name, String? phone, String? city, List<int> interestCategoryIds = const []}) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'phone': phone, 'city': city, 'interest_category_ids': interestCategoryIds}));
     return _handle(r);
   }
 
@@ -150,13 +150,14 @@ class ApiService {
   }
 
   // ── Professionals ───────────────────────────────────────────────
-  static Future<List<Professional>> getProfessionals({String? category, String? query, String? specialization, String? sort, bool? onlineOnly, int page = 1, int limit = 20}) async {
+  static Future<List<Professional>> getProfessionals({String? category, List<int>? categoryIds, String? query, String? specialization, String? sort, bool? onlineOnly, int page = 1, int limit = 20}) async {
     final params = <String, String>{'page': '$page', 'limit': '$limit'};
     if (category != null && category.isNotEmpty) params['category'] = category;
     if (query != null && query.trim().isNotEmpty) params['q'] = query.trim();
     if (specialization != null) params['specialization'] = specialization;
     if (sort != null) params['sort'] = sort;
     if (onlineOnly == true) params['online_only'] = 'true';
+    if (categoryIds != null && categoryIds.isNotEmpty) params['categories'] = categoryIds.join(',');
     final uri = Uri.parse('$baseUrl/professionals').replace(queryParameters: params);
     final r = await http.get(uri, headers: await _headers(auth: true));
     return ((await _handle(r))['data'] as List).map((e) => Professional.fromJson(e)).toList();

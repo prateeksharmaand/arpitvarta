@@ -8,6 +8,7 @@ import '../professional/professional_main_screen.dart';
 import '../professional/professional_setup_profile_screen.dart';
 import 'change_password_screen.dart';
 import 'forgot_password_screen.dart';
+import 'register_screen.dart';
 import '../../widgets/auth_ui.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -168,9 +169,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   AuthPrimaryButton(label: s.signIn, busy: auth.isLoading, onPressed: _login),
                   const SizedBox(height: 26),
                   AuthDividerText(
-                    child: Text('Accounts are created by CounselA', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                    child: Text('New to CounselA Pro?', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfessionalRegisterScreen())),
+                    icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+                    label: const Text('Join as a Professional', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: context.clr.accent,
+                      side: BorderSide(color: context.clr.accent.withValues(alpha: 0.6), width: 1.3),
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Text('Need help? support@arpitvarta.com', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
                 ]),
               ),

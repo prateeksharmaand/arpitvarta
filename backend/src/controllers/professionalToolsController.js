@@ -304,7 +304,7 @@ exports.getPerformance = async (req, res) => {
       db.query(
         `SELECT c.id, c.type, ${OUTCOME} AS outcome, c.end_reason, c.ended_by, c.created_at, c.started_at,
                 ${DURATION}::float AS seconds, c.professional_earning::float AS earned,
-                SPLIT_PART(COALESCE(u.name, 'User'), ' ', 1) AS user_name,
+                (CASE WHEN u.anonymous_mode THEN 'Anonymous' ELSE SPLIT_PART(COALESCE(u.name, 'User'), ' ', 1) END) AS user_name,
                 (SELECT COUNT(*) FROM consultation_messages m WHERE m.consultation_id = c.id AND m.sender_type IN ('user', 'professional'))::int AS messages
          FROM consultations c LEFT JOIN users u ON u.id = c.user_id
          WHERE c.professional_id = $1 AND c.created_at >= ${since}

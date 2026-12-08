@@ -17,6 +17,10 @@ class FeatureFlags {
   static final video = ValueNotifier<bool>(false);
   static bool get videoEnabled => video.value;
 
+  /// Store pages "Join as a Professional" opens when CounselA Pro is not installed.
+  static String proAppAndroidUrl = 'https://play.google.com/store/apps/details?id=com.arpitvarta.pro';
+  static String proAppIosUrl = '';
+
   static AppLifecycleListener? _lifecycle;
 
   static Future<void> init() async {
@@ -42,5 +46,7 @@ class FeatureFlags {
 
   static void _apply(Map<String, dynamic> d) {
     video.value = d['video_call_enabled'] == true;
+    if (d['pro_app_android_url'] is String && (d['pro_app_android_url'] as String).isNotEmpty) proAppAndroidUrl = d['pro_app_android_url'];
+    if (d['pro_app_ios_url'] is String) proAppIosUrl = d['pro_app_ios_url'];
   }
 }

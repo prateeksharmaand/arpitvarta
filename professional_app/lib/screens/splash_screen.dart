@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
+import '../services/onboarding_content.dart';
 import '../theme/app_theme.dart';
 import 'auth/login_screen.dart';
 import 'auth/change_password_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'professional/professional_main_screen.dart';
+import 'professional/professional_setup_profile_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -67,7 +69,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     Widget? dest;
     if (!onboardingDone) {
-      dest = const OnboardingScreen();
+      // Slides come from Admin → App Onboarding; loaded while the splash plays
+      dest = OnboardingScreen(slides: await OnboardingContent.load(timeout: const Duration(seconds: 3)));
     } else {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
@@ -76,7 +79,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       dest = !isLoggedIn
           ? const LoginScreen(isProfessionalMode: true)
           // Closed the app before setting a new password? That step is still mandatory.
-          : (auth.user?.mustChangePassword == true ? const ChangePasswordScreen() : const ProfessionalMainScreen());
+          : auth.user?.mustChangePassword == true
+              ? const ChangePasswordScreen()
+              // Signed up but closed the app before submitting the professional profile
+              : (auth.isProfessional ? const ProfessionalMainScreen() : const ProfessionalSetupProfileScreen());
     }
 
     // Always show splash for at least 3s total

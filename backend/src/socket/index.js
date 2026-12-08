@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const PlatformSettings = require('../utils/platformSettings');
+const { clientName, clientNameSql } = require('../utils/anonymity');
 const db = require('../config/database');
 const { BillingEngine } = require('./billingEngine');
 const { sendPushNotification } = require('../controllers/liveController');
@@ -216,10 +217,14 @@ function initSocket(io) {
       const token = socket.handshake.auth.token;
       if (!token) return next(new Error('No token'));
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const result = await db.query('SELECT id, name, role, is_banned, hold_until FROM users WHERE id = $1', [decoded.userId]);
+      const result = await db.query('SELECT id, name, role, is_banned, hold_until, anonymous_mode FROM users WHERE id = $1', [decoded.userId]);
       if (!result.rows.length) return next(new Error('User not found'));
       if (result.rows[0].is_banned) return next(new Error('Account locked'));
-      const { is_banned, hold_until, ...user } = result.rows[0];
+      const { is_banned, hold_until, anonymous_mode, ...user } = result.rows[0];
+      // Anonymous mode: everything this socket shows others (consultation requests,
+      // pushes to the professional, live chat and tips) uses the alias instead.
+      user.name = clientName({ ...user, anonymous_mode });
+      user.is_anonymous = anonymous_mode;
       socket.user = user;
       next();
     } catch {
@@ -261,7 +266,7 @@ function initSocket(io) {
 
           // Notify professional of any pending queued consultations
           const queued = await db.query(
-            `SELECT c.*, u.name as user_name FROM consultations c
+            `SELECT c.*, ${clientNameSql('u')} as user_name FROM consultations c
              JOIN users u ON c.user_id = u.id
              WHERE c.professional_id = $1 AND c.status = 'queued'`,
             [socket.professionalId]

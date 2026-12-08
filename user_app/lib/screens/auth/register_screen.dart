@@ -4,6 +4,7 @@ import '../../l10n/app_strings.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../home/main_screen.dart';
+import '../../widgets/interest_picker.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -19,7 +20,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
-  int _currentStep = 0;
+  int _currentStep = 0; // 0 account, 1 services needed, 2 contact details
+  Set<int> _interests = {};
   bool _obscurePassword = true;
 
   @override
@@ -40,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       name: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
       city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
+      interestCategoryIds: _interests.toList(),
     );
     if (!success || !mounted) return;
     Navigator.pushAndRemoveUntil(
@@ -70,7 +73,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Form(
                     key: _formKey,
-                    child: _currentStep == 0 ? _buildStep1(s) : _buildStep2(s),
+                    child: switch (_currentStep) { 0 => _buildStep1(s), 1 => _buildInterests(), _ => _buildStep2(s) },
                   ),
                 ),
               ),
@@ -88,18 +91,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         children: [
           IconButton(
             icon: Icon(Icons.arrow_back_ios, color: context.clr.txtPrimary),
-            onPressed: _currentStep == 0 ? () => Navigator.pop(context) : () => setState(() => _currentStep = 0),
+            onPressed: _currentStep == 0 ? () => Navigator.pop(context) : () => setState(() => _currentStep--),
           ),
           Expanded(
             child: Column(
               children: [
                 Text(
-                  _currentStep == 0 ? s.createAccount : s.birthDetails,
+                  switch (_currentStep) { 0 => s.createAccount, 1 => 'Services you need', _ => s.birthDetails },
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.clr.txtPrimary),
                 ),
                 const SizedBox(height: 6),
                 LinearProgressIndicator(
-                  value: _currentStep == 0 ? 0.5 : 1.0,
+                  value: (_currentStep + 1) / 3,
                   backgroundColor: context.clr.border,
                   color: context.clr.accent,
                   borderRadius: BorderRadius.circular(4),
@@ -166,6 +169,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Text(s.signIn, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)),
           ),
         ]),
+      ],
+    );
+  }
+
+  /// Which professional services the user is looking for: Home shows online
+  /// professionals from these first. Optional; changeable later in Profile.
+  Widget _buildInterests() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('What do you need help with?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        const SizedBox(height: 8),
+        Text('Pick one or more. We will show you professionals from these who are online now.', style: TextStyle(color: context.clr.txtSecondary)),
+        const SizedBox(height: 24),
+        InterestPicker(selected: _interests, onChanged: (v) => setState(() => _interests = v)),
+        const SizedBox(height: 32),
+        ElevatedButton(
+          onPressed: () {
+            if (_interests.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pick at least one service, or tap Skip')));
+              return;
+            }
+            setState(() => _currentStep = 2);
+          },
+          child: Text(context.s.continueText),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: () => setState(() { _interests = {}; _currentStep = 2; }),
+            child: Text(context.s.skipForNow, style: TextStyle(color: context.clr.txtSecondary)),
+          ),
+        ),
       ],
     );
   }

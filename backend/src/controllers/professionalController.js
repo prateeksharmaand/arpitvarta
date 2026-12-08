@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { recordEnd } = require('../utils/consultationEnd');
+const { clientNameSql, clientAvatarSql } = require('../utils/anonymity');
 
 const PUBLIC_FILTER = `(a.is_banned = FALSE OR a.is_banned IS NULL) AND a.status = 'approved'`;
 
@@ -17,6 +18,10 @@ exports.listProfessionals = async (req, res) => {
       // Accept a category slug or numeric id
       if (/^\d+$/.test(String(category))) where.push(`a.category_id = ${add(parseInt(category, 10))}`);
       else where.push(`c.slug = ${add(category)}`);
+    }
+    if (req.query.categories) {
+      const ids = String(req.query.categories).split(',').map(v => parseInt(v, 10)).filter(n => n > 0).slice(0, 20);
+      if (ids.length) where.push(`a.category_id = ANY(${add(ids)}::int[])`);
     }
     if (specialization) where.push(`${add(specialization)} = ANY(a.specializations)`);
     if (language) where.push(`${add(language)} = ANY(a.languages)`);
@@ -79,7 +84,8 @@ exports.getProfessional = async (req, res) => {
 exports.getProfessionalReviews = async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT ar.*, u.name as user_name
+      SELECT ar.*, (CASE WHEN ar.is_anonymous THEN 'Anonymous' ELSE ${clientNameSql('u')} END) as user_name,
+             (ar.is_anonymous OR u.anonymous_mode) AS is_anonymous
       FROM professional_reviews ar
       JOIN users u ON ar.user_id = u.id
       WHERE ar.professional_id = $1
@@ -137,7 +143,7 @@ exports.getConsultationHistory = async (req, res) => {
     const proResult = await db.query('SELECT id FROM professionals WHERE user_id = $1', [req.user.id]);
     if (!proResult.rows.length) return res.status(403).json({ success: false, message: 'Not a professional' });
     const result = await db.query(
-      `SELECT c.*, u.name as user_name, u.avatar_url as user_avatar_url FROM consultations c
+      `SELECT c.*, ${clientNameSql('u')} as user_name, ${clientAvatarSql('u')} as user_avatar_url FROM consultations c
        JOIN users u ON c.user_id = u.id
        WHERE c.professional_id = $1
        ORDER BY c.created_at DESC LIMIT 50`,
@@ -337,7 +343,7 @@ exports.listBlockedUsers = async (req, res) => {
     const proId = await myProfessionalId(req.user.id);
     if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
     const r = await db.query(
-      `SELECT b.user_id, b.reason, b.created_at, u.name AS user_name, u.avatar_url AS user_avatar
+      `SELECT b.user_id, b.reason, b.created_at, ${clientNameSql('u')} AS user_name, ${clientAvatarSql('u')} AS user_avatar
        FROM professional_blocked_users b JOIN users u ON u.id = b.user_id
        WHERE b.professional_id = $1 ORDER BY b.created_at DESC`,
       [proId]
@@ -405,7 +411,7 @@ exports.getConsultationTranscript = async (req, res) => {
     const proId = await myProfessionalId(req.user.id);
     if (!proId) return res.status(403).json({ success: false, message: 'Not a professional' });
     const c = await db.query(
-      `SELECT c.id, c.type, c.started_at, c.ended_at, c.duration_seconds, u.name AS user_name
+      `SELECT c.id, c.type, c.started_at, c.ended_at, c.duration_seconds, ${clientNameSql('u')} AS user_name
        FROM consultations c JOIN users u ON u.id = c.user_id
        WHERE c.id = $1 AND c.professional_id = $2`,
       [req.params.id, proId]
@@ -435,7 +441,7 @@ exports.getProfessionalDashboard = async (req, res) => {
                   SUM(professional_earning) as total_revenue
                 FROM consultations
                 WHERE professional_id = $1 AND status = 'completed'`, [pro.id]),
-      db.query(`SELECT c.*, u.name as user_name, u.avatar_url as user_avatar_url FROM consultations c JOIN users u ON c.user_id = u.id
+      db.query(`SELECT c.*, ${clientNameSql('u')} as user_name, ${clientAvatarSql('u')} as user_avatar_url FROM consultations c JOIN users u ON c.user_id = u.id
                 WHERE c.professional_id = $1 ORDER BY c.created_at DESC LIMIT 10`, [pro.id]),
       db.query(`SELECT DATE(c.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') as date, SUM(c.professional_earning) as daily_earning
                 FROM consultations c
@@ -489,7 +495,7 @@ exports.getProfessionalTransactions = async (req, res) => {
     const offset = (page - 1) * limit;
     const result = await db.query(`
       SELECT c.id, c.created_at, c.duration_seconds, c.professional_earning as amount,
-             c.type, u.name as user_name, u.avatar_url as user_avatar_url, 'credit' as type_label
+             c.type, ${clientNameSql('u')} as user_name, ${clientAvatarSql('u')} as user_avatar_url, 'credit' as type_label
       FROM consultations c JOIN users u ON c.user_id = u.id
       WHERE c.professional_id = $1 AND c.professional_earning > 0
       ORDER BY c.created_at DESC LIMIT $2 OFFSET $3
@@ -512,8 +518,8 @@ exports.getChatThreads = async (req, res) => {
         ct.user_id,
         ct.last_message,
         ct.last_message_at,
-        u.name AS user_name,
-        u.avatar_url AS user_avatar,
+        ${clientNameSql('u')} AS user_name,
+        ${clientAvatarSql('u')} AS user_avatar,
         EXISTS (SELECT 1 FROM professional_blocked_users b WHERE b.professional_id = ct.professional_id AND b.user_id = ct.user_id) AS is_blocked
       FROM chat_threads ct
       JOIN users u ON u.id = ct.user_id

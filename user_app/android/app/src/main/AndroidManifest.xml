@@ -77,6 +77,12 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- "Join as a Professional": check whether CounselA Pro is installed -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="counselapro"/>
+        </intent>
+        <package android:name="com.arpitvarta.pro"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

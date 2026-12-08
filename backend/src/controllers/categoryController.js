@@ -51,12 +51,22 @@ exports.getHome = async (req, res) => {
       LEFT JOIN categories c ON c.id = a.category_id
       WHERE a.status = 'approved' AND NOT COALESCE(a.is_banned, FALSE)`;
 
-    const [categories, topRated, online, live, wallet] = await Promise.all([
+    // Services the user said they need at sign-up: the online row shows those first
+    let interests = [];
+    if (req.user) {
+      const r = await db.query('SELECT interest_category_ids FROM users WHERE id = $1', [req.user.id]);
+      interests = r.rows[0]?.interest_category_ids || [];
+    }
+
+    const [categories, topRated, onlineAll, onlineMine, live, wallet] = await Promise.all([
       db.query(`SELECT c.*, COUNT(p.id) FILTER (WHERE p.status = 'approved') AS professional_count
                 FROM categories c LEFT JOIN professionals p ON p.category_id = c.id
                 WHERE c.is_active GROUP BY c.id ORDER BY c.sort_order`),
       db.query(`${proSelect} ORDER BY a.rating DESC, a.total_consultations DESC LIMIT 10`),
       db.query(`${proSelect} AND a.is_online ORDER BY a.rating DESC LIMIT 10`),
+      interests.length
+        ? db.query(`${proSelect} AND a.is_online AND a.category_id = ANY($1::int[]) ORDER BY a.rating DESC LIMIT 10`, [interests])
+        : Promise.resolve({ rows: [] }),
       db.query(`SELECT ls.*, a.display_name AS professional_name, a.avatar_url AS professional_avatar, a.profession_title
                 FROM live_sessions ls JOIN professionals a ON a.id = ls.professional_id
                 WHERE ls.status = 'live' ORDER BY ls.started_at DESC LIMIT 10`),
@@ -70,7 +80,11 @@ exports.getHome = async (req, res) => {
         wallet_balance: parseFloat(wallet.rows[0]?.balance || 0),
         categories: categories.rows.map(r => ({ ...r, professional_count: parseInt(r.professional_count, 10) })),
         top_rated: topRated.rows,
-        online_now: online.rows,
+        // Online professionals in the user's chosen services; everyone online when
+        // none of those are online right now (online_for_you says which it is).
+        online_now: onlineMine.rows.length ? onlineMine.rows : onlineAll.rows,
+        online_for_you: onlineMine.rows.length > 0,
+        interest_category_ids: interests,
         live_sessions: live.rows,
       },
     });

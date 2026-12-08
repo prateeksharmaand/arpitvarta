@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Video } from 'lucide-react';
+import { Video, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import PageHeader from '../components/PageHeader';
@@ -14,6 +14,27 @@ const SWITCHES = [
     off: 'Video is hidden in the apps and website, and new video requests and bookings are refused. Chat and voice calls are not affected.',
   },
 ];
+
+// Links the user app's "Join as a Professional" opens when CounselA Pro is not installed
+const LINKS = [
+  { key: 'pro_app_android_url', title: 'Professional app – Play Store link', placeholder: 'https://play.google.com/store/apps/details?id=com.arpitvarta.pro' },
+  { key: 'pro_app_ios_url', title: 'Professional app – App Store link', placeholder: 'https://apps.apple.com/app/id…' },
+];
+
+function LinkSetting({ title, placeholder, value, disabled, onSave }) {
+  const [text, setText] = useState(value || '');
+  useEffect(() => { setText(value || ''); }, [value]);
+  const dirty = text.trim() !== (value || '');
+  return (
+    <div>
+      <label className="text-xs text-text-secondary mb-1 block">{title}</label>
+      <div className="flex gap-2">
+        <input className="input flex-1" placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} />
+        <button className="btn-primary" disabled={disabled || !dirty} onClick={() => onSave(text.trim())}>Save</button>
+      </div>
+    </div>
+  );
+}
 
 function Toggle({ checked, disabled, onChange }) {
   return (
@@ -75,6 +96,18 @@ export default function SettingsPage() {
             </div>
           );
         })}
+        <div className="bg-card border border-border rounded-2xl p-5 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><Smartphone size={20} /></div>
+          <div className="flex-1 min-w-0 space-y-3">
+            <div>
+              <p className="text-text-primary font-semibold">Join as a Professional</p>
+              <p className="text-sm text-text-secondary mt-1">The user app opens CounselA Pro when it is installed, otherwise these store pages. Leave the App Store link empty until the iOS app is published.</p>
+            </div>
+            {LINKS.map(l => (
+              <LinkSetting key={l.key} {...l} value={values?.[l.key]} disabled={!values || saving === l.key} onSave={v => change(l.key, v)} />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

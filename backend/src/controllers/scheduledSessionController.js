@@ -3,6 +3,7 @@ const platformSettings = require('../utils/platformSettings');
 const coupons = require('../utils/coupons');
 const { debit, tx, bookingNo, InsufficientBalanceError } = require('../utils/walletOps');
 const S = require('../utils/scheduledSessions');
+const { clientName } = require('../utils/anonymity');
 
 const MIN_LEAD_MINUTES = parseInt(process.env.SCHEDULED_MIN_LEAD_MIN || '60', 10);   // book at least 1 h ahead
 const MAX_AHEAD_DAYS = parseInt(process.env.SCHEDULED_MAX_AHEAD_DAYS || '30', 10);
@@ -201,7 +202,9 @@ exports.cancelByUser = async (req, res) => {
 /** What a professional may see: no contact details; notes only once assigned. */
 function forProfessional(s, proId) {
   const mine = s.professional_id === proId;
-  const firstName = String(s.user_name || '').split(' ')[0] || 'User';
+  const firstName = s.user_anonymous
+    ? clientName({ id: s.user_id, anonymous_mode: true })
+    : (String(s.user_name || '').split(' ')[0] || 'User');
   return {
     id: s.id,
     booking_no: s.booking_no,
@@ -232,7 +235,7 @@ exports.listOpenForProfessional = async (req, res) => {
     const pro = await professionalFor(req.user.id);
     if (!pro) return res.status(403).json({ success: false, message: 'Not a professional' });
     const r = await db.query(
-      `SELECT s.*, u.name AS user_name FROM scheduled_sessions s JOIN users u ON u.id = s.user_id
+      `SELECT s.*, u.name AS user_name, u.anonymous_mode AS user_anonymous FROM scheduled_sessions s JOIN users u ON u.id = s.user_id
        WHERE s.status = 'open' AND s.scheduled_at > NOW()
          AND NOT EXISTS (SELECT 1 FROM professional_blocked_users b WHERE b.professional_id = $1 AND b.user_id = s.user_id)
        ORDER BY s.scheduled_at ASC LIMIT 200`,
@@ -252,7 +255,7 @@ exports.listMineForProfessional = async (req, res) => {
     if (!pro) return res.status(403).json({ success: false, message: 'Not a professional' });
     const past = req.query.scope === 'past';
     const r = await db.query(
-      `SELECT s.*, u.name AS user_name FROM scheduled_sessions s JOIN users u ON u.id = s.user_id
+      `SELECT s.*, u.name AS user_name, u.anonymous_mode AS user_anonymous FROM scheduled_sessions s JOIN users u ON u.id = s.user_id
        WHERE s.professional_id = $1 AND ${past ? "s.status NOT IN ('assigned','in_progress')" : "s.status IN ('assigned','in_progress')"}
        ORDER BY s.scheduled_at ${past ? 'DESC' : 'ASC'} LIMIT 200`,
       [pro.id]

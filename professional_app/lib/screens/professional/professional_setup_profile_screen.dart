@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/feature_flags.dart';
 import 'professional_main_screen.dart';
+import '../auth/login_screen.dart';
 
 const _languages = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati', 'Punjabi', 'Urdu', 'Odia'];
 
@@ -170,6 +171,18 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
         backgroundColor: context.clr.surface,
         title: Text(_isEdit ? 'Edit Profile' : 'Setup Professional Profile', style: TextStyle(color: context.clr.txtPrimary)),
         iconTheme: IconThemeData(color: context.clr.txtPrimary),
+        actions: [
+          // New sign-ups land here first: let them leave with another account
+          if (!_isEdit)
+            TextButton(
+              onPressed: () async {
+                await context.read<AuthProvider>().logout();
+                if (!context.mounted) return;
+                Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+              },
+              child: const Text('Sign out'),
+            ),
+        ],
       ),
       body: Form(
         key: _formKey,
@@ -178,6 +191,25 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!_isEdit) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: context.clr.accent.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: context.clr.accent.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.verified_outlined, color: context.clr.accent),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(
+                      'Tell clients about your practice. Our team verifies your details (usually within 24–48 hours), then you can go online and start earning.',
+                      style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.4),
+                    )),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+              ],
               _section('Your Profession', [
                 DropdownButtonFormField<int>(
                   value: _categoryId,

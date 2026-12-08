@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
+import '../services/onboarding_content.dart';
 import '../theme/app_theme.dart';
 import 'auth/login_screen.dart';
 import 'home/main_screen.dart';
@@ -67,7 +68,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     Widget? dest;
     if (!onboardingDone) {
-      dest = const OnboardingScreen();
+      // Slides come from Admin → App Onboarding; loaded while the splash plays
+      dest = OnboardingScreen(slides: await OnboardingContent.load(timeout: const Duration(seconds: 3)));
     } else {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();

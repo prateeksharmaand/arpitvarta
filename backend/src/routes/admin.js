@@ -39,8 +39,7 @@ const SECTION_PERMISSIONS = [
   ['/wallet', 'transactions'],
   ['/community', 'community'],
   ['/notifications', 'notifications'],
-  ['/hirings', 'hirings'],
-  ['/agent-messages', 'hirings'],
+  ['/onboarding-slides', 'onboarding'],
   ['/recharge-offers', 'recharge_offers'],
   ['/moderation', 'moderation'],
   ['/coupons', 'coupons'],
@@ -129,18 +128,12 @@ router.post('/notifications/segment', [
   body('body').trim().notEmpty().withMessage('Message is required'),
 ], validate, ctrl.sendSegmentedNotification);
 
-const hiringCtrl = require('../controllers/hiringController');
-router.get('/hirings', hiringCtrl.listApplications);
-router.patch('/hirings/:id', hiringCtrl.updateStatus);
-router.put('/hirings/:id/profile', hiringCtrl.updateProfile);
-router.post('/hirings/:id/activate-as-professional', hiringCtrl.activateAsProfessional);
-router.post('/hirings/:id/resend-email', hiringCtrl.resendWelcomeEmail);
-router.post('/hirings/:id/reset-password', hiringCtrl.resetPassword);
-
-// Agent "Write to Us" messages (Hirings permission)
-const agentMessages = require('../controllers/agentMessageController');
-router.get('/agent-messages', agentMessages.adminList);
-router.patch('/agent-messages/:id', agentMessages.adminUpdate);
+// App onboarding slides (shown before sign-in in the user and professional apps)
+const onboarding = require('../controllers/onboardingController');
+router.get('/onboarding-slides', onboarding.adminList);
+router.post('/onboarding-slides', onboarding.adminCreate);
+router.put('/onboarding-slides/:id', onboarding.adminUpdate);
+router.delete('/onboarding-slides/:id', onboarding.adminDelete);
 
 // Recharge Offers Management
 const walletCtrl = require('../controllers/walletController');

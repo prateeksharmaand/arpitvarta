@@ -3,13 +3,14 @@
 // profile/reviews are public (no auth required to browse).
 import { api } from './api'
 
-export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnly, category, q, city } = {}) {
+export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnly, category, categoryIds, q, city } = {}) {
   const params = new URLSearchParams()
   params.set('page', String(page))
   params.set('limit', String(limit))
   if (sort) params.set('sort', sort)
   if (onlineOnly) params.set('online_only', 'true')
   if (category) params.set('category', category)
+  if (categoryIds?.length) params.set('categories', categoryIds.join(','))
   if (q) params.set('q', q)
   if (city) params.set('city', city)
 

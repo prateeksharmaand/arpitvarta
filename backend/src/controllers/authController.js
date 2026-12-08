@@ -2,6 +2,20 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const { uploadUrl } = require('../utils/publicUrl');
+const { clientName } = require('../utils/anonymity');
+
+// Up to 10 existing, active category ids (the professional services a user is looking for).
+async function cleanInterests(raw) {
+  if (!Array.isArray(raw)) return null;
+  const ids = [...new Set(raw.map(v => parseInt(v, 10)).filter(n => Number.isInteger(n) && n > 0))].slice(0, 10);
+  if (!ids.length) return [];
+  const r = await db.query('SELECT id FROM categories WHERE id = ANY($1::int[]) AND is_active', [ids]);
+  const valid = new Set(r.rows.map(x => x.id));
+  return ids.filter(id => valid.has(id));
+}
+
+const PROFILE_COLUMNS = `id, email, name, avatar_url, phone, gender, date_of_birth, city, role,
+  subscription_plan, created_at, must_change_password, anonymous_mode, interest_category_ids`;
 
 function generateToken(userId) {
   return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '30d' });
@@ -10,6 +24,9 @@ function generateToken(userId) {
 exports.register = async (req, res) => {
   try {
     const { email, password, name, phone, gender, date_of_birth, city } = req.body;
+    // 'professional' = signing up in the professional app (no client wallet credit)
+    const asProfessional = req.body.account_type === 'professional';
+    const interests = (await cleanInterests(req.body.interest_category_ids)) || [];
 
     const existing = await db.query('SELECT id FROM users WHERE email = $1', [email]);
     if (existing.rows.length > 0) {
@@ -19,10 +36,11 @@ exports.register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
 
     const result = await db.query(
-      `INSERT INTO users (email, password_hash, name, phone, gender, date_of_birth, city)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, email, name, phone, gender, date_of_birth, city, role, subscription_plan, created_at`,
-      [email, passwordHash, name, phone || null, gender || null, date_of_birth || null, city || null]
+      `INSERT INTO users (email, password_hash, name, phone, gender, date_of_birth, city, interest_category_ids)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, email, name, phone, gender, date_of_birth, city, role, subscription_plan, created_at,
+                 anonymous_mode, interest_category_ids`,
+      [email, passwordHash, name, phone || null, gender || null, date_of_birth || null, city || null, interests]
     );
     await db.query('INSERT INTO wallets (user_id, balance) VALUES ($1, 0) ON CONFLICT DO NOTHING', [result.rows[0].id]);
 
@@ -30,7 +48,7 @@ exports.register = async (req, res) => {
     const token = generateToken(user.id);
 
     // Testing: credit the new user's wallet (see walletController.grantTestCredit)
-    await require('./walletController').grantTestCredit(user.id);
+    if (!asProfessional) await require('./walletController').grantTestCredit(user.id);
 
     res.status(201).json({ success: true, data: { user, token } });
   } catch (err) {
@@ -69,10 +87,12 @@ exports.login = async (req, res) => {
       }
     } else if (login_as === 'professional') {
       const proCheck = await db.query('SELECT id, is_banned FROM professionals WHERE user_id = $1', [user.id]);
-      if (!proCheck.rows.length) {
+      // Professionals sign up in the app themselves: an account that has not
+      // submitted its professional profile yet may sign in to finish it.
+      if (!proCheck.rows.length && user.role !== 'user') {
         return res.status(403).json({ success: false, message: 'No professional account found for this email.' });
       }
-      if (proCheck.rows[0].is_banned) {
+      if (proCheck.rows[0]?.is_banned) {
         return res.status(403).json({
           success: false,
           message: 'Your account has been banned by admin. Please contact support@arpitvarta.com for assistance.',
@@ -102,9 +122,7 @@ exports.login = async (req, res) => {
 exports.getProfile = async (req, res) => {
   try {
     const result = await db.query(
-      `SELECT id, email, name, avatar_url, phone, gender, date_of_birth, city, role,
-              subscription_plan, created_at, must_change_password
-       FROM users WHERE id = $1`,
+      `SELECT ${PROFILE_COLUMNS} FROM users WHERE id = $1`,
       [req.user.id]
     );
     res.json({ success: true, data: result.rows[0] });
@@ -135,6 +153,15 @@ exports.updateProfile = async (req, res) => {
     if (date_of_birth !== undefined) set('date_of_birth', date_of_birth || null);
     if (city !== undefined) set('city', city || null);
     if (avatar_url) set('avatar_url', avatar_url);
+    if (req.body.anonymous_mode !== undefined) {
+      if (typeof req.body.anonymous_mode !== 'boolean') return res.status(400).json({ success: false, message: 'anonymous_mode must be true or false' });
+      set('anonymous_mode', req.body.anonymous_mode);
+    }
+    if (req.body.interest_category_ids !== undefined) {
+      const interests = await cleanInterests(req.body.interest_category_ids);
+      if (interests === null) return res.status(400).json({ success: false, message: 'interest_category_ids must be a list' });
+      set('interest_category_ids', interests);
+    }
     if (sets.length) {
       params.push(req.user.id);
       await db.query(`UPDATE users SET ${sets.join(', ')}, updated_at=NOW() WHERE id=$${params.length}`, params);
@@ -144,9 +171,21 @@ exports.updateProfile = async (req, res) => {
       await db.query('UPDATE professionals SET bio=$1 WHERE user_id=$2', [bio.trim(), req.user.id]);
     }
     const result = await db.query(
-      'SELECT id, email, name, avatar_url, phone, gender, date_of_birth, city, role, subscription_plan FROM users WHERE id=$1',
+      `SELECT ${PROFILE_COLUMNS} FROM users WHERE id=$1`,
       [req.user.id]
     );
+
+    // Open sockets keep the name they connected with: switch them to the alias
+    // (or back) now so the next consultation request already uses it.
+    if (req.body.anonymous_mode !== undefined && req.io) {
+      const u = result.rows[0];
+      for (const sock of req.io.sockets.sockets.values()) {
+        if (sock.user?.id === u.id) {
+          sock.user.name = clientName(u);
+          sock.user.is_anonymous = u.anonymous_mode;
+        }
+      }
+    }
 
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {

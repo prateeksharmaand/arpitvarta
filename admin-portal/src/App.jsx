@@ -12,8 +12,7 @@ import TransactionsPage from './pages/TransactionsPage';
 import NotificationsPage from './pages/NotificationsPage';
 import WithdrawalsPage from './pages/WithdrawalsPage';
 import CommunityPage from './pages/CommunityPage';
-import HiringsPage from './pages/HiringsPage';
-import AgentMessagesPage from './pages/AgentMessagesPage';
+import OnboardingPage from './pages/OnboardingPage';
 import RechargeOffersPage from './pages/RechargeOffersPage';
 import SubadminsPage from './pages/SubadminsPage';
 import ViolatorsPage from './pages/ViolatorsPage';
@@ -50,8 +49,7 @@ function AppRoutes() {
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="community" element={<CommunityPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="hirings" element={<HiringsPage />} />
-        <Route path="agent-messages" element={<AgentMessagesPage />} />
+        <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="recharge-offers" element={<RechargeOffersPage />} />
         <Route path="violators" element={<ViolatorsPage />} />
         <Route path="coupons" element={<CouponsPage />} />

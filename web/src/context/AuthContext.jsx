@@ -47,18 +47,27 @@ export function AuthProvider({ children }) {
     return res.data.user
   }
 
-  async function register({ email, password, name, phone, city }) {
+  async function register({ email, password, name, phone, city, interestCategoryIds = [] }) {
     const res = await api.post('/api/auth/register', {
       email,
       password,
       name,
       phone: phone || undefined,
       city: city || undefined,
+      // Services the user needs: the home page shows online professionals from these first
+      interest_category_ids: interestCategoryIds,
     })
     setToken(res.data.token)
     setUser(res.data.user)
     track('sign_up', { method: 'email' })
     return res.data.user
+  }
+
+  // Saves profile settings such as anonymous_mode or interest_category_ids and keeps the result
+  async function updateSettings(changes) {
+    const res = await api.put('/api/auth/profile', changes, { auth: true })
+    setUser(res.data)
+    return res.data
   }
 
   function logout() {
@@ -74,6 +83,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: !!user,
     login,
     register,
+    updateSettings,
     logout,
     refreshProfile: tryAutoLogin,
   }

@@ -156,6 +156,7 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     String? phone,
     String? city,
+    List<int> interestCategoryIds = const [],
   }) async {
     _isLoading = true;
     _error = null;
@@ -164,7 +165,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final data = await ApiService.register(
         email: email, password: password, name: name,
-        phone: phone, city: city,
+        phone: phone, city: city, interestCategoryIds: interestCategoryIds,
       );
       await ApiService.saveToken(data['data']['token']);
       _user = User.fromJson(data['data']['user']);
@@ -196,6 +197,16 @@ class AuthProvider extends ChangeNotifier {
       _user = await ApiService.getProfile();
       notifyListeners();
     } catch (_) {}
+  }
+
+  /// Saves profile fields (e.g. anonymous_mode, interest_category_ids) and keeps the new values.
+  Future<void> updateSettings(Map<String, dynamic> changes) async {
+    final res = await ApiService.updateProfile(changes);
+    final data = res['data'];
+    if (data is Map<String, dynamic>) {
+      _user = User.fromJson(data);
+      notifyListeners();
+    }
   }
 
   void clearError() {

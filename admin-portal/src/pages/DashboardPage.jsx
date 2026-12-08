@@ -111,9 +111,9 @@ export default function DashboardPage() {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {can('hirings') && (
-          <Link to="/hirings" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand/10 text-brand border border-brand/20 hover:bg-brand/15 transition-colors">
-            <UserCheck size={16} /> Review Applications
+        {can('professionals') && (
+          <Link to="/professionals?status=pending" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand/10 text-brand border border-brand/20 hover:bg-brand/15 transition-colors">
+            <UserCheck size={16} /> Review New Professionals
           </Link>
         )}
         {can('notifications') && (

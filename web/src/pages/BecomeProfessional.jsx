@@ -4,6 +4,7 @@ import { BadgeCheck, Clock, Wallet, Radio, Smartphone, Globe, ArrowRight } from 
 import SectionHeading from '../components/ui/SectionHeading'
 import { useCategories } from '../hooks/useCategories'
 import { setPageMeta } from '../lib/demo'
+import { useFeatures } from '../lib/features'
 
 const PORTAL_URL = import.meta.env.VITE_PROFESSIONAL_PORTAL_URL || '/professional-portal/'
 
@@ -23,6 +24,8 @@ const steps = [
 
 export default function BecomeProfessional() {
   const categories = useCategories()
+  // Store links set in Admin → Settings
+  const { pro_app_android_url: androidUrl, pro_app_ios_url: iosUrl } = useFeatures()
 
   useEffect(() => {
     setPageMeta('Become a Professional | CounselA', 'Join CounselA as a doctor, lawyer, CA, therapist, coach, tutor or any other expert and earn from online consultations.')
@@ -44,7 +47,12 @@ export default function BecomeProfessional() {
           <a href={`${PORTAL_URL}register`} className="btn-primary"><Globe size={16} /> Join on the web portal</a>
           <a href={`${PORTAL_URL}login`} className="btn-outline">Already registered? Sign in <ArrowRight size={15} /></a>
         </div>
-        <p className="text-xs text-text-muted mt-4 flex items-center gap-1.5 relative"><Smartphone size={13} /> Or download the CounselA Pro app on Android / iOS.</p>
+        <p className="text-xs text-text-muted mt-4 flex items-center gap-1.5 relative flex-wrap">
+          <Smartphone size={13} /> Or download the CounselA Pro app:
+          {androidUrl && <a href={androidUrl} target="_blank" rel="noreferrer" className="text-brand font-semibold hover:underline">Google Play</a>}
+          {androidUrl && iosUrl && <span>·</span>}
+          {iosUrl ? <a href={iosUrl} target="_blank" rel="noreferrer" className="text-brand font-semibold hover:underline">App Store</a> : <span>iOS coming soon</span>}
+        </p>
       </section>
 
       <SectionHeading eyebrow="Why join" title="Built for independent professionals" />

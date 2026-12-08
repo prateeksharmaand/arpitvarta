@@ -2,8 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.arpitvarta.pro</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>counselapro</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CounselA Pro uses the microphone for voice and video consultations and live sessions with clients.</string>
+	<string>CounselA Pro uses the microphone for voice and video consultations, live sessions and voice notes in chat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>CounselA Pro uses the camera for video consultations, live sessions and your profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

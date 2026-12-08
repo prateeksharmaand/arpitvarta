@@ -73,8 +73,9 @@ class ApiService {
   }
 
   // ── Auth ──────────────────────────────────────────────────────
+  /// Professionals sign up here themselves (account_type 'professional'), then submit their profile for review.
   static Future<Map<String, dynamic>> register({required String email, required String password, required String name, String? phone, String? city}) async {
-    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'phone': phone, 'city': city}));
+    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'phone': phone, 'city': city, 'account_type': 'professional'}));
     return _handle(r);
   }
 

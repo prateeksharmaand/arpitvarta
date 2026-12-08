@@ -14,7 +14,6 @@ Built on the GrahVarta platform (same architecture, payments, calling and real-t
 | `admin-portal/` | Admin dashboard — users, professional verification, categories, transactions, withdrawals, applications | React 18, Vite, Tailwind |
 | `user_app/` | Mobile app for clients (`com.arpitvarta.user`) | Flutter |
 | `professional_app/` | Mobile app for professionals — "CounselA Pro" (`com.arpitvarta.pro`) | Flutter |
-| `onboarding_app/` | Lightweight app for professionals to apply to join (`com.arpitvarta.onboarding`) | Flutter |
 | `docker/`, `deploy/` | Nginx + Docker Compose production setup | |
 
 ## Key features
@@ -24,7 +23,10 @@ Built on the GrahVarta platform (same architecture, payments, calling and real-t
 - **Consultations**: chat (Socket.io), voice & video (Agora), queueing, per-minute billing from the wallet (80% to the professional), chat threads, reviews.
 - **Wallet & payments** via Razorpay with recharge bonus offers and subscription plans; professional withdrawals (UPI / bank) with admin approval.
 - **Live sessions** with tips, a **community** feed with moderation, push notifications (FCM).
-- **Onboarding pipeline**: apply via the onboarding app → admin reviews in *Applications* → one click creates the professional account and emails credentials.
+- **Professional sign-up**: professionals create their account in CounselA Pro (*Join as a Professional*), submit their profile and documents, and admins approve them under *Professionals → Pending*. The user app's *Become a Professional* opens CounselA Pro, or its store page when it is not installed (links in *Admin → Settings*).
+- **App onboarding** slides for both apps are managed in *Admin → App Onboarding* (cached in the apps, with built-in slides as fallback).
+- **Anonymous mode**: users can hide their name and photo from professionals (Profile → Anonymous mode).
+- **Services I need**: users pick the services they need at sign-up; Home shows online professionals from those first.
 
 ## Run everything locally
 
