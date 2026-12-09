@@ -3,22 +3,25 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Badge from '../components/ui/Badge'
-import { getBlogArticleBySlug, getRelatedArticles, blogArticles as fallbackArticles } from '../data/blog'
+import { getRelatedArticles } from '../data/blog'
+import { useSiteContentWithStatus } from '../lib/siteContent'
 import { setPageMeta } from '../lib/demo'
 
 function formatDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+  const d = new Date(dateStr)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 export default function BlogArticle() {
   const { slug } = useParams()
-  const staticArticle = getBlogArticleBySlug(slug)
+  // Articles come from the admin panel (Website Content → Blog)
+  const [blog, ready] = useSiteContentWithStatus('blog')
+  const allArticles = (blog.articles || []).filter((a) => a.enabled !== false)
 
-  const allArticles = fallbackArticles
-  const loading = false
-
-  const article = staticArticle || allArticles?.find((a) => a.slug === slug)
-  const related = getRelatedArticles(article, allArticles || fallbackArticles)
+  const article = allArticles.find((a) => a.slug === slug)
+  const related = getRelatedArticles(article, allArticles)
+  // Wait for the latest articles before deciding one doesn't exist
+  const loading = !article && !ready
 
   useEffect(() => {
     if (article) {
@@ -44,7 +47,8 @@ export default function BlogArticle() {
     return <Navigate to="/blog" replace />
   }
 
-  const { title, category, image, publishedDate, body } = article
+  const { title, category, image, publishedDate } = article
+  const body = (article.body || []).filter(Boolean)
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -53,7 +57,7 @@ export default function BlogArticle() {
       </Link>
 
       <article className="max-w-3xl">
-        <img src={image} alt={title} className="w-full h-64 sm:h-80 object-cover rounded-2xl border border-border mb-6" />
+        {image && <img src={image} alt={title} className="w-full h-64 sm:h-80 object-cover rounded-2xl border border-border mb-6" />}
 
         <Badge tone="brand" className="w-fit mb-3">{category}</Badge>
         <h1 className="text-2xl sm:text-3xl font-bold mb-2">{title}</h1>

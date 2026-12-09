@@ -23,8 +23,10 @@ function withDefaults(page, saved) {
   return { ...saved, meta: { ...(base.meta || {}), ...(saved.meta || {}) } }
 }
 
-export function useSiteContent(page) {
+/** Content of a page plus whether the latest version has arrived from the server. */
+export function useSiteContentWithStatus(page) {
   const [content, setContent] = useState(() => initial(page))
+  const [ready, setReady] = useState(() => !!memory[page])
   useEffect(() => {
     let live = true
     api.get(`/api/site-content/${page}`)
@@ -38,9 +40,14 @@ export function useSiteContent(page) {
         if (live) setContent(next)
       })
       .catch(() => {})
+      .finally(() => { if (live) setReady(true) })
     return () => { live = false }
   }, [page])
-  return content
+  return [content, ready]
+}
+
+export function useSiteContent(page) {
+  return useSiteContentWithStatus(page)[0]
 }
 
 /** Sections to show, in order: hidden ones (enabled === false) are skipped. */

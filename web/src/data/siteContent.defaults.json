@@ -340,7 +340,7 @@
   "contact": {
     "meta": {
       "title": "Contact Us | CounselA",
-      "description": "Get in touch with CounselA support by live chat or email."
+      "description": "Get in touch with CounselA support by email."
     },
     "sections": [
       {
@@ -349,20 +349,13 @@
         "enabled": true,
         "eyebrow": "Contact Us",
         "title": "We're here to help",
-        "subtitle": "Reach out by live chat or email and our team will get back to you."
+        "subtitle": "Reach out by email and our team will get back to you."
       },
       {
         "id": "methods",
         "type": "contactMethods",
         "enabled": true,
         "items": [
-          {
-            "kind": "livechat",
-            "title": "Live chat",
-            "text": "Chat with our support team right from the site — look for the chat bubble in the corner.",
-            "value": "",
-            "buttonLabel": "Start live chat"
-          },
           {
             "kind": "email",
             "title": "Email",
@@ -457,10 +450,6 @@
             "link": "/professionals"
           },
           {
-            "label": "My Account & Wallet",
-            "link": "/account"
-          },
-          {
             "label": "Become a Professional",
             "link": "/become-a-professional"
           },
@@ -513,6 +502,577 @@
             "link": "/terms"
           }
         ]
+      }
+    ]
+  },
+  "privacy": {
+    "meta": {
+      "title": "Privacy Policy | CounselA",
+      "description": "How CounselA collects, uses, shares and protects your personal information, and the choices you have."
+    },
+    "page": {
+      "title": "Privacy Policy",
+      "effectiveDate": "September 24, 2026",
+      "seeAlsoLabel": "Terms of Use",
+      "seeAlsoLink": "/terms"
+    },
+    "sections": [
+      {
+        "id": "overview",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Overview",
+        "body": [
+          "CounselA (\"we\", \"us\", \"our\") provides a professional consultation marketplace — through this website and our mobile apps — where you can consult verified doctors, lawyers, chartered accountants, therapists, coaches and other experts by chat, voice and video, use our AI assistant, and take part in live sessions and a community feed.",
+          "This Privacy Policy explains what personal information we collect, why we collect it, who we share it with, and the choices you have. By creating an account or using CounselA, you agree to the practices described here. If you do not agree, please do not use the service."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "collect",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Information We Collect",
+        "body": [
+          "Depending on how you use CounselA, we collect the following:"
+        ],
+        "list": [
+          "Account details — your name, email address and password. Passwords are stored only in hashed form; we cannot read them.",
+          "Profile details — phone number, gender, city and date of birth, if you choose to provide them, so professionals can advise you appropriately.",
+          "Profile photo — if you upload one.",
+          "Consultation content — messages and images you send to professionals in chat, and records of your consultations (professional, type, time, duration and charges). Voice and video calls are carried live through our real-time communication provider.",
+          "Wallet and payment records — top-ups, per-minute charges, subscriptions and gifts sent. Payments are handled by our payment provider; we do not receive or store your card, UPI or bank credentials.",
+          "Community activity — posts, comments, likes, live-session chat messages, gifts and reviews you submit. These may be visible to other users.",
+          "Technical information — browser and device type, IP address, pages visited and basic diagnostic logs, collected automatically to run and secure the service.",
+          "Support communications — anything you send us when you contact support."
+        ],
+        "after": ""
+      },
+      {
+        "id": "use",
+        "type": "legal",
+        "enabled": true,
+        "heading": "How We Use Your Information",
+        "body": [],
+        "list": [
+          "To create and secure your account and log you in.",
+          "To connect you with professionals and deliver chats, calls and personalised recommendations.",
+          "To process payments, maintain your wallet balance and bill consultations accurately.",
+          "To send service messages such as consultation updates and notifications.",
+          "To provide customer support, prevent fraud and abuse, and keep the platform safe.",
+          "To understand how the service is used and to improve its features and performance.",
+          "To comply with legal obligations."
+        ],
+        "after": ""
+      },
+      {
+        "id": "sharing",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Who We Share Information With",
+        "body": [
+          "We do not sell your personal information. We share it only as follows:"
+        ],
+        "list": [
+          "Professionals you consult — they see the details needed to advise you (such as your name, profile details and the messages and documents you share during the consultation).",
+          "Other users — anything you post publicly in the community, live sessions or reviews (reviews can be submitted anonymously).",
+          "Service providers who act on our behalf — payment processing (Razorpay), real-time voice/video (Agora), hosting and infrastructure. They may only use your information to provide their service to us.",
+          "Legal and safety reasons — where required by law or to protect the rights, safety and security of users, professionals or CounselA.",
+          "Business transfers — if CounselA is involved in a merger, acquisition or sale of assets, your information may be transferred, and we will tell you if that changes how it is handled."
+        ],
+        "after": ""
+      },
+      {
+        "id": "cookies",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Cookies and Local Storage",
+        "body": [
+          "We store a login token, your theme preference and your shopping cart in your browser's local storage so the site works as you expect. Our font provider (Google Fonts) may set its own cookies or receive your IP address under their own privacy policies. You can clear local storage and cookies at any time through your browser settings; you will then need to log in again."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "security",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Data Security",
+        "body": [
+          "We protect your information with measures including encrypted connections (HTTPS), hashed passwords, and access controls that limit chat history and account data to you (and the professional in that conversation). No system is completely secure, so we cannot guarantee absolute security. Please keep your password confidential."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "retention",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Data Retention",
+        "body": [
+          "We keep your information for as long as your account is active and as needed to provide the service. Some records — such as payment and transaction history — may be kept longer where required for accounting, tax, dispute-resolution or legal purposes. When information is no longer needed, we delete or anonymise it."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "rights",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Your Choices and Rights",
+        "body": [
+          "You can:"
+        ],
+        "list": [
+          "View and update your profile details from My Account.",
+          "Request a copy of the personal information we hold about you.",
+          "Ask us to correct inaccurate information.",
+          "Ask us to delete your account and associated personal data, subject to records we must keep by law.",
+          "Withdraw consent for optional processing, such as notifications, at any time."
+        ],
+        "after": "To exercise any of these rights, email us at support@arpitvarta.com from the address on your account. We will respond within a reasonable time and in line with applicable Indian data-protection law."
+      },
+      {
+        "id": "children",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Children's Privacy",
+        "body": [
+          "CounselA is intended for people aged 18 and over. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, contact us and we will delete it."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "transfers",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Where Your Data Is Processed",
+        "body": [
+          "Some of our service providers operate servers outside India, so your information may be processed in other countries. Where this happens, we rely on providers that apply appropriate safeguards to protect it."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "changes",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Changes to This Policy",
+        "body": [
+          "We may update this policy from time to time. When we do, we will change the effective date above, and for significant changes we will give more prominent notice. Continued use of CounselA after an update means you accept the revised policy."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "contact",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Contact Us",
+        "body": [
+          "Questions, concerns or requests about this policy or your data? Email us at support@arpitvarta.com."
+        ],
+        "list": [],
+        "after": ""
+      }
+    ]
+  },
+  "terms": {
+    "meta": {
+      "title": "Terms of Use | CounselA",
+      "description": "The terms that apply when you use CounselA — accounts, wallet and payments, acceptable use, and our professional-advice disclaimer."
+    },
+    "page": {
+      "title": "Terms of Use",
+      "effectiveDate": "September 24, 2026",
+      "seeAlsoLabel": "Privacy Policy",
+      "seeAlsoLink": "/privacy"
+    },
+    "sections": [
+      {
+        "id": "acceptance",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Acceptance of These Terms",
+        "body": [
+          "These Terms of Use (\"Terms\") govern your use of the CounselA website and mobile app (the \"Service\"). By creating an account or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, please do not use the Service."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "eligibility",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Eligibility and Your Account",
+        "body": [],
+        "list": [
+          "You must be at least 18 years old and able to enter into a binding contract to use the Service.",
+          "You agree to provide accurate information when you register and to keep it up to date.",
+          "You are responsible for keeping your password confidential and for all activity under your account. Tell us promptly if you suspect unauthorised use.",
+          "One person may not operate multiple accounts to abuse offers, reviews or the platform."
+        ],
+        "after": ""
+      },
+      {
+        "id": "service",
+        "type": "legal",
+        "enabled": true,
+        "heading": "What CounselA Provides",
+        "body": [
+          "CounselA is a platform that connects you with independent, verified professionals of many fields — including doctors, lawyers, chartered accountants, financial advisors, therapists, coaches and tutors — for chat, voice and video consultations, and offers an AI assistant, live sessions and a community feed.",
+          "Professionals are independent practitioners, not employees of CounselA. We provide the platform, billing and communication tools; the advice given in a consultation is the professional's own."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "disclaimer",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Professional Advice & Emergencies",
+        "body": [
+          "Advice given in a consultation is the independent professional's own, based on the information you share. Online consultations have limits — for example, a doctor cannot physically examine you — and may not replace an in-person visit where one is needed.",
+          "CounselA is not an emergency service: in a medical or safety emergency, call 112 or go to the nearest hospital."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "wallet",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Wallet, Pricing and Payments",
+        "body": [],
+        "list": [
+          "Consultations are charged per minute at the rate shown on the professional's profile before you start. Charges are deducted from your CounselA wallet in real time while a session is active, and a session ends automatically if your balance runs out.",
+          "You add money to your wallet through our payment provider (Razorpay). We do not store your card, UPI or bank credentials.",
+          "Reports and other paid items are priced as shown at the time of purchase and may be paid for with wallet balance or report credits.",
+          "Prices and rates may change from time to time; the rate displayed when you start a session is the rate that applies to it.",
+          "If you believe you have been charged incorrectly, contact us at support@arpitvarta.com with the details and we will review it. Refunds, where applicable, are assessed case by case."
+        ],
+        "after": ""
+      },
+      {
+        "id": "conduct",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Acceptable Use",
+        "body": [
+          "You agree not to:"
+        ],
+        "list": [
+          "Harass, abuse, threaten or discriminate against professionals or other users, or use the Service to send obscene, hateful or unlawful content.",
+          "Ask for or share personal contact details, or move a consultation outside the platform to avoid platform charges.",
+          "Post spam, advertising, or misleading, defamatory or infringing content in the community, live sessions or reviews.",
+          "Record, copy or redistribute consultations or live sessions without permission.",
+          "Attempt to hack, disrupt or reverse-engineer the Service, use bots or scrapers, or bypass security or billing.",
+          "Impersonate another person or misrepresent your identity or qualifications."
+        ],
+        "after": "We may remove content and suspend or terminate accounts that break these rules."
+      },
+      {
+        "id": "content",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Your Content",
+        "body": [
+          "You keep ownership of content you submit, such as community posts, comments and reviews. By submitting it, you give CounselA a non-exclusive, worldwide, royalty-free licence to host, display and distribute it in connection with operating and promoting the Service. You confirm you have the right to share it and that it does not violate anyone's rights or the law."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "ip",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Our Intellectual Property",
+        "body": [
+          "The Service — including its design, text, graphics, logos, software and the reports and tool outputs we generate — is owned by CounselA or its licensors and protected by intellectual-property laws. You may use it for your personal, non-commercial purposes only, and may not copy, modify, sell or exploit it without our written permission."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "thirdparty",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Third-Party Services",
+        "body": [
+          "The Service relies on third-party providers for payments, voice/video, live chat support and hosting. Your use of those features may be subject to the providers' own terms. We are not responsible for third-party services outside our control."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "availability",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Availability and Changes",
+        "body": [
+          "We aim to keep the Service running smoothly but do not promise it will always be uninterrupted or error-free. We may change, suspend or discontinue features at any time. Professionals' availability, online status and response times are not guaranteed."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "liability",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Limitation of Liability",
+        "body": [
+          "The Service is provided \"as is\" and \"as available\". To the fullest extent permitted by law, CounselA is not liable for any indirect, incidental, special or consequential loss, or for any loss arising from decisions you make based on advice received through the Service. Our total liability for any claim relating to the Service is limited to the amount you paid us for the transaction giving rise to the claim in the three months before it arose. Nothing in these Terms limits liability that cannot be excluded by law."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "termination",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Suspension and Termination",
+        "body": [
+          "You may stop using the Service and ask us to close your account at any time. We may suspend or terminate your access if you breach these Terms, misuse the Service, or where required by law. Provisions that by their nature should survive termination (such as ownership, disclaimers and limitation of liability) will continue to apply."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "law",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Governing Law",
+        "body": [
+          "These Terms are governed by the laws of India. Any dispute that cannot be resolved informally will be subject to the exclusive jurisdiction of the competent courts in India."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "changes",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Changes to These Terms",
+        "body": [
+          "We may update these Terms from time to time. We will change the effective date above, and for significant changes we will give more prominent notice. Continuing to use the Service after an update means you accept the revised Terms."
+        ],
+        "list": [],
+        "after": ""
+      },
+      {
+        "id": "contact",
+        "type": "legal",
+        "enabled": true,
+        "heading": "Contact Us",
+        "body": [
+          "Questions about these Terms? Email us at support@arpitvarta.com."
+        ],
+        "list": [],
+        "after": ""
+      }
+    ]
+  },
+  "blog": {
+    "meta": {
+      "title": "Expert Insights Blog | CounselA",
+      "description": "Practical articles on health, legal rights, tax, careers and wellbeing from the CounselA expert network."
+    },
+    "sections": [
+      {
+        "id": "heading",
+        "type": "heading",
+        "enabled": true,
+        "eyebrow": "Learn",
+        "title": "Expert Insights",
+        "subtitle": "Practical guides on health, legal rights, tax, careers and wellbeing."
+      }
+    ],
+    "categories": [
+      "Health",
+      "Legal",
+      "Tax & Finance",
+      "Career",
+      "Wellbeing",
+      "Guides"
+    ],
+    "articles": [
+      {
+        "slug": "when-to-choose-an-online-doctor-consultation",
+        "title": "When an Online Doctor Consultation Makes Sense (and When It Doesn’t)",
+        "category": "Health",
+        "image": "https://picsum.photos/seed/blog-online-doctor/900/540",
+        "publishedDate": "2026-09-28",
+        "excerpt": "Teleconsultations are great for common illnesses, follow-ups and second opinions — here is how to know when to go in person instead.",
+        "body": [
+          "Online consultations have become a normal part of healthcare in India, and for good reason: they save travel time, reduce waiting-room exposure and make it easy to reach a specialist who may be in another city.",
+          "They work best for common conditions such as colds, mild fevers, skin rashes, allergies and stomach upsets, for discussing lab reports, for follow-ups on an ongoing treatment, and for getting a second opinion before a procedure.",
+          "Before the call, keep your recent prescriptions, test reports and a list of current medicines handy. Note down when your symptoms started and what makes them better or worse — a clear history is the single most useful thing you can give a doctor.",
+          "Some situations always need in-person or emergency care: chest pain, difficulty breathing, sudden weakness on one side of the body, severe bleeding, high fever in a newborn, or any injury from an accident. In those cases call 112 or go to the nearest hospital immediately."
+        ],
+        "enabled": true
+      },
+      {
+        "slug": "getting-your-rental-security-deposit-back",
+        "title": "Landlord Not Returning Your Security Deposit? Your Options Explained",
+        "category": "Legal",
+        "image": "https://picsum.photos/seed/blog-security-deposit/900/540",
+        "publishedDate": "2026-09-15",
+        "excerpt": "A step-by-step look at how tenants usually recover a withheld deposit — from a polite reminder to a legal notice.",
+        "body": [
+          "Disputes over security deposits are among the most common tenancy problems. In most cases they are resolved without going to court, provided the tenant keeps good records.",
+          "Start with your rent agreement: check the clauses on deposit refund, notice period, permitted deductions and the condition the property must be returned in. Gather move-in and move-out photos, rent receipts and any messages with the landlord.",
+          "A written request — email or message — stating the amount due and a reasonable deadline is often enough. If that fails, a legal notice drafted by a lawyer usually prompts a response, because it signals that you are prepared to escalate.",
+          "Where the matter still is not resolved, options can include the Rent Authority under the applicable state tenancy law, a consumer forum or a civil suit, depending on your state and the amount involved. A short consultation with a property lawyer can tell you which route fits your case."
+        ],
+        "enabled": true
+      },
+      {
+        "slug": "old-vs-new-tax-regime-how-to-decide",
+        "title": "Old vs New Tax Regime: A Simple Way to Decide",
+        "category": "Tax & Finance",
+        "image": "https://picsum.photos/seed/blog-tax-regime/900/540",
+        "publishedDate": "2026-08-30",
+        "excerpt": "The new regime has lower rates but fewer deductions. Here is how to compare the two for your own salary.",
+        "body": [
+          "Salaried taxpayers can choose between the old tax regime, which allows deductions such as 80C, 80D and HRA, and the new regime, which offers lower slab rates but removes most of those deductions.",
+          "The quickest way to compare is to add up the deductions you genuinely claim — PF, ELSS, life insurance, health insurance, home-loan interest, HRA — and calculate your tax both ways. If your deductions are modest, the new regime often comes out cheaper.",
+          "Remember that the choice can affect how much tax your employer deducts each month (TDS), so tell your employer which regime you prefer at the start of the year.",
+          "If you have freelance income, capital gains, rental income or income from abroad, the calculation gets more involved. A chartered accountant can model both regimes for you in a single session and help you file correctly."
+        ],
+        "enabled": true
+      },
+      {
+        "slug": "preparing-for-a-career-switch",
+        "title": "Planning a Career Switch Without Starting From Zero",
+        "category": "Career",
+        "image": "https://picsum.photos/seed/blog-career-switch/900/540",
+        "publishedDate": "2026-08-12",
+        "excerpt": "How to map your existing skills to a new role, close the gaps and tell a convincing story in interviews.",
+        "body": [
+          "Career switches feel daunting because people assume they must start over. In practice, most successful switchers carry a large share of their skills into the new role.",
+          "Begin by listing the tasks you do well today and match them against job descriptions in the field you want to enter. The overlap is your bridge; the gaps are what you need to learn.",
+          "Close the gaps with small, visible proof — a course certificate, a side project, a volunteer assignment or an internal transfer. Hiring managers trust evidence more than intent.",
+          "Finally, prepare a short, honest story: why you are moving, what you bring, and what you have already done to prepare. A career coach can help you sharpen your resume and rehearse interviews for the new role."
+        ],
+        "enabled": true
+      },
+      {
+        "slug": "recognising-burnout-early",
+        "title": "Recognising Burnout Early — and What Actually Helps",
+        "category": "Wellbeing",
+        "image": "https://picsum.photos/seed/blog-burnout/900/540",
+        "publishedDate": "2026-07-25",
+        "excerpt": "Constant tiredness, irritability and dread on Sunday evenings can be early signs. Here is what to do about them.",
+        "body": [
+          "Burnout is a state of physical and emotional exhaustion caused by long periods of stress. It often creeps in slowly, which makes it easy to dismiss.",
+          "Common early signs include feeling tired even after rest, losing interest in work you once enjoyed, irritability, poor sleep, and frequent headaches or stomach problems.",
+          "Small changes help: protecting time for sleep and movement, setting boundaries on after-hours messages, and talking to someone you trust. Naming the problem is often the first relief.",
+          "If the feelings persist for weeks or start affecting daily life, speak to a psychologist or counsellor. Talking therapy is effective, confidential and can be done from home."
+        ],
+        "enabled": true
+      },
+      {
+        "slug": "how-to-get-the-most-from-an-expert-consultation",
+        "title": "How to Get the Most Out of a Paid Expert Consultation",
+        "category": "Guides",
+        "image": "https://picsum.photos/seed/blog-expert-consultation/900/540",
+        "publishedDate": "2026-07-10",
+        "excerpt": "A little preparation turns a 15-minute call into clear answers. Use this checklist before any consultation.",
+        "body": [
+          "Per-minute consultations reward preparation. Five minutes of planning can save you money and give you sharper advice.",
+          "Write a two-line summary of your situation and the single most important question you want answered. Keep relevant documents, reports or screenshots ready to share.",
+          "During the session, ask the professional to explain your options and the trade-offs of each, the likely cost and timeline of next steps, and anything you should avoid doing in the meantime.",
+          "Not sure which type of expert to approach? Browse the CounselA categories and filter by speciality — each profile lists qualifications, languages and ratings."
+        ],
+        "enabled": true
+      }
+    ]
+  },
+  "becomePro": {
+    "meta": {
+      "title": "Become a Professional | CounselA",
+      "description": "Join CounselA as a doctor, lawyer, CA, therapist, coach, tutor or any other expert and earn from online consultations."
+    },
+    "sections": [
+      {
+        "id": "hero",
+        "type": "proHero",
+        "enabled": true,
+        "badge": "For professionals",
+        "title": "Turn your expertise into a flexible online practice",
+        "text": "Whatever your field — medicine, law, finance, education, fitness, technology or anything else — CounselA brings clients to you and handles payments, calls and scheduling.",
+        "joinLabel": "Join on the web portal",
+        "signInLabel": "Already registered? Sign in",
+        "appsText": "Or download the CounselA Pro app:"
+      },
+      {
+        "id": "why-join",
+        "type": "cards",
+        "enabled": true,
+        "eyebrow": "Why join",
+        "title": "Built for independent professionals",
+        "subtitle": "",
+        "items": [
+          {
+            "icon": "Wallet",
+            "title": "Earn per minute",
+            "text": "Set your own chat, voice and video rates. Keep 80% of every minute you consult."
+          },
+          {
+            "icon": "Clock",
+            "title": "Work when you want",
+            "text": "Go online from the app or portal whenever you are free — no fixed hours."
+          },
+          {
+            "icon": "BadgeCheck",
+            "title": "Verified badge",
+            "text": "We verify your license or degree, so clients trust you from the first message."
+          },
+          {
+            "icon": "Radio",
+            "title": "Go live",
+            "text": "Host live Q&A sessions and workshops to reach hundreds of people at once."
+          }
+        ]
+      },
+      {
+        "id": "get-started",
+        "type": "steps",
+        "enabled": true,
+        "eyebrow": "Onboarding",
+        "title": "How to get started",
+        "subtitle": "",
+        "items": [
+          {
+            "icon": "",
+            "title": "Sign up",
+            "text": "Sign up on the professional portal or the CounselA Pro app"
+          },
+          {
+            "icon": "",
+            "title": "Build your profile",
+            "text": "Add your profession, qualifications, license number and rates"
+          },
+          {
+            "icon": "",
+            "title": "Get verified",
+            "text": "Upload proof of your credentials for verification"
+          },
+          {
+            "icon": "",
+            "title": "Start consulting",
+            "text": "Get approved, go online and start consulting"
+          }
+        ]
+      },
+      {
+        "id": "professions",
+        "type": "categoryChips",
+        "enabled": true,
+        "eyebrow": "Fields",
+        "title": "Professions we onboard"
       }
     ]
   }

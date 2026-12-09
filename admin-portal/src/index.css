@@ -88,3 +88,8 @@ body {
 /* Admin sidebar: CounselA navy in the light theme, the dark surface in dark. */
 .admin-sidebar { background: #0B1A44; }
 :root:not([data-theme='light']) .admin-sidebar { background: rgb(var(--color-surface)); border-right: 1px solid rgb(var(--color-border)); }
+/* The sidebar's own scrollbar: thin and dark, so no light strip runs down its edge */
+.admin-sidebar * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+.admin-sidebar ::-webkit-scrollbar { width: 6px; }
+.admin-sidebar ::-webkit-scrollbar-track { background: transparent; }
+.admin-sidebar ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 3px; }

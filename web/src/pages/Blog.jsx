@@ -4,26 +4,27 @@ import { CalendarDays } from 'lucide-react'
 import Card from '../components/ui/Card'
 import Badge from '../components/ui/Badge'
 import SectionHeading from '../components/ui/SectionHeading'
-import { blogArticles as fallbackArticles, blogCategories } from '../data/blog'
 import { setPageMeta } from '../lib/demo'
+import { useSiteContent, visibleSections } from '../lib/siteContent'
 
 function formatDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+  const d = new Date(dateStr)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 export default function Blog() {
   const [category, setCategory] = useState('')
-  const articles = fallbackArticles
+  // Articles, categories and heading come from the admin panel (Website Content → Blog)
+  const content = useSiteContent('blog')
   const loading = false
+  const heading = visibleSections(content).find((s) => s.type === 'heading')
+  const blogCategories = (content.categories || []).filter(Boolean)
 
   useEffect(() => {
-    setPageMeta({
-      title: 'Expert Insights Blog | CounselA',
-      description: 'Practical articles on health, legal rights, tax, careers and wellbeing from the CounselA expert network.',
-    })
-  }, [])
+    setPageMeta(content.meta?.title, content.meta?.description)
+  }, [content.meta?.title, content.meta?.description])
 
-  const allArticles = articles || fallbackArticles
+  const allArticles = useMemo(() => (content.articles || []).filter((a) => a.enabled !== false), [content.articles])
 
   const filtered = useMemo(() => {
     if (!category) return allArticles
@@ -33,14 +34,9 @@ export default function Blog() {
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <SectionHeading
-        level="h1"
-        eyebrow="Learn"
-        title="Expert Insights"
-        subtitle="Practical guides on health, legal rights, tax, careers and wellbeing."
-      />
+      {heading && <SectionHeading level="h1" eyebrow={heading.eyebrow} title={heading.title} subtitle={heading.subtitle} />}
 
-      <div className="flex flex-wrap gap-2 mb-8">
+      {blogCategories.length > 0 && <div className="flex flex-wrap gap-2 mb-8">
         <button
           type="button"
           onClick={() => setCategory('')}
@@ -62,7 +58,7 @@ export default function Blog() {
             {c}
           </button>
         ))}
-      </div>
+      </div>}
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -79,14 +75,14 @@ export default function Blog() {
           {filtered.map((article) => (
             <Link key={article.slug} to={`/blog/${article.slug}`}>
               <Card className="flex flex-col gap-3 overflow-hidden h-full hover:border-brand/50 transition-colors">
-                <img
+                {article.image && <img
                   src={article.image}
                   alt={article.title}
                   className="w-full h-44 object-cover rounded-xl -mt-5 -mx-5 mb-1"
                   style={{ width: 'calc(100% + 2.5rem)' }}
                   loading="lazy"
-                />
-                <Badge tone="brand" className="w-fit">{article.category}</Badge>
+                />}
+                {article.category && <Badge tone="brand" className="w-fit">{article.category}</Badge>}
                 <h2 className="font-semibold text-lg leading-snug line-clamp-2">{article.title}</h2>
                 <p className="text-sm text-text-secondary leading-relaxed line-clamp-2">{article.excerpt}</p>
                 <div className="flex items-center gap-1.5 text-xs text-text-muted mt-auto pt-2 border-t border-divider">

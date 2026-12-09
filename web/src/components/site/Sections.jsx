@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Briefcase, Clock, HelpCircle, Mail, MapPin, MessageCircle, Phone, Search, Sparkles } from 'lucide-react'
+import { ArrowRight, Briefcase, Clock, Globe, HelpCircle, Mail, MapPin, MessageCircle, Phone, Search, Smartphone, Sparkles } from 'lucide-react'
 import Reveal from '../ui/Reveal'
 import SectionHeading from '../ui/SectionHeading'
 import TestimonialSlider from '../ui/TestimonialSlider'
@@ -9,11 +9,10 @@ import { ProfessionalCardSkeleton } from '../ui/Skeleton'
 import { fetchProfessionals } from '../../lib/professionals'
 import { normalizeProfessional } from '../../lib/professionalDisplay'
 import { useCategories } from '../../hooks/useCategories'
-import { blogArticles } from '../../data/blog'
 import { useFeatures } from '../../lib/features'
 import { useAuth } from '../../context/AuthContext'
 import { siteIcon, SITE_ICONS } from '../../lib/siteIcons'
-import { isExternal, visibleSections } from '../../lib/siteContent'
+import { isExternal, useSiteContent, visibleSections } from '../../lib/siteContent'
 
 // Renders the sections a page's CMS content lists, in order. Each section is
 // { id, type, enabled, ...fields }; unknown types are skipped.
@@ -206,7 +205,12 @@ function TopProfessionals({ s }) {
 }
 
 function Blog({ s }) {
-  const teasers = useMemo(() => blogArticles.slice(0, Math.max(1, Number(s.count) || 4)), [s.count])
+  const blog = useSiteContent('blog')
+  const teasers = useMemo(
+    () => (blog.articles || []).filter((a) => a.enabled !== false).slice(0, Math.max(1, Number(s.count) || 4)),
+    [blog.articles, s.count],
+  )
+  if (!teasers.length) return null
   return (
     <Reveal as="section" className={homeWrap}>
       <Heading s={{ ...s, actionLink: s.actionLabel ? '/blog' : undefined }} />
@@ -383,18 +387,11 @@ function List({ s, wrap }) {
 
 const digits = (v = '') => v.replace(/[^\d+]/g, '')
 
-function openLiveChat(fallbackEmail) {
-  const tawk = window.Tawk_API
-  if (tawk && typeof tawk.maximize === 'function') tawk.maximize()
-  else if (fallbackEmail) window.location.href = `mailto:${fallbackEmail}`
-}
-
-const METHOD_ICONS = { livechat: MessageCircle, email: Mail, phone: Phone, whatsapp: MessageCircle, address: MapPin, link: ArrowRight }
+const METHOD_ICONS = { email: Mail, phone: Phone, whatsapp: MessageCircle, address: MapPin, link: ArrowRight }
 
 function ContactMethods({ s, wrap }) {
-  const items = (s.items || []).filter((m) => m && (m.kind === 'livechat' || m.value))
+  const items = (s.items || []).filter((m) => m && m.kind !== 'livechat' && m.value)
   if (!items.length) return null
-  const email = items.find((m) => m.kind === 'email')?.value
   return (
     <section className={wrap}>
       <div className="grid md:grid-cols-2 gap-4 max-w-3xl">
@@ -409,9 +406,7 @@ function ContactMethods({ s, wrap }) {
               <span className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center mb-3"><Icon size={20} /></span>
               {m.title && <h2 className="font-semibold mb-1">{m.title}</h2>}
               {m.text && <p className="text-sm text-text-secondary mb-4 whitespace-pre-line">{m.text}</p>}
-              {m.kind === 'livechat' ? (
-                <button type="button" onClick={() => openLiveChat(email)} className="btn-primary">{m.buttonLabel || 'Start live chat'}</button>
-              ) : m.kind === 'address' ? (
+              {m.kind === 'address' ? (
                 <p className="text-sm text-text-primary whitespace-pre-line">{m.value}</p>
               ) : (
                 <a href={href} className="btn-outline" {...(/^https?:/i.test(href || '') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
@@ -426,10 +421,66 @@ function ContactMethods({ s, wrap }) {
   )
 }
 
+const PORTAL_URL = import.meta.env.VITE_PROFESSIONAL_PORTAL_URL || '/professional-portal/'
+
+// Become a Professional: the banner with the portal and app links
+function ProHero({ s, wrap }) {
+  const { pro_app_android_url: androidUrl, pro_app_ios_url: iosUrl } = useFeatures()
+  return (
+    <section className={wrap}>
+      <div className="card !p-8 sm:!p-12 relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-brand/15 blur-3xl" aria-hidden="true" />
+        {s.badge && <p className="badge-brand mb-4 relative">{s.badge}</p>}
+        {s.title && <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight mb-4 max-w-3xl relative">{s.title}</h1>}
+        {s.text && <p className="text-text-secondary max-w-2xl mb-8 relative whitespace-pre-line">{s.text}</p>}
+        <div className="flex flex-wrap gap-3 relative">
+          {s.joinLabel && <a href={`${PORTAL_URL}register`} className="btn-primary"><Globe size={16} /> {s.joinLabel}</a>}
+          {s.signInLabel && <a href={`${PORTAL_URL}login`} className="btn-outline">{s.signInLabel} <ArrowRight size={15} /></a>}
+        </div>
+        {s.appsText && (
+          <p className="text-xs text-text-muted mt-4 flex items-center gap-1.5 relative flex-wrap">
+            <Smartphone size={13} /> {s.appsText}
+            {androidUrl && <a href={androidUrl} target="_blank" rel="noreferrer" className="text-brand font-semibold hover:underline">Google Play</a>}
+            {androidUrl && iosUrl && <span>·</span>}
+            {iosUrl ? <a href={iosUrl} target="_blank" rel="noreferrer" className="text-brand font-semibold hover:underline">App Store</a> : <span>iOS coming soon</span>}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+// Every category as a chip linking to its professionals
+function CategoryChips({ s, wrap }) {
+  const categories = useCategories()
+  return (
+    <Reveal as="section" className={wrap}>
+      <Heading s={s} />
+      <div className="flex flex-wrap gap-2">
+        {categories.map((c) => (
+          <Link key={c.slug} to={`/professional/${c.slug}`} className="px-3 py-2 rounded-xl bg-surface-light text-sm text-text-secondary hover:text-brand">
+            {c.icon} {c.name}
+          </Link>
+        ))}
+      </div>
+    </Reveal>
+  )
+}
+
 const RENDERERS = {
+  proHero: ProHero, categoryChips: CategoryChips,
   hero: Hero, quickActions: QuickActions, categories: Categories, forYou: ForYou, topProfessionals: TopProfessionals, blog: Blog,
   testimonials: Testimonials, banner: Banner, cta: Cta,
   heading: PageHeading, text: TextBlock, cards: Cards, steps: Steps, callout: Callout, list: List, contactMethods: ContactMethods,
+}
+
+/** Renders one section on its own (admin previews). */
+export function SingleSection({ section, variant = 'page' }) {
+  const Render = RENDERERS[section?.type]
+  if (!Render) return null
+  const wrap = variant === 'home' ? homeWrap : ''
+  const body = <Render s={section} wrap={wrap} first afterHero={false} />
+  return variant === 'home' ? body : <div className="container-page py-6">{body}</div>
 }
 
 /**

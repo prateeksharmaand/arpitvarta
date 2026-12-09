@@ -2,8 +2,8 @@ const db = require('../config/database');
 
 // Website CMS (see migrations/048_site_content.sql). Pages without a saved row
 // fall back to the defaults bundled with the website.
-const PAGES = ['home', 'about', 'contact', 'footer'];
-const MAX_BYTES = 300 * 1024;
+const PAGES = ['home', 'about', 'contact', 'footer', 'privacy', 'terms', 'becomePro', 'blog'];
+const MAX_BYTES = 800 * 1024;
 const MAX_SECTIONS = 60;
 
 function validate(content) {
@@ -16,6 +16,16 @@ function validate(content) {
     if (typeof s.id !== 'string' || !s.id) return 'Every section needs an id';
     if (ids.has(s.id)) return `Duplicate section id "${s.id}"`;
     ids.add(s.id);
+  }
+  if (content.articles != null) {
+    if (!Array.isArray(content.articles)) return 'articles must be a list';
+    const slugs = new Set();
+    for (const a of content.articles) {
+      if (!a || typeof a.slug !== 'string' || !/^[a-z0-9-]+$/.test(a.slug)) return 'Every article needs a web address (lowercase letters, numbers and dashes)';
+      if (slugs.has(a.slug)) return `Two articles share the web address "${a.slug}"`;
+      slugs.add(a.slug);
+      if (typeof a.title !== 'string' || !a.title.trim()) return 'Every article needs a title';
+    }
   }
   if (content.meta != null && (typeof content.meta !== 'object' || Array.isArray(content.meta))) return 'meta must be an object';
   if (Buffer.byteLength(JSON.stringify(content)) > MAX_BYTES) return 'Content is too large';

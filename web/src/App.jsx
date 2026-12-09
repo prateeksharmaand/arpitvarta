@@ -21,6 +21,7 @@ const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
 const Account = lazy(() => import('./pages/Account'))
 const LiveView = lazy(() => import('./pages/LiveView'))
 const BecomeProfessional = lazy(() => import('./pages/BecomeProfessional'))
+const CmsPreview = lazy(() => import('./pages/CmsPreview'))
 
 function PageLoader() {
   return (
@@ -34,7 +35,8 @@ function PageLoader() {
 const BOOT_SPLASH_MS = 500
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true)
+  // No splash inside the admin panel's section previews
+  const [showSplash, setShowSplash] = useState(() => !window.location.pathname.startsWith('/cms-preview'))
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), BOOT_SPLASH_MS)
@@ -60,6 +62,7 @@ export default function App() {
       />
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="/cms-preview" element={<CmsPreview />} />
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/professionals" element={<Professionals />} />

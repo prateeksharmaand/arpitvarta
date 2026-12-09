@@ -6,15 +6,15 @@ import { getLang, translateText, useI18nVersion } from '@i18n'
 
 // Shared layout for long-form legal pages: heading, sticky section index on
 // desktop, numbered sections, and a cross-link to the sibling policy.
-export default function LegalPage({ title, metaDescription, effectiveDate, sections, seeAlso }) {
+export default function LegalPage({ title, metaTitle, metaDescription, effectiveDate, sections, seeAlso }) {
   useI18nVersion()
   useEffect(() => {
-    setPageMeta(`${title} | CounselA`, metaDescription)
-  }, [title, metaDescription])
+    setPageMeta(metaTitle || `${title} | CounselA`, metaDescription)
+  }, [title, metaTitle, metaDescription])
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <SectionHeading level="h1" eyebrow="Legal" title={translateText(title)} subtitle={`Effective date: ${effectiveDate}`} />
+      <SectionHeading level="h1" eyebrow="Legal" title={translateText(title)} subtitle={effectiveDate ? `Effective date: ${effectiveDate}` : undefined} />
 
       <div className="grid lg:grid-cols-[14rem_1fr] gap-8">
         <nav aria-label={`${title} sections`} className="hidden lg:block">
@@ -41,12 +41,12 @@ export default function LegalPage({ title, metaDescription, effectiveDate, secti
           {sections.map((s, i) => (
             <section key={s.id} id={s.id} className="scroll-mt-24">
               <h2 className="text-lg font-semibold mb-3">{i + 1}. {s.heading}</h2>
-              {s.body?.map((p) => (
-                <p key={p} className="text-sm text-text-secondary leading-relaxed mb-3">{p}</p>
+              {s.body?.map((p, j) => (
+                <p key={j} className="text-sm text-text-secondary leading-relaxed mb-3">{p}</p>
               ))}
               {s.list && (
                 <ul className="list-disc pl-5 space-y-2 text-sm text-text-secondary leading-relaxed">
-                  {s.list.map((item) => <li key={item}>{item}</li>)}
+                  {s.list.map((item, j) => <li key={j}>{item}</li>)}
                 </ul>
               )}
               {s.after && <p className="text-sm text-text-secondary leading-relaxed mt-3">{s.after}</p>}

@@ -6,9 +6,11 @@ import { SmartLink } from '../site/Sections'
 
 // Content comes from the admin panel (Website Content → Footer): the brand
 // block, any number of link columns and the bottom bar, in the order set there.
-export default function Footer() {
+// content: optional override (admin previews)
+export default function Footer({ content }) {
   const { isLight } = useTheme()
-  const sections = visibleSections(useSiteContent('footer'))
+  const live = useSiteContent('footer')
+  const sections = visibleSections(content || live)
   const brand = sections.find((s) => s.type === 'footerBrand')
   const columns = sections.filter((s) => s.type === 'linkColumn')
   const bottom = sections.find((s) => s.type === 'footerBottom')
