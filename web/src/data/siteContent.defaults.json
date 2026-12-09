@@ -1075,5 +1075,42 @@
         "title": "Professions we onboard"
       }
     ]
+  },
+  "topBar": {
+    "sections": [
+      {
+        "id": "announcements",
+        "type": "announcementBar",
+        "enabled": true,
+        "speed": 40,
+        "items": [
+          {
+            "text": "Chat, Call or Video with verified professionals",
+            "textNoVideo": "Chat or Call with verified professionals",
+            "link": "/professionals"
+          },
+          {
+            "text": "Doctors available 24×7 for quick advice",
+            "textNoVideo": "",
+            "link": "/professional/doctor"
+          },
+          {
+            "text": "Legal help for property, family & consumer issues",
+            "textNoVideo": "",
+            "link": "/professional/legal"
+          },
+          {
+            "text": "File your ITR & GST with expert CAs",
+            "textNoVideo": "",
+            "link": "/professional/finance"
+          },
+          {
+            "text": "Get 50% extra on your first wallet recharge",
+            "textNoVideo": "",
+            "link": "/account"
+          }
+        ]
+      }
+    ]
   }
 }

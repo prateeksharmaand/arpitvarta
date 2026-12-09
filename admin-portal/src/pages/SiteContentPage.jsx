@@ -29,6 +29,7 @@ const PAGES = [
   { key: 'privacy', label: 'Privacy Policy', path: '/privacy' },
   { key: 'terms', label: 'Terms of Use', path: '/terms' },
   { key: 'footer', label: 'Footer', path: '/' },
+  { key: 'topBar', label: 'Top bar', path: '/' },
 ];
 const CONTENT_PAGES = ['home', 'about', 'contact', 'becomePro'];
 
@@ -167,6 +168,15 @@ const TYPES = {
     help: 'A numbered section. Paragraphs are separated by an empty line; bullet points are one per line.',
     fields: [f('heading', 'Heading'), f('body', 'Paragraphs', 'paragraphs'), f('list', 'Bullet points (one per line)', 'strings'), f('after', 'Paragraph after the bullets', 'textarea')],
     template: { heading: 'New section', body: [], list: [], after: '' },
+  },
+  announcementBar: {
+    label: 'Scrolling announcement bar', pages: ['topBar'], unique: true,
+    help: 'The blue bar above the header on every page. Hide this section to remove the bar. The "without video" text is shown instead while video calls are switched off.',
+    fields: [
+      f('speed', 'Speed — seconds for one full pass (lower is faster)', 'number'),
+      f('items', 'Messages', 'items', { fields: [f('text', 'Message'), f('link', 'Link (optional)', 'link'), f('textNoVideo', 'Message without video (optional)')] }),
+    ],
+    template: { speed: 40, items: [{ text: 'Your message', link: '', textNoVideo: '' }] },
   },
   footerBrand: {
     label: 'Logo, about text & social links', pages: ['footer'], unique: true,
@@ -579,7 +589,7 @@ export default function SiteContentPage() {
       </div>
 
       {/* Page settings & SEO */}
-      {page !== 'footer' && (
+      {page !== 'footer' && page !== 'topBar' && (
         <details className="card !p-4 mb-4">
           <summary className="cursor-pointer text-sm font-semibold text-text-primary">Page settings & search engine text</summary>
           <div className="grid gap-3 mt-3">

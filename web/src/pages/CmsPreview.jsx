@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { SingleSection } from '../components/site/Sections'
 import Footer from '../components/layout/Footer'
+import AnnouncementMarquee from '../components/layout/AnnouncementMarquee'
 import Badge from '../components/ui/Badge'
 
 // Shown inside the admin panel (Website Content) to preview one section as the
@@ -71,7 +72,8 @@ export default function CmsPreview() {
   if (msg?.article) body = <ArticlePreview a={msg.article} />
   else if (msg?.section) {
     const s = msg.section
-    if (FOOTER_TYPES.includes(s.type)) body = <Footer content={{ sections: [{ ...s, enabled: true }] }} />
+    if (s.type === 'announcementBar') body = <AnnouncementMarquee content={{ sections: [{ ...s, enabled: true }] }} />
+    else if (FOOTER_TYPES.includes(s.type)) body = <Footer content={{ sections: [{ ...s, enabled: true }] }} />
     else if (s.type === 'legal') body = <LegalSection s={s} index={msg.index || 1} />
     else body = <SingleSection section={{ ...s, enabled: true }} variant={msg.page === 'home' ? 'home' : 'page'} />
   }

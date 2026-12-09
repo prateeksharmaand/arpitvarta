@@ -29,6 +29,40 @@ export function SmartLink({ to, className, children }) {
 
 const homeWrap = 'container-page py-12 sm:py-16'
 
+// With only a few categories, each gets a prominent card instead of a small tile
+const FEATURED_MAX = 4
+
+function FeaturedCategoryCard({ c, compact = false }) {
+  const subs = (c.sub_specialities || []).slice(0, compact ? 3 : 4)
+  return (
+    <Link
+      to={`/professional/${c.slug}`}
+      className={`group card relative overflow-hidden flex ${compact ? 'items-start gap-4 !p-5' : 'flex-col gap-4 !p-7'} hover:border-brand/50 hover:shadow-xl hover:-translate-y-0.5 transition-all`}
+    >
+      <span className="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-brand/10 blur-2xl group-hover:bg-brand/20 transition-colors" aria-hidden="true" />
+      <span className={`relative shrink-0 rounded-2xl bg-gradient-to-br from-brand/15 to-gold/15 border border-brand/20 flex items-center justify-center ${compact ? 'w-14 h-14 text-3xl' : 'w-16 h-16 text-4xl'}`} aria-hidden="true">
+        {c.icon}
+      </span>
+      <span className="relative flex flex-col gap-2 min-w-0 flex-1">
+        <span className={`font-bold text-text-primary leading-tight ${compact ? 'text-base' : 'text-xl'}`}>{c.name}</span>
+        {c.description && <span className={`text-text-secondary leading-relaxed ${compact ? 'text-xs line-clamp-2' : 'text-sm'}`}>{c.description}</span>}
+        {subs.length > 0 && (
+          <span className="flex flex-wrap gap-1.5 mt-0.5">
+            {subs.map((sp) => (
+              <span key={sp} className="text-[11px] px-2 py-0.5 rounded-full bg-surface-light text-text-secondary border border-border">{sp}</span>
+            ))}
+          </span>
+        )}
+        <span className={`inline-flex items-center gap-1.5 font-semibold text-brand ${compact ? 'text-xs mt-1' : 'text-sm mt-auto pt-2'}`}>
+          <span className={`inline-flex items-center gap-1.5 rounded-xl bg-brand text-white group-hover:bg-brand-light transition-colors ${compact ? 'px-3 py-1.5' : 'px-4 py-2'}`}>
+            Explore <ArrowRight size={compact ? 13 : 15} className="group-hover:translate-x-0.5 transition-transform" />
+          </span>
+        </span>
+      </span>
+    </Link>
+  )
+}
+
 function Heading({ s, level }) {
   if (!s.title && !s.eyebrow) return null
   return <SectionHeading level={level} eyebrow={s.eyebrow} title={s.title} subtitle={s.subtitle}
@@ -87,7 +121,16 @@ function Hero({ s }) {
           )}
         </div>
 
-        {s.showCategoryMosaic !== false && (
+        {s.showCategoryMosaic !== false && categories.length > 0 && categories.length <= FEATURED_MAX && (
+          <div className="hidden lg:flex flex-col gap-4">
+            {categories.map((c, i) => (
+              <div key={c.slug} className={i % 2 ? 'animate-float-delayed lg:ml-10' : 'animate-float'}>
+                <FeaturedCategoryCard c={c} compact />
+              </div>
+            ))}
+          </div>
+        )}
+        {s.showCategoryMosaic !== false && categories.length > FEATURED_MAX && (
           <div className="hidden lg:grid grid-cols-3 gap-3">
             {categories.slice(0, 9).map((c, i) => (
               <Link key={c.slug} to={`/professional/${c.slug}`}
@@ -132,6 +175,11 @@ function Categories({ s }) {
   return (
     <Reveal as="section" className={homeWrap}>
       <Heading s={{ ...s, actionLink: s.actionLabel ? '/professionals' : undefined }} />
+      {categories.length <= FEATURED_MAX ? (
+        <div className={`grid grid-cols-1 ${categories.length > 1 ? 'md:grid-cols-2' : ''} gap-5 stagger-children`}>
+          {categories.map((c) => <FeaturedCategoryCard key={c.slug} c={c} />)}
+        </div>
+      ) : (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 stagger-children">
         {categories.map((c) => (
           <Link key={c.slug} to={`/professional/${c.slug}`} className="card flex flex-col gap-2 hover:border-brand/50 transition-colors">
@@ -141,6 +189,7 @@ function Categories({ s }) {
           </Link>
         ))}
       </div>
+      )}
     </Reveal>
   )
 }

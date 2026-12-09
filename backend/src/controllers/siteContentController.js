@@ -2,7 +2,7 @@ const db = require('../config/database');
 
 // Website CMS (see migrations/048_site_content.sql). Pages without a saved row
 // fall back to the defaults bundled with the website.
-const PAGES = ['home', 'about', 'contact', 'footer', 'privacy', 'terms', 'becomePro', 'blog'];
+const PAGES = ['home', 'about', 'contact', 'footer', 'privacy', 'terms', 'becomePro', 'blog', 'topBar'];
 const MAX_BYTES = 800 * 1024;
 const MAX_SECTIONS = 60;
 

@@ -197,7 +197,7 @@
   .reveal-in .stagger-children > *:nth-child(4) { animation-delay: 0.26s; }
   .reveal-in .stagger-children > *:nth-child(n + 5) { animation-delay: 0.32s; }
   /* Admin section previews (pages/CmsPreview): show everything at once, no animations */
-  .cms-preview .reveal, .cms-preview .reveal *, .cms-preview [class*='animate-'] {
+  .cms-preview .reveal, .cms-preview .reveal *, .cms-preview [class*='animate-']:not(.animate-marquee) {
     opacity: 1 !important;
     animation: none !important;
   }

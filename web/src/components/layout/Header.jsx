@@ -109,7 +109,13 @@ const PRO_LINKS = [
 
 const menuItem = 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors'
 
-const firstName = (name) => (name || '').trim().split(/\s+/)[0] || 'Account'
+// "Dr. Kavita Rao" → "Dr. Kavita": a title alone ("Dr.") says nothing
+const TITLES = /^(dr|mr|mrs|ms|miss|prof|adv|ca|er|ar)\.?$/i
+const firstName = (name) => {
+  const words = (name || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return 'Account'
+  return TITLES.test(words[0]) && words[1] ? `${words[0]} ${words[1]}` : words[0]
+}
 
 /** Name button + menu for whoever is signed in: a client (website) or a professional. */
 function AccountMenu({ name, role, onLogout }) {
