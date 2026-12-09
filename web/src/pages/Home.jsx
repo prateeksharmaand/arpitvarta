@@ -176,7 +176,6 @@ export default function Home() {
               >
                 <span className="text-3xl" aria-hidden="true">{c.icon}</span>
                 <span className="text-xs font-semibold leading-tight">{c.name}</span>
-                <span className="text-[11px] text-text-muted">{c.professional_count || 0} experts</span>
               </Link>
             ))}
           </div>

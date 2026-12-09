@@ -391,10 +391,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 6),
                         Text(c.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: context.clr.txtPrimary, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
-                        if (c.professionalCount > 0) ...[
-                          const SizedBox(height: 3),
-                          Text(c.professionalCount == 1 ? '1 ${s.expert}' : '${c.professionalCount} ${s.experts}', maxLines: 1, style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
-                        ],
                       ]),
                     ),
                   ),
