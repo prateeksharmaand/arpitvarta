@@ -29,6 +29,8 @@ const ACTIONS = {
   'POST /notifications/segment':              ['notification.segment', 'notification', 'Sent segmented notification'],
   'POST /onboarding-slides':                  ['onboarding.create', 'onboarding_slide', 'Added onboarding slide'],
   'PUT /onboarding-slides/:id':               ['onboarding.update', 'onboarding_slide', 'Edited onboarding slide'],
+  'PUT /site-content/:page':                  ['website.update', 'site_page', 'Edited website content'],
+  'DELETE /site-content/:page':               ['website.reset', 'site_page', 'Reset website page to default'],
   'DELETE /onboarding-slides/:id':            ['onboarding.delete', 'onboarding_slide', 'Deleted onboarding slide'],
   'POST /recharge-offers':                    ['recharge_offer.create', 'recharge_offer', 'Created recharge offer'],
   'PUT /recharge-offers/:id':                 ['recharge_offer.update', 'recharge_offer', 'Edited recharge offer'],

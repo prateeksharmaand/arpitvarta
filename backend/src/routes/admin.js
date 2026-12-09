@@ -40,6 +40,7 @@ const SECTION_PERMISSIONS = [
   ['/community', 'community'],
   ['/notifications', 'notifications'],
   ['/onboarding-slides', 'onboarding'],
+  ['/site-content', 'website'],
   ['/recharge-offers', 'recharge_offers'],
   ['/moderation', 'moderation'],
   ['/coupons', 'coupons'],
@@ -134,6 +135,12 @@ router.get('/onboarding-slides', onboarding.adminList);
 router.post('/onboarding-slides', onboarding.adminCreate);
 router.put('/onboarding-slides/:id', onboarding.adminUpdate);
 router.delete('/onboarding-slides/:id', onboarding.adminDelete);
+
+// Website CMS: home, about, contact pages and the footer
+const siteContent = require('../controllers/siteContentController');
+router.get('/site-content', siteContent.adminList);
+router.put('/site-content/:page', siteContent.adminSave);
+router.delete('/site-content/:page', siteContent.adminReset);
 
 // Recharge Offers Management
 const walletCtrl = require('../controllers/walletController');

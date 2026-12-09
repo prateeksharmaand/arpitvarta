@@ -1,0 +1,519 @@
+{
+  "home": {
+    "meta": {
+      "title": "CounselA — Talk to Doctors, Lawyers, CAs & Experts Online",
+      "description": "Consult verified professionals of any field over chat, voice or video. Doctors, lawyers, chartered accountants, therapists, career coaches, tutors and more — pay per minute."
+    },
+    "sections": [
+      {
+        "id": "hero",
+        "type": "hero",
+        "enabled": true,
+        "badge": "Every expert, one tap away",
+        "titleBefore": "Talk to",
+        "titleHighlight": "verified professionals",
+        "titleAfter": "in minutes",
+        "subtitle": "Doctors, lawyers, chartered accountants, therapists, career coaches, tutors and more — over chat, voice or video. Pay only for the minutes you use.",
+        "searchPlaceholder": "Describe your problem — we’ll find the right expert",
+        "searchButton": "Search",
+        "examplePrompts": [
+          "My landlord won’t return my security deposit",
+          "I’ve had a fever and sore throat for 3 days",
+          "Help me file ITR for freelance income",
+          "I feel anxious before every meeting"
+        ],
+        "trustChips": [
+          {
+            "icon": "BadgeCheck",
+            "text": "Credentials verified"
+          },
+          {
+            "icon": "Eye",
+            "text": "Per-minute rates upfront"
+          },
+          {
+            "icon": "Lock",
+            "text": "Private & secure"
+          }
+        ],
+        "showCategoryMosaic": true
+      },
+      {
+        "id": "quick-actions",
+        "type": "quickActions",
+        "enabled": true,
+        "items": [
+          {
+            "icon": "MessageCircle",
+            "label": "Chat",
+            "hint": "type at your pace",
+            "link": "/professionals"
+          },
+          {
+            "icon": "Phone",
+            "label": "Voice Call",
+            "hint": "talk it through",
+            "link": "/professionals"
+          },
+          {
+            "icon": "Video",
+            "label": "Video Call",
+            "hint": "face to face",
+            "link": "/professionals"
+          },
+          {
+            "icon": "Search",
+            "label": "Browse",
+            "hint": "find the right expert",
+            "link": "/professionals"
+          }
+        ]
+      },
+      {
+        "id": "categories",
+        "type": "categories",
+        "enabled": true,
+        "eyebrow": "Browse",
+        "title": "Consult by profession",
+        "subtitle": "Pick a field to see available experts.",
+        "actionLabel": "All professionals"
+      },
+      {
+        "id": "online-for-you",
+        "type": "forYou",
+        "enabled": true
+      },
+      {
+        "id": "top-professionals",
+        "type": "topProfessionals",
+        "enabled": true,
+        "eyebrow": "Top rated",
+        "title": "Professionals clients love",
+        "subtitle": "Highly rated experts, many available right now.",
+        "actionLabel": "View all"
+      },
+      {
+        "id": "how-it-works",
+        "type": "steps",
+        "enabled": true,
+        "eyebrow": "Simple",
+        "title": "How it works",
+        "subtitle": "From question to expert advice in three steps.",
+        "items": [
+          {
+            "icon": "Search",
+            "title": "Tell us what you need",
+            "text": "Browse a category or search for your problem to find the right kind of expert."
+          },
+          {
+            "icon": "UserRound",
+            "title": "Pick a professional",
+            "text": "Compare qualifications, experience, languages, ratings and per-minute rates."
+          },
+          {
+            "icon": "MessageCircle",
+            "title": "Consult instantly",
+            "text": "Chat, call or video. Pay per minute from your wallet and end whenever you like."
+          }
+        ]
+      },
+      {
+        "id": "why-us",
+        "type": "cards",
+        "enabled": true,
+        "eyebrow": "Why CounselA",
+        "title": "Built to be trusted",
+        "items": [
+          {
+            "icon": "BadgeCheck",
+            "title": "Verified experts",
+            "text": "Licenses and degrees are checked by our team before a professional can go online."
+          },
+          {
+            "icon": "Eye",
+            "title": "Transparent pricing",
+            "text": "The per-minute rate is on every profile. No hidden fees, no subscriptions needed."
+          },
+          {
+            "icon": "Wallet",
+            "title": "Pay only for what you use",
+            "text": "Recharge once, get bonus credit, and see every charge in your history."
+          },
+          {
+            "icon": "ShieldCheck",
+            "title": "Confidential",
+            "text": "Your chats and calls are shared only with the professional you consult."
+          }
+        ]
+      },
+      {
+        "id": "testimonials",
+        "type": "testimonials",
+        "enabled": true,
+        "eyebrow": "Reviews",
+        "title": "What our users say",
+        "items": [
+          {
+            "name": "Ritika S.",
+            "city": "Pune",
+            "rating": 5,
+            "text": "My landlord had been sitting on my deposit for two months. A 20-minute chat with a property lawyer told me exactly which notice to send — I had the money back within a week. Far cheaper than walking into an office."
+          },
+          {
+            "name": "Ankit V.",
+            "city": "Delhi",
+            "rating": 5,
+            "text": "Got a video consultation with a pediatrician at 11 pm when my son had a high fever. She was calm, asked the right questions and told us what to watch for. It saved us a panicked trip to the ER."
+          },
+          {
+            "name": "Meera J.",
+            "city": "Ahmedabad",
+            "rating": 5,
+            "text": "I had no idea how to report my freelance income. The CA walked me through ITR-4 on a call, line by line. I filed the same evening and actually understand my taxes now."
+          },
+          {
+            "name": "Suresh K.",
+            "city": "Bengaluru",
+            "rating": 4,
+            "text": "I wasn’t sure if I needed a lawyer or a CA for a GST notice. Browsing by category led me to a tax consultant who sorted it in one session. Very smart way to start."
+          },
+          {
+            "name": "Priya D.",
+            "city": "Mumbai",
+            "rating": 5,
+            "text": "Weekly chat sessions with a counsellor have genuinely helped with my anxiety. I can talk from home, in Hindi, at a time that works for me — and I only pay for the minutes I use."
+          }
+        ]
+      },
+      {
+        "id": "for-professionals",
+        "type": "banner",
+        "enabled": true,
+        "eyebrow": "For professionals",
+        "title": "Are you an expert? Earn from every minute you consult.",
+        "text": "Join CounselA as a doctor, lawyer, CA, coach, tutor or any other professional. Set your own rates, go online when you want and get paid weekly.",
+        "buttonLabel": "Join as a Professional",
+        "buttonLink": "/become-a-professional"
+      },
+      {
+        "id": "blog",
+        "type": "blog",
+        "enabled": true,
+        "eyebrow": "Learn",
+        "title": "Expert Insights",
+        "actionLabel": "View all"
+      },
+      {
+        "id": "cta",
+        "type": "cta",
+        "enabled": true,
+        "title": "Get expert advice today",
+        "text": "Talk to a verified professional now — chat or call, and pay only for the minutes you use.",
+        "primaryLabel": "Talk to a Professional",
+        "primaryLink": "/professionals",
+        "secondaryLabel": "Become a Professional",
+        "secondaryLink": "/become-a-professional"
+      }
+    ]
+  },
+  "about": {
+    "meta": {
+      "title": "About Us | CounselA",
+      "description": "CounselA connects you with verified professionals of every field for chat, voice and video consultations."
+    },
+    "sections": [
+      {
+        "id": "heading",
+        "type": "heading",
+        "enabled": true,
+        "eyebrow": "About Us",
+        "title": "Expert advice, one conversation away",
+        "subtitle": "CounselA brings verified professionals and the people who need them together in one simple, trustworthy place."
+      },
+      {
+        "id": "intro",
+        "type": "text",
+        "enabled": true,
+        "title": "",
+        "text": "Getting good advice shouldn’t mean taking a day off, travelling across town or knowing someone who knows someone. We built CounselA so that a doctor, a lawyer, a chartered accountant, a counsellor or any other expert is a tap away — and you pay only for the minutes you actually talk. Everything works the same on the web and in our mobile app, with one account and one wallet."
+      },
+      {
+        "id": "offerings",
+        "type": "cards",
+        "enabled": true,
+        "eyebrow": "",
+        "title": "What you can do on CounselA",
+        "subtitle": "",
+        "items": [
+          {
+            "icon": "MessageCircle",
+            "title": "Chat with professionals",
+            "text": "Ask your questions in a private one-to-one chat with a professional who is online now."
+          },
+          {
+            "icon": "Phone",
+            "title": "Voice calls",
+            "text": "Prefer to talk? Connect with a professional over a live voice call."
+          },
+          {
+            "icon": "Video",
+            "title": "Video consultations",
+            "text": "Face-to-face guidance from wherever you are."
+          },
+          {
+            "icon": "Layers",
+            "title": "Every profession",
+            "text": "Doctors, lawyers, CAs, therapists, coaches, tutors, tech consultants and more — in one place."
+          },
+          {
+            "icon": "BadgeCheck",
+            "title": "Verified credentials",
+            "text": "Licenses, registrations and degrees are checked before professionals can go online."
+          },
+          {
+            "icon": "Radio",
+            "title": "Live & community",
+            "text": "Join live sessions with professionals and share in the community feed."
+          }
+        ]
+      },
+      {
+        "id": "how-it-works",
+        "type": "steps",
+        "enabled": true,
+        "eyebrow": "",
+        "title": "How it works",
+        "subtitle": "",
+        "items": [
+          {
+            "title": "Create your account",
+            "text": "Sign up with your email in a minute — no paperwork, no subscription."
+          },
+          {
+            "title": "Choose a professional",
+            "text": "Browse by profession, compare qualifications, languages, ratings and per-minute rates, then pick who feels right."
+          },
+          {
+            "title": "Start a consultation",
+            "text": "Chat, call or video. You are billed per minute from your wallet, and can end whenever you like."
+          }
+        ]
+      },
+      {
+        "id": "values",
+        "type": "cards",
+        "enabled": true,
+        "eyebrow": "",
+        "title": "What we stand for",
+        "subtitle": "",
+        "items": [
+          {
+            "icon": "Eye",
+            "title": "Transparent pricing",
+            "text": "The per-minute rate is shown on every profile before you begin — no surprises."
+          },
+          {
+            "icon": "ShieldCheck",
+            "title": "Verified professionals",
+            "text": "A Verified badge marks professionals whose credentials our team has checked."
+          },
+          {
+            "icon": "Wallet",
+            "title": "Simple wallet",
+            "text": "Add money once, pay only for the minutes you use, and see every charge in your history."
+          }
+        ]
+      },
+      {
+        "id": "note",
+        "type": "callout",
+        "enabled": true,
+        "title": "A note on online consultations",
+        "text": "Professionals on CounselA are independent experts. Online consultations are not a substitute for emergency services — in an emergency, call 112 or visit the nearest hospital.",
+        "primaryLabel": "Talk to a Professional",
+        "primaryLink": "/professionals",
+        "secondaryLabel": "Contact Us",
+        "secondaryLink": "/contact"
+      }
+    ]
+  },
+  "contact": {
+    "meta": {
+      "title": "Contact Us | CounselA",
+      "description": "Get in touch with CounselA support by live chat or email."
+    },
+    "sections": [
+      {
+        "id": "heading",
+        "type": "heading",
+        "enabled": true,
+        "eyebrow": "Contact Us",
+        "title": "We're here to help",
+        "subtitle": "Reach out by live chat or email and our team will get back to you."
+      },
+      {
+        "id": "methods",
+        "type": "contactMethods",
+        "enabled": true,
+        "items": [
+          {
+            "kind": "livechat",
+            "title": "Live chat",
+            "text": "Chat with our support team right from the site — look for the chat bubble in the corner.",
+            "value": "",
+            "buttonLabel": "Start live chat"
+          },
+          {
+            "kind": "email",
+            "title": "Email",
+            "text": "Send us the details and we'll reply to the email address you write from.",
+            "value": "support@arpitvarta.com",
+            "buttonLabel": ""
+          }
+        ]
+      },
+      {
+        "id": "topics",
+        "type": "list",
+        "enabled": true,
+        "title": "What can we help with?",
+        "items": [
+          "Wallet top-ups, charges or billing questions",
+          "Problems with a chat, call or video consultation",
+          "Account, login or profile help",
+          "Privacy requests — access, correction or deletion of your data",
+          "Feedback and suggestions"
+        ],
+        "footnote": "For billing or account questions, please write from the email address on your account so we can find it quickly."
+      }
+    ]
+  },
+  "footer": {
+    "sections": [
+      {
+        "id": "brand",
+        "type": "footerBrand",
+        "enabled": true,
+        "text": "Talk to verified doctors, lawyers, chartered accountants, therapists, coaches and other experts over chat, voice or video — pay only for the minutes you use.",
+        "socials": [
+          {
+            "icon": "Facebook",
+            "url": ""
+          },
+          {
+            "icon": "Instagram",
+            "url": ""
+          },
+          {
+            "icon": "Twitter",
+            "url": ""
+          },
+          {
+            "icon": "Youtube",
+            "url": ""
+          }
+        ]
+      },
+      {
+        "id": "consult",
+        "type": "linkColumn",
+        "enabled": true,
+        "heading": "Consult",
+        "links": [
+          {
+            "label": "All Professionals",
+            "link": "/professionals"
+          },
+          {
+            "label": "Doctors",
+            "link": "/professional/doctor"
+          },
+          {
+            "label": "Lawyers",
+            "link": "/professional/legal"
+          },
+          {
+            "label": "Chartered Accountants",
+            "link": "/professional/finance"
+          },
+          {
+            "label": "Therapists",
+            "link": "/professional/mental-health"
+          },
+          {
+            "label": "Career Coaches",
+            "link": "/professional/career"
+          }
+        ]
+      },
+      {
+        "id": "platform",
+        "type": "linkColumn",
+        "enabled": true,
+        "heading": "Platform",
+        "links": [
+          {
+            "label": "Browse Professionals",
+            "link": "/professionals"
+          },
+          {
+            "label": "My Account & Wallet",
+            "link": "/account"
+          },
+          {
+            "label": "Become a Professional",
+            "link": "/become-a-professional"
+          },
+          {
+            "label": "Blog",
+            "link": "/blog"
+          }
+        ]
+      },
+      {
+        "id": "company",
+        "type": "linkColumn",
+        "enabled": true,
+        "heading": "Company",
+        "links": [
+          {
+            "label": "About Us",
+            "link": "/about"
+          },
+          {
+            "label": "Contact Us",
+            "link": "/contact"
+          },
+          {
+            "label": "Privacy Policy",
+            "link": "/privacy"
+          },
+          {
+            "label": "Terms of Use",
+            "link": "/terms"
+          }
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "footerBottom",
+        "enabled": true,
+        "copyright": "CounselA. All rights reserved.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "link": "/privacy"
+          },
+          {
+            "label": "Delete Account",
+            "link": "/delete-account"
+          },
+          {
+            "label": "Terms of Use",
+            "link": "/terms"
+          }
+        ]
+      }
+    ]
+  }
+}

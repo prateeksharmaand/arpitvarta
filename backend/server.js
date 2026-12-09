@@ -89,6 +89,8 @@ app.use('/api/withdrawal', require('./src/routes/withdrawal'));
 app.use('/api/consultations', require('./src/routes/consultations'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.get('/api/onboarding', require('./src/controllers/onboardingController').listPublic);
+// Website CMS content (home, about, contact, footer)
+app.get('/api/site-content/:page', require('./src/controllers/siteContentController').getPublic);
 app.use('/api/coupons', require('./src/routes/coupons'));
 app.use('/api/scheduled-sessions', require('./src/routes/scheduledSessions'));
 app.use('/api/settings', require('./src/routes/settings'));

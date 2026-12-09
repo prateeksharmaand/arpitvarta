@@ -14,6 +14,7 @@ const PERMISSIONS = [
   { key: 'community', label: 'Community' },
   { key: 'notifications', label: 'Notifications' },
   { key: 'onboarding', label: 'App Onboarding' },
+  { key: 'website', label: 'Website Content' },
   { key: 'recharge_offers', label: 'Recharge Offers' },
   { key: 'moderation', label: 'Rule Violators' },
   { key: 'coupons', label: 'Coupons & Offers' },

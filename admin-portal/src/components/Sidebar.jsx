@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Users, Star, Layers, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, Gift, Smartphone,
+  LayoutDashboard, Users, Star, Layers, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, Gift, Smartphone, Globe,
   ShieldCheck, ShieldAlert, ScrollText, TicketPercent, CalendarClock, Settings,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -36,6 +36,7 @@ const GROUPS = [
       { to: '/violators',  icon: ShieldAlert, label: 'Rule Violators', permission: 'moderation' },
       { to: '/categories', icon: Layers,      label: 'Categories',     permission: 'categories' },
       { to: '/onboarding', icon: Smartphone,  label: 'App Onboarding', permission: 'onboarding' },
+      { to: '/website',    icon: Globe,       label: 'Website Content', permission: 'website' },
       { to: '/sub-admins', icon: ShieldCheck, label: 'Sub-admins',     permission: null },
       { to: '/audit-logs', icon: ScrollText,  label: 'Audit Log',      permission: null },
       { to: '/settings',   icon: Settings,    label: 'Settings',       permission: null },
