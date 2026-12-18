@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/professional.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/coupon_widgets.dart';
@@ -9,9 +10,12 @@ import '../../widgets/app_shimmer.dart';
 
 /// Book a consultation in advance: pick chat / call / video, a duration and a time,
 /// pay the fixed price from the wallet. A professional then accepts the booking; its status
-/// is shown in My Bookings.
+/// is shown in My Bookings. With [professional] set (e.g. from an offline professional's
+/// profile) the booking goes straight to that professional.
 class BookSessionScreen extends StatefulWidget {
-  const BookSessionScreen({super.key});
+  final Professional? professional;
+  final String? initialType;
+  const BookSessionScreen({super.key, this.professional, this.initialType});
 
   @override
   State<BookSessionScreen> createState() => _BookSessionScreenState();
@@ -39,6 +43,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialType != null) _type = widget.initialType!;
     _init();
   }
 
@@ -99,7 +104,8 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm booking'),
         content: Text('${_typeLabel(_type)} · $_duration min\n${_fmtWhen(_when!)}\n\n₹${payable.toStringAsFixed(0)} will be paid from your wallet.'
-            '${_discount > 0 ? ' (₹${_discount.toStringAsFixed(0)} coupon discount)' : ''}\n\nIf no professional accepts it, or you cancel, the full amount is refunded.'),
+            '${_discount > 0 ? ' (₹${_discount.toStringAsFixed(0)} coupon discount)' : ''}\n\n'
+            '${widget.professional != null ? 'With ${widget.professional!.displayName}. ' : ''}If no professional takes it, or you cancel, the full amount is refunded.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
           ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Pay ₹${payable.toStringAsFixed(0)}')),
@@ -117,9 +123,12 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
         if (_language != null) 'language': _language,
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         if (_coupon != null) 'coupon_code': _coupon!.code,
+        if (widget.professional != null) 'professional_id': widget.professional!.id,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booked! We will tell you as soon as a professional accepts.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.professional != null
+          ? 'Booked with ${widget.professional!.displayName}! You will get a reminder before it starts.'
+          : 'Booked! We will tell you as soon as a professional accepts.')));
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()));
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -153,7 +162,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Book a session'),
+        title: Text(widget.professional != null ? 'Book with ${widget.professional!.displayName}' : 'Book a session'),
         actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen())), child: const Text('My bookings'))],
       ),
       body: _loading
@@ -164,7 +173,9 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
-                    child: Text('Pick a time that suits you. Our professionals see your booking and one of them confirms it. You will get a reminder before it starts.',
+                    child: Text(widget.professional != null
+                        ? '${widget.professional!.displayName} is not online right now. Pick a time that suits you and the session is booked with them. You will get a reminder before it starts.'
+                        : 'Pick a time that suits you. Our professionals see your booking and one of them confirms it. You will get a reminder before it starts.',
                         style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
                   ),
                   const SizedBox(height: 16),

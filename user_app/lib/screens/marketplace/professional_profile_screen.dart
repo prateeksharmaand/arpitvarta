@@ -8,6 +8,9 @@ import '../../theme/app_theme.dart';
 import '../consultation/chat_screen.dart';
 import '../consultation/call_screen.dart';
 import '../consultation/consultation_start_sheet.dart';
+import '../booking/book_session_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../services/user_location.dart';
 import '../../utils/weekly_schedule.dart';
 import '../wallet/wallet_screen.dart';
 import '../../services/feature_flags.dart';
@@ -57,7 +60,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
   }
 
   void _refreshStatus() {
-    ApiService.getProfessional(_pro.id).then((a) {
+    final place = UserLocation.place.value;
+    ApiService.getProfessional(_pro.id, lat: place?.lat, lng: place?.lng).then((a) {
       if (mounted) setState(() => _pro = a);
     }).catchError((_) {});
   }
@@ -123,8 +127,53 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
   }
 
 
+  Future<void> _offerAdvanceBooking(String type) async {
+    final book = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: context.clr.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(color: ctx.clr.border, borderRadius: BorderRadius.circular(2)))),
+            Row(children: [
+              Icon(Icons.event_available_rounded, color: ctx.clr.accent),
+              const SizedBox(width: 10),
+              Expanded(child: Text('${_pro.displayName} is offline right now',
+                  style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.w700))),
+            ]),
+            const SizedBox(height: 8),
+            Text('Book an advance session with them for a time that suits you. It is paid from your wallet now and fully refunded if it does not happen.',
+                style: TextStyle(color: ctx.clr.txtSecondary, fontSize: 13, height: 1.4)),
+            const SizedBox(height: 18),
+            SizedBox(width: double.infinity, child: ElevatedButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.calendar_month_rounded, size: 18),
+              label: const Text('Book an advance session'),
+            )),
+            SizedBox(width: double.infinity, child: TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('Not now', style: TextStyle(color: ctx.clr.txtSecondary)),
+            )),
+          ]),
+        ),
+      ),
+    );
+    if (book == true && mounted) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => BookSessionScreen(professional: _pro, initialType: type)));
+    }
+  }
+
   Future<void> _startConsultation(String type) async {
     HapticFeedback.mediumImpact();
+
+    // Offline: offer an advance session with this professional instead
+    if (!_pro.isOnline || !_pro.isAvailable) {
+      _offerAdvanceBooking(type);
+      return;
+    }
 
     if (!_pro.canConsult(type)) {
       final label = type == 'chat' ? 'chat' : type == 'voice' ? 'voice calls' : 'video calls';
@@ -364,7 +413,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
               const SizedBox(height: 4),
 
               // Profession
-              Text('${a.categoryIcon ?? ''} ${a.titleText}${a.city != null ? ' · ${a.city}' : ''}'.trim(),
+              Text('${a.categoryIcon ?? ''} ${a.titleText}${a.placeText != null ? ' · ${a.placeText}' : ''}${a.distanceText != null ? ' · ${a.distanceText}' : ''}'.trim(),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
 
@@ -548,6 +597,33 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
         const SizedBox(height: 22),
       ],
 
+      if (a.hasLocation && (a.officeAddress != null || a.placeText != null)) ...[
+        _sectionHeader('Office', Icons.place_outlined),
+        const SizedBox(height: 10),
+        _GlassCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text([a.officeAddress, a.placeText].whereType<String>().where((e) => e.trim().isNotEmpty).join(', '),
+                style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.4)),
+            if (a.distanceText != null) ...[
+              const SizedBox(height: 4),
+              Text(a.distanceText!, style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ],
+            const SizedBox(height: 6),
+            Text('Consultations on CounselA are online by chat or call.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          ])),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: () => launchUrl(
+              Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent([a.officeAddress, a.placeText].whereType<String>().join(', '))}'),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(Icons.directions_rounded, size: 18),
+            label: const Text('Directions'),
+          ),
+        ])),
+        const SizedBox(height: 22),
+      ],
+
       if (a.qualifications.isNotEmpty || a.organization != null) ...[
         _sectionHeader('Credentials', Icons.school_outlined),
         const SizedBox(height: 10),
@@ -671,7 +747,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             const SizedBox(width: 12),
             // Chat button
             Expanded(child: GestureDetector(
-              onTap: a.canConsult('chat') ? () => _startConsultation('chat') : null,
+              // Offline still opens the advance-booking offer
+              onTap: a.canConsult('chat') || !a.isOnline || !a.isAvailable ? () => _startConsultation('chat') : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 height: 50,
@@ -691,7 +768,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                     Text(a.canConsult('chat') ? 'Chat Now' : (a.isOnline && a.isAvailable ? 'Chat Off' : 'Offline'),
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent : context.clr.txtMuted,
                         fontSize: 14, fontWeight: FontWeight.bold)),
-                    Text('₹${a.perMinuteRateChat.toInt()}/min',
+                    Text(!a.isOnline || !a.isAvailable ? 'Tap to book a session' : '₹${a.perMinuteRateChat.toInt()}/min',
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent.withValues(alpha: 0.7) : context.clr.txtMuted,
                         fontSize: 11)),
                   ]),

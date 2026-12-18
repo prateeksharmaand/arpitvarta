@@ -3,7 +3,7 @@
 // profile/reviews are public (no auth required to browse).
 import { api } from './api'
 
-export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnly, category, categoryIds, q, city } = {}) {
+export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnly, category, categoryIds, q, city, locality, near, nearbyOnly, radiusKm } = {}) {
   const params = new URLSearchParams()
   params.set('page', String(page))
   params.set('limit', String(limit))
@@ -13,6 +13,11 @@ export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnl
   if (categoryIds?.length) params.set('categories', categoryIds.join(','))
   if (q) params.set('q', q)
   if (city) params.set('city', city)
+  if (locality) params.set('locality', locality)
+  // Nearby: near = { lat, lng } gives each professional's distance
+  if (near) { params.set('lat', String(near.lat)); params.set('lng', String(near.lng)) }
+  if (nearbyOnly) params.set('nearby', 'true')
+  if (radiusKm) params.set('radius_km', String(radiusKm))
 
   const res = await api.get(`/api/professionals?${params.toString()}`)
   return {
@@ -23,8 +28,9 @@ export async function fetchProfessionals({ page = 1, limit = 50, sort, onlineOnl
   }
 }
 
-export async function fetchProfessionalById(id) {
-  const res = await api.get(`/api/professionals/${id}`)
+export async function fetchProfessionalById(id, near) {
+  const qs = near ? `?lat=${near.lat}&lng=${near.lng}` : ''
+  const res = await api.get(`/api/professionals/${id}${qs}`)
   return res.data
 }
 
@@ -54,3 +60,9 @@ export const sortOptions = [
   { id: 'rating', label: 'Rating' },
   { id: 'experience', label: 'Experience' },
 ]
+
+/** Cities and areas that have professionals with an office location ("Search locality"). */
+export async function fetchLocations() {
+  const res = await api.get('/api/professionals/locations')
+  return Array.isArray(res.data) ? res.data : []
+}

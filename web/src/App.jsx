@@ -6,6 +6,7 @@ import BrandLoader from './components/ui/BrandLoader'
 
 const Home = lazy(() => import('./pages/Home'))
 const Professionals = lazy(() => import('./pages/Professionals'))
+const Nearby = lazy(() => import('./pages/Nearby'))
 const ProfessionalCategory = lazy(() => import('./pages/ProfessionalCategory'))
 const ProfessionalProfile = lazy(() => import('./pages/ProfessionalProfile'))
 const Chat = lazy(() => import('./pages/Chat'))
@@ -66,6 +67,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/professionals" element={<Professionals />} />
+            <Route path="/nearby" element={<Nearby />} />
             <Route path="/professional/profile/:id" element={<ProfessionalProfile />} />
             <Route path="/professional/:category" element={<ProfessionalCategory />} />
             <Route path="/chat/:id" element={<Chat />} />

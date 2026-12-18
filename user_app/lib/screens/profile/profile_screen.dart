@@ -1,3 +1,5 @@
+import '../../services/user_location.dart';
+import '../../widgets/location_sheet.dart';
 import '../booking/my_bookings_screen.dart';
 import '../offers/coupons_screen.dart';
 import 'package:flutter/material.dart';
@@ -145,82 +147,90 @@ class ProfileScreen extends StatelessWidget {
     final cardColor = context.clr.card;
     final accentColor = context.clr.accent;
 
+    void push(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.profile),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await context.read<AuthProvider>().logout();
-              if (context.mounted) {
-                Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-              }
-            },
-            style: TextButton.styleFrom(minimumSize: const Size(48, 40), maximumSize: const Size(180, 48), padding: const EdgeInsets.symmetric(horizontal: 12)),
-            child: Text(s.signOut, style: TextStyle(color: accentColor)),
-          ),
-        ],
-      ),
+      backgroundColor: context.clr.pageTint,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 16, 16, 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildAvatar(context, user, accentColor),
-            const SizedBox(height: 16),
-            Text(user?.name ?? '', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textPrimary)),
-            Text(user?.email ?? '', style: TextStyle(color: textSecondary)),
-            const SizedBox(height: 8),
-            if (user?.city != null && user!.city!.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: accentColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                child: Text('📍 ${user.city}', style: TextStyle(color: accentColor, fontSize: 13)),
-              ),
-            const SizedBox(height: 20),
+            // Profile card (Practo: avatar · name · EDIT)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(24)),
+              child: Row(children: [
+                SizedBox(width: 72, height: 72, child: FittedBox(child: _buildAvatar(context, user, accentColor))),
+                const SizedBox(width: 16),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textPrimary)),
+                  if ((user?.email ?? '').isNotEmpty)
+                    Text(user!.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: textSecondary, fontSize: 13)),
+                ])),
+                TextButton(
+                  onPressed: () => push(const EditProfileScreen()),
+                  child: Text('EDIT', style: TextStyle(color: accentColor, fontWeight: FontWeight.w700, fontSize: 16, letterSpacing: 0.5)),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 14),
             _InviteCard(name: user?.name),
             const SizedBox(height: 12),
             const JoinProfessionalCard(),
-            const SizedBox(height: 20),
-            _buildSection(context, s.account, cardColor, textMuted, [
-              _buildTile(context, Icons.person_outline, s.editProfile, '', textMuted, accentColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
-              _buildTile(context, Icons.account_balance_wallet_outlined, s.wallet, 'Balance, recharge & plans', accentColor, accentColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
-              _buildTile(context, Icons.chat_bubble_outline_rounded, s.chatHistory, s.allConversations, accentColor, accentColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatHistoryScreen()))),
-              _buildTile(context, Icons.event_available_rounded, 'My bookings', 'Your advance sessions', accentColor, accentColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
-              _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', accentColor, accentColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen()))),
+            const SizedBox(height: 22),
+            _buildSection(context, 'My History', cardColor, textMuted, [
+              _buildTile(context, Icons.forum_outlined, 'Consultations', s.allConversations, textPrimary, accentColor,
+                  onTap: () => push(const ChatHistoryScreen())),
+              _buildTile(context, Icons.event_available_outlined, 'Advance bookings', 'Your booked sessions', textPrimary, accentColor,
+                  onTap: () => push(const MyBookingsScreen())),
+              _buildTile(context, Icons.account_balance_wallet_outlined, 'Payments & wallet', 'Balance, recharge & plans', textPrimary, accentColor,
+                  onTap: () => push(const WalletScreen())),
+              _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', textPrimary, accentColor,
+                  onTap: () => push(const CouponsScreen())),
+            ]),
+            const SizedBox(height: 22),
+            _buildSection(context, 'Account settings', cardColor, textMuted, [
+              ValueListenableBuilder<UserPlace?>(
+                valueListenable: UserLocation.place,
+                builder: (_, place, __) => _buildTile(context, Icons.place_outlined, 'My location',
+                    place?.label ?? 'Set it to find professionals near you', textPrimary, accentColor,
+                    onTap: () => showLocationSheet(context)),
+              ),
               _buildTile(context, Icons.interests_outlined, 'Services I need',
-                  'Online professionals from these show first on Home', accentColor, accentColor,
+                  'Online professionals from these show first on Home', textPrimary, accentColor,
                   onTap: () async {
                     final homeCubit = _maybeHomeCubit(context);
                     if (await showInterestSheet(context)) homeCubit?.refresh();
                   }),
               const _AnonymousTile(),
-              _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textMuted, accentColor,
+              _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textPrimary, accentColor,
                   onTap: () => _showPrivacyPolicy(context, cardColor, accentColor, textMuted)),
               _buildLanguageTile(context, s, accentColor, textMuted),
               _buildThemeTile(context, accentColor, textMuted),
             ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
             _buildSection(context, s.about, cardColor, textMuted, [
-              _buildTile(context, Icons.help_outline, s.helpSupport, 'support@arpitvarta.com', textMuted, accentColor,
+              _buildTile(context, Icons.help_outline, s.helpSupport, 'support@arpitvarta.com', textPrimary, accentColor,
                   onTap: () => _contactSupport(context)),
               FutureBuilder<PackageInfo>(
                 future: PackageInfo.fromPlatform(),
                 builder: (context, snap) => _buildTile(context, Icons.info_outline, s.appVersion,
-                    snap.hasData ? '${snap.data!.version} (${snap.data!.buildNumber})' : '', textMuted, accentColor),
+                    snap.hasData ? '${snap.data!.version} (${snap.data!.buildNumber})' : '', textPrimary, accentColor),
               ),
+              _buildTile(context, Icons.logout_rounded, s.signOut, '', context.clr.error, accentColor,
+                  onTap: () async {
+                    await context.read<AuthProvider>().logout();
+                    if (context.mounted) {
+                      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+                    }
+                  }),
             ]),
-            const SizedBox(height: 100),
           ],
         ),
       ),
     );
   }
-
   Widget _buildThemeTile(BuildContext context, Color accentColor, Color textMuted) {
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
@@ -410,14 +420,22 @@ class ProfileScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: TextStyle(color: textMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
-        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 21, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: 10),
         // Material (not a decorated Container) so the tiles' tap ripple is visible
         Material(
           color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
-          child: Column(children: children),
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: context.clr.divider),
+              children[i],
+            ],
+          ]),
         ),
       ],
     );
@@ -429,8 +447,9 @@ class ProfileScreen extends StatelessWidget {
     final textMuted = context.clr.txtMuted;
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: iconColor, size: 22),
-      title: Text(title, style: TextStyle(color: textPrimary, fontSize: 15)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+      leading: Icon(icon, color: iconColor, size: 26),
+      title: Text(title, style: TextStyle(color: textPrimary, fontSize: 16.5, fontWeight: FontWeight.w500)),
       subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(color: textMuted, fontSize: 12)) : null,
       trailing: trailing ?? Icon(Icons.chevron_right, color: textMuted, size: 18),
     );

@@ -18,6 +18,7 @@ import '../../widgets/voice_note.dart';
 import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import '../../widgets/contact_request.dart';
+import '../../widgets/chat_consent_sheet.dart';
 import '../../providers/auth_provider.dart';
 import 'chat_history_screen.dart';
 
@@ -66,6 +67,17 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Unlocks this device's chat key (asking for the chat PIN if needed)
   /// before the consultation is requested, so nothing is billed if the user backs out.
   Future<void> _start() async {
+    // A new chat needs the user's consent first; it goes with the request and is stored on the consultation.
+    if (widget.consultationId == null) {
+      final consent = await askChatConsent(context, widget.professional.displayName);
+      if (!mounted) return;
+      if (consent == null) {
+        Navigator.of(context).pop();
+        return;
+      }
+      final id = widget.professional.id;
+      SocketService.pendingExtras[id] = {...?SocketService.pendingExtras[id], 'consent': true, 'consent_text': consent};
+    }
     final ok = await ensureChatUnlocked(context);
     if (!mounted) return;
     if (!ok) {

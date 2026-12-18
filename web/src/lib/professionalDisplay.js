@@ -36,6 +36,10 @@ export function normalizeProfessional(raw) {
     qualifications: raw.qualifications || [],
     organization: raw.organization || null,
     city: raw.city || null,
+    locality: raw.locality || null,
+    officeAddress: raw.office_address || null,
+    hasLocation: !!raw.has_location,
+    distanceKm: raw.distance_km != null ? Number(raw.distance_km) : null,
     verified: !!raw.is_verified,
     consultations: Number(raw.total_consultations) || 0,
   }

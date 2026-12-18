@@ -106,15 +106,46 @@ exports.create = async (req, res) => {
     }
     const payable = coupons.round2(price - discount);
 
+    // Booked with a chosen professional (e.g. from an offline professional's profile)
+    let chosen = null;
+    if (b.professional_id) {
+      const r = await db.query(
+        `SELECT a.id, a.user_id, a.display_name FROM professionals a JOIN users u ON u.id = a.user_id
+         WHERE a.id = $1 AND a.status = 'approved' AND COALESCE(a.is_banned, FALSE) = FALSE AND a.user_id <> $2`,
+        [b.professional_id, req.user.id]
+      );
+      chosen = r.rows[0];
+      if (!chosen) return res.status(400).json({ success: false, message: 'This professional is not taking bookings right now' });
+      const blocked = await db.query('SELECT 1 FROM professional_blocked_users WHERE professional_id = $1 AND user_id = $2', [chosen.id, req.user.id]);
+      if (blocked.rows.length) return res.status(400).json({ success: false, message: 'This professional is not taking bookings right now' });
+    }
+
     const session = await tx(db, async (client) => {
+      if (chosen) {
+        // Same overlap rule as a professional applying for a session
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`sched_pro:${chosen.id}`]);
+        const clash = await client.query(
+          `SELECT 1 FROM scheduled_sessions
+           WHERE professional_id = $1 AND status IN ('assigned', 'in_progress')
+             AND scheduled_at < $2::timestamptz + make_interval(mins => $3)
+             AND scheduled_at + make_interval(mins => duration_minutes) > $2::timestamptz
+           LIMIT 1`,
+          [chosen.id, when, duration]
+        );
+        if (clash.rows.length) {
+          const e = new Error('time_clash'); e.code = 'time_clash'; throw e;
+        }
+      }
       const no = bookingNo('SS');
       const ins = await client.query(
         `INSERT INTO scheduled_sessions (booking_no, user_id, type, duration_minutes, scheduled_at, language, topic, notes,
-                                         price, coupon_id, discount, amount_paid, professional_share_percent)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+                                         price, coupon_id, discount, amount_paid, professional_share_percent,
+                                         status, professional_id, assigned_at, requested_professional_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $15) RETURNING *`,
         [no, req.user.id, type, duration, when, b.language ? String(b.language).slice(0, 40) : null, topic,
          b.notes ? String(b.notes).slice(0, 1000) : null,
-         price, coupon?.id || null, discount, payable, p.professional_share_percent]
+         price, coupon?.id || null, discount, payable, p.professional_share_percent,
+         chosen ? 'assigned' : 'open', chosen?.id || null, chosen ? new Date() : null]
       );
       const s = ins.rows[0];
       await debit(client, {
@@ -122,9 +153,21 @@ exports.create = async (req, res) => {
         description: `Advance ${S.typeLabel(type).toLowerCase()} session ${no} (${duration} min)`,
       });
       if (coupon) await coupons.redeem(client, { couponId: coupon.id, userId: req.user.id, context: 'scheduled_session', referenceId: s.id, discountAmount: discount });
-      await S.addEvent(client, s.id, 'open', 'user', req.user.id, 'Booked and paid. Waiting for a professional to accept.');
+      if (chosen) {
+        await S.addEvent(client, s.id, 'assigned', 'user', req.user.id, `Booked and paid with ${chosen.display_name}.`);
+      } else {
+        await S.addEvent(client, s.id, 'open', 'user', req.user.id, 'Booked and paid. Waiting for a professional to accept.');
+      }
       return s;
     });
+
+    if (chosen) {
+      await S.broadcast(session.id, 'scheduled_session_taken');
+      S.sendPush([chosen.user_id], 'New advance session booked with you',
+        `${S.typeLabel(type)} · ${duration} min · ${S.fmtWhen(when)}. See it in Advance sessions.`,
+        { type: 'scheduled_session', session_id: session.id });
+      return res.status(201).json({ success: true, data: await S.getDetail(session.id) });
+    }
 
     // Tell professionals there is a new session to take
     await S.broadcast(session.id, 'scheduled_session_new');
@@ -140,6 +183,9 @@ exports.create = async (req, res) => {
       return res.status(402).json({ success: false, code: 'insufficient_balance', message: `Insufficient wallet balance. You need ₹${err.required}.`, required: err.required, balance: err.balance });
     }
     if (err instanceof coupons.CouponError) return couponFail(res, err);
+    if (err?.code === 'time_clash') {
+      return res.status(409).json({ success: false, code: 'time_clash', message: 'This professional already has a session at that time. Please pick another time.' });
+    }
     console.error('create scheduled session:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -217,6 +263,8 @@ function forProfessional(s, proId) {
     user_name: firstName,
     status: s.status,
     is_mine: mine,
+    // The client chose this professional when booking (not taken from the open pool)
+    booked_directly: mine && s.requested_professional_id === proId,
     your_earning: Math.round(parseFloat(s.price) * s.professional_share_percent) / 100,
     professional_earning: mine ? parseFloat(s.professional_earning || 0) : undefined,
     used_seconds: mine ? s.used_seconds : undefined,

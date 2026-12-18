@@ -15,7 +15,10 @@ import { track } from '../lib/analytics'
 // Status machine: connecting -> queued -> active -> ended
 //                            \-> rejected / insufficient_balance / error
 
-export function useConsultation({ professionalId, type, enabled = true }) {
+export function useConsultation({ professionalId, type, enabled = true, extras }) {
+  // Extra fields for request_consultation (e.g. the chat consent); read when connecting
+  const extrasRef = useRef(extras)
+  extrasRef.current = extras
   const socketRef = useRef(null)
   const consultationIdRef = useRef(null)
   const statusRef = useRef('connecting')
@@ -58,7 +61,7 @@ export function useConsultation({ professionalId, type, enabled = true }) {
 
     socket.on('connect', () => {
       socket.emit('set_role', { role: 'user' })
-      socket.emit('request_consultation', { professional_id: professionalId, type })
+      socket.emit('request_consultation', { professional_id: professionalId, type, ...(extrasRef.current || {}) })
       track('request_consultation', { professional_id: professionalId, consultation_type: type })
     })
 

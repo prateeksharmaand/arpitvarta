@@ -1,21 +1,30 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MessageCircle, Phone, BadgeCheck, MapPin } from 'lucide-react'
 import Card from '../ui/Card'
 import StarRating from '../ui/StarRating'
 import Avatar from '../ui/Avatar'
 import { useRequireAuth } from '../../context/RequireAuthContext'
+import { useFeatures } from '../../lib/features'
+import BookSessionModal from '../booking/BookSessionModal'
+import { fmtKm } from '../../lib/userLocation'
 
 export default function ProfessionalCard({ professional }) {
   const navigate = useNavigate()
   const requireAuth = useRequireAuth()
-  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, online, title, categoryIcon, verified, city, qualifications } =
+  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, online, title, categoryIcon, verified, city, locality, distanceKm, qualifications } =
     professional
 
+  const { video_call_enabled: videoOn } = useFeatures()
+  const [bookType, setBookType] = useState(null) // offline: advance booking window
+
   function startChat() {
+    if (!online) return requireAuth(() => setBookType('chat'), `Log in to book a session with ${name}.`)
     requireAuth(() => navigate(`/chat/${id}`), `Log in to chat with ${name}.`)
   }
 
   function startCall() {
+    if (!online) return requireAuth(() => setBookType('voice'), `Log in to book a session with ${name}.`)
     requireAuth(() => navigate(`/call/${id}`), `Log in to call ${name}.`)
   }
 
@@ -49,7 +58,8 @@ export default function ProfessionalCard({ professional }) {
       <div className="flex items-center justify-between text-xs text-text-secondary">
         <span className="truncate">{languages.join(', ') || '—'}</span>
         <span className="flex items-center gap-2 shrink-0">
-          {city && <span className="flex items-center gap-0.5"><MapPin size={11} />{city}</span>}
+          {(locality || city) && <span className="flex items-center gap-0.5"><MapPin size={11} />{[locality, city].filter(Boolean).join(', ')}</span>}
+          {distanceKm != null && <span className="font-semibold text-brand">{fmtKm(distanceKm)}</span>}
           <span>{experienceYears} yrs exp</span>
         </span>
       </div>
@@ -77,6 +87,9 @@ export default function ProfessionalCard({ professional }) {
           </button>
         </div>
       </div>
+      {bookType && (
+        <BookSessionModal professional={{ id, name }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
+      )}
     </Card>
   )
 }

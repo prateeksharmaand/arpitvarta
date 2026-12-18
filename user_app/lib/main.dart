@@ -1,3 +1,4 @@
+import 'services/user_location.dart';
 import 'screens/booking/my_bookings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -147,6 +148,7 @@ void main() async {
   };
 
   FeatureFlags.init();
+  await UserLocation.load(); // saved "Nearby" location
   runApp(const CounselAApp());
 }
 

@@ -10,7 +10,7 @@ import '../../blocs/live/live_cubit.dart';
 import '../../theme/app_theme.dart';
 import 'home_screen.dart';
 import '../marketplace/marketplace_screen.dart';
-import '../live/live_screen.dart';
+import '../nearby/nearby_screen.dart';
 import '../profile/profile_screen.dart';
 
 // Global notifier to switch tabs from anywhere
@@ -28,10 +28,11 @@ class _MainScreenState extends State<MainScreen> {
   // Lazy loading: only build a screen when first visited
   final Set<int> _visited = {0};
 
+  // Practo-style tabs: Home · Nearby · Consult (online) · Account. Live opens from a Home tile.
   static const _screens = [
     HomeScreen(),
+    NearbyScreen(),
     MarketplaceScreen(),
-    LiveScreen(),
     ProfileScreen(),
   ];
 
@@ -102,16 +103,14 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  /// Floating pill bar: a rounded white bar with a soft shadow, floating above the page;
-  /// the open tab shows a light orange pill with its name, the others just an outline icon.
+  /// Floating bar (Practo-style): a light rounded bar floating above the page; the open
+  /// tab is a filled navy circle with its icon and name, the others an outline icon and name.
   Widget _buildBottomNav() {
+    final c = context.clr;
     return Container(
-      color: context.clr.bg, // page colour around the bar, so it reads as floating
-      // Sits just above the home indicator: the bottom inset minus 14 px (34 → 20 on iPhones),
-      // at least 8 px on phones without one
+      color: c.bg, // page colour around the bar, so it reads as floating
       child: Padding(
-        // iOS: tuck into the home-indicator area (inset minus 14). Android: stay fully above the
-        // system bar (3-button bar or gesture handle), so nothing is hidden behind it.
+        // iOS: tuck into the home-indicator area. Android: stay above the system bar.
         padding: EdgeInsets.only(
           bottom: Platform.isIOS
               ? (MediaQuery.viewPaddingOf(context).bottom - 14).clamp(8.0, 40.0)
@@ -120,21 +119,20 @@ class _MainScreenState extends State<MainScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            height: 76,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: context.clr.surface,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 18, offset: const Offset(0, 6))],
+              color: Theme.of(context).brightness == Brightness.dark ? c.surfaceLight : const Color(0xFFEEF0FA),
+              borderRadius: BorderRadius.circular(40),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 8))],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _navItem(icon: Icons.home_rounded, outline: Icons.home_outlined, index: 0, label: 'Home'),
-                _navItem(icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 1, label: 'Experts'),
-                _navItem(icon: Icons.live_tv_rounded, outline: Icons.live_tv_outlined, index: 2, label: 'Live'),
-                _navItem(icon: Icons.person_rounded, outline: Icons.person_outline_rounded, index: 3, label: 'Profile'),
-              ],
-            ),
+            child: Row(children: [
+              _navItem(icon: Icons.home_rounded, outline: Icons.home_outlined, index: 0, label: 'Home'),
+              _navItem(icon: Icons.near_me_rounded, outline: Icons.near_me_outlined, index: 1, label: 'Nearby'),
+              _navItem(icon: Icons.forum_rounded, outline: Icons.forum_outlined, index: 2, label: 'Consult'),
+              _navItem(icon: Icons.account_circle_rounded, outline: Icons.account_circle_outlined, index: 3, label: 'Account'),
+            ]),
           ),
         ),
       ),
@@ -142,57 +140,49 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _navItem({required IconData icon, required IconData outline, required int index, required String label, String? badge}) {
+    final c = context.clr;
     final isSelected = index == _currentIndex;
-    Widget iconWidget = Icon(isSelected ? icon : outline, color: isSelected ? context.clr.accent : context.clr.txtMuted, size: 22);
-
+    Widget iconWidget = Icon(isSelected ? icon : outline, color: isSelected ? Colors.white : c.txtPrimary, size: 26);
     if (badge != null && !isSelected) {
       iconWidget = badges.Badge(
-        badgeContent: Text(badge, style: TextStyle(color: context.clr.onAccent, fontSize: 8)),
-        badgeStyle: badges.BadgeStyle(badgeColor: context.clr.error),
+        badgeContent: Text(badge, style: TextStyle(color: c.onAccent, fontSize: 8)),
+        badgeStyle: badges.BadgeStyle(badgeColor: c.error),
         child: iconWidget,
       );
     }
-
-    // Only the open tab is flexible: the closed icons keep their size and the open tab takes
-    // the rest, so its name fits (and shortens with an ellipsis on very narrow phones).
-    final item = Semantics(
-      button: true,
-      selected: isSelected,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() {
-          _visited.add(index);
-          _currentIndex = index;
-          mainTabNotifier.value = index;
-        }),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.symmetric(horizontal: isSelected ? 14 : 10, vertical: 9),
-          decoration: BoxDecoration(
-            color: isSelected ? context.clr.accent.withValues(alpha: 0.14) : Colors.transparent,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            iconWidget,
-            // The open tab's name slides in next to its icon
-            Flexible(
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                child: isSelected
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                      )
-                    : const SizedBox.shrink(),
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() {
+            _visited.add(index);
+            _currentIndex = index;
+            mainTabNotifier.value = index;
+          }),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              width: isSelected ? 82 : 76,
+              height: isSelected ? 66 : 60,
+              decoration: BoxDecoration(
+                color: isSelected ? c.navy : Colors.transparent,
+                borderRadius: BorderRadius.circular(34),
+                boxShadow: isSelected ? [BoxShadow(color: c.navy.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))] : null,
               ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                iconWidget,
+                const SizedBox(height: 3),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: isSelected ? Colors.white : c.txtPrimary, fontSize: 11.5, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500)),
+              ]),
             ),
-          ]),
+          ),
         ),
       ),
     );
-    return isSelected ? Flexible(child: item) : item;
   }
 }

@@ -281,9 +281,8 @@ export default function Professionals() {
             >
               <SlidersHorizontal size={16} /> Filters
             </button>
-            <p className="text-sm text-text-secondary">
-              {loading ? 'Loading…' : `${filtered.length} of ${total} professionals`}
-            </p>
+            {/* No professional counts shown (by request) */}
+            <p className="text-sm text-text-secondary">{loading ? 'Loading…' : ''}</p>
             <select
               aria-label="Sort by"
               value={sortBy}

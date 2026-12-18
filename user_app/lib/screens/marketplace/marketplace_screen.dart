@@ -1,3 +1,4 @@
+import '../../widgets/pro_list_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
@@ -29,7 +30,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
     Color(0xFF1E4FBF),
     Color(0xFF2F6FEB),
   ];
-  Color _cardAccent(int index) => _specialColors[index % _specialColors.length];
 
   final List<Map<String, String>> _sortOptions = [
     {'key': 'rating',     'label': 'Top Rated'},
@@ -57,6 +57,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: context.clr.pageTint,
       body: BlocBuilder<MarketplaceCubit, MarketplaceState>(
         builder: (context, state) {
           final isLoading = state is MarketplaceLoading || state is MarketplaceInitial;
@@ -92,12 +93,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
               ]))
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                padding: const EdgeInsets.fromLTRB(0, 16, 0, 24),
                 sliver: Builder(builder: (_) {
                   final list = _visible(loaded);
                   return SliverList.builder(
                     itemCount: list.length,
-                    itemBuilder: (_, i) => _buildProfessionalCard(list[i], i),
+                    // Same Practo-style card as the Nearby list
+                    itemBuilder: (_, i) => ProListCard(pro: list[i]),
                   );
                 }),
               ),
@@ -183,18 +185,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   }
 
   Widget _buildHeader(MarketplaceLoaded? loaded) {
-    final onlineCount = loaded?.professionals.where((a) => a.isOnline).length ?? 0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 8), // below the status bar / notch
-      // Centred title like every app bar; an empty slot on the left balances the filter button
+    // Navy bar like Practo's list screens
+    return Container(
+      color: context.clr.navy,
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 8, 14), // below the status bar / notch
       child: Row(children: [
-        const SizedBox(width: 48),
-        Expanded(child: Column(children: [
-          Text(context.s.talkToProfessionals, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Consult online', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white)),
           const SizedBox(height: 2),
-          Text('$onlineCount online now', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: 13)),
+          // No professional counts shown (by request)
+          Text('Verified experts, by chat or call', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
         ])),
-        IconButton(icon: Icon(Icons.tune_rounded, color: context.clr.txtPrimary), onPressed: () => _showFilterSheet(loaded)),
+        IconButton(icon: const Icon(Icons.tune_rounded, color: Colors.white), onPressed: () => _showFilterSheet(loaded)),
       ]),
     );
   }
@@ -313,89 +315,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
     );
   }
 
-  Widget _buildProfessionalCard(Professional professional, int index) {
-    final accent = _cardAccent(index);
-    return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfessionalProfileScreen(professional: professional))),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.clr.card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.clr.border),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            _buildAvatar(professional, accent),
-            const SizedBox(width: 12),
-            Expanded(child: _buildProfessionalInfo(professional)),
-            _buildOnlineIndicator(professional, accent),
-          ]),
-          const SizedBox(height: 12),
-          _buildSpecChips(professional),
-          // Offline: when they usually come back (from their weekly timings)
-          if (!professional.isOnline && professional.weeklySchedule.nextAvailableLabel() != null) ...[
-            const SizedBox(height: 10),
-            Row(children: [
-              Icon(Icons.schedule_rounded, size: 14, color: context.clr.accentAlt),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(professional.weeklySchedule.nextAvailableLabel()!,
-                    style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600)),
-              ),
-            ]),
-          ],
-          const SizedBox(height: 12),
-          _buildConsultButtons(professional),
-        ]),
-      ),
-    );
-  }
 
-  Widget _buildAvatar(Professional professional, Color accent) {
-    return Stack(children: [
-      CircleAvatar(
-        radius: 32,
-        backgroundColor: accent.withValues(alpha: 0.2),
-        backgroundImage: professional.avatarUrl != null ? NetworkImage(professional.avatarUrl!) : null,
-        child: professional.avatarUrl == null
-            ? Text(professional.displayName[0], style: TextStyle(color: accent, fontSize: 22, fontWeight: FontWeight.bold))
-            : null,
-      ),
-      if (professional.isOnline)
-        Positioned(bottom: 2, right: 2, child: Container(
-          width: 13, height: 13,
-          decoration: BoxDecoration(color: context.clr.success, shape: BoxShape.circle, border: Border.all(color: context.clr.card, width: 2)),
-        )),
-    ]);
-  }
 
-  Widget _buildProfessionalInfo(Professional professional) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Flexible(child: Text(professional.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.clr.txtPrimary))),
-        const SizedBox(width: 4),
-        if (professional.isVerified) Icon(Icons.verified, color: context.clr.accent, size: 14),
-      ]),
-      const SizedBox(height: 2),
-      Text('${professional.categoryIcon ?? ''} ${professional.titleText}'.trim(),
-          maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-      const SizedBox(height: 4),
-      Row(children: [
-        RatingBarIndicator(rating: professional.rating, itemSize: 13, itemBuilder: (_, __) => Icon(Icons.star, color: context.clr.accentAlt)),
-        const SizedBox(width: 4),
-        Text('${professional.ratingFormatted} (${professional.reviewCount})', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
-      ]),
-      const SizedBox(height: 4),
-      Row(children: [
-        _infoTag(Icons.work_outline, professional.experienceText),
-        const SizedBox(width: 8),
-        _infoTag(Icons.people_outline, '${professional.totalConsultations}+ clients'),
-      ]),
-    ]);
-  }
 
   Widget _infoTag(IconData icon, String text) {
     return Row(children: [
@@ -405,59 +326,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
     ]);
   }
 
-  Widget _buildOnlineIndicator(Professional professional, Color accent) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: professional.isOnline ? context.clr.success.withValues(alpha: 0.15) : context.clr.border,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          professional.isOnline ? 'Available' : 'Offline',
-          style: TextStyle(color: professional.isOnline ? context.clr.success : context.clr.txtMuted, fontSize: 10, fontWeight: FontWeight.w600),
-        ),
-      ),
-      if (professional.queueCount > 0) ...[
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-          child: Text('${professional.queueCount} in queue', style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w600)),
-        ),
-      ],
-      const SizedBox(height: 6),
-      Text('₹${professional.perMinuteRateChat.toInt()}/min', style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.bold)),
-    ]);
-  }
 
-  Widget _buildSpecChips(Professional professional) {
-    return Wrap(spacing: 6, runSpacing: 4, children: [
-      ...professional.specializations.take(3).map((s) {
-        final c = context.clr.accent;
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: 0.3))),
-          child: Text(s, style: TextStyle(color: c, fontSize: 11)),
-        );
-      }),
-      ...professional.languages.take(2).map((l) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(10)),
-        child: Text(l, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
-      )),
-    ]);
-  }
 
-  Widget _buildConsultButtons(Professional professional) {
-    return Row(children: [
-      Expanded(child: _consultBtn(Icons.chat_bubble_outline, 'Chat', context.clr.accent, () => _startConsultation(professional, 'chat'))),
-      const SizedBox(width: 8),
-      Expanded(child: _consultBtn(Icons.phone_outlined, 'Call', context.clr.voice, () => _startConsultation(professional, 'voice'))),
-      if (FeatureFlags.videoEnabled) const SizedBox(width: 8),
-      if (FeatureFlags.videoEnabled) Expanded(child: _consultBtn(Icons.videocam_outlined, 'Video', context.clr.video, () => _startConsultation(professional, 'video'))),
-    ]);
-  }
 
   Widget _consultBtn(IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(

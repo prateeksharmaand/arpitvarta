@@ -15,6 +15,7 @@ import 'professional_setup_profile_screen.dart';
 import 'performance_screen.dart';
 import '../settings/sound_settings_screen.dart';
 import '../settings/weekly_schedule_screen.dart';
+import '../settings/office_location_screen.dart';
 import '../../services/feature_flags.dart';
 import '../settings/chat_tools_screen.dart';
 
@@ -428,6 +429,14 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
           title: 'Change Password',
           subtitle: 'Update your account password',
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen(isSettings: true))),
+        ),
+        const SizedBox(height: 4),
+        _buildSettingsTile(
+          context,
+          icon: Icons.place_outlined,
+          title: 'Office location',
+          subtitle: 'Let clients near you find you',
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OfficeLocationScreen())),
         ),
         const SizedBox(height: 4),
         _buildSettingsTile(

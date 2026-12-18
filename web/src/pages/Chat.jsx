@@ -12,6 +12,7 @@ import { useChatUnlock } from '../lib/useChatUnlock'
 import EncryptedImage from '../lib/EncryptedImage'
 import { VoiceNote, useVoiceRecorder, fmtDuration } from '../lib/VoiceNote'
 import { ContactRequestCard, ContactShareCard, contactBody } from '../components/chat/ContactRequest'
+import ChatConsent from '../components/chat/ChatConsent'
 
 function formatTime(totalSeconds) {
   const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0')
@@ -43,9 +44,12 @@ export default function Chat() {
 
   // Chats are end-to-end encrypted: unlock this browser's chat key (asking for
   // the chat PIN if needed) before the consultation is requested.
+  // Consent comes first: nothing is requested or billed until the user agrees.
   const { ensure, modal } = useChatUnlock()
+  const [consent, setConsent] = useState(null)
   const [unlocked, setUnlocked] = useState(false)
   useEffect(() => {
+    if (!consent) return undefined
     let live = true
     ensure().then((ok) => {
       if (!live) return
@@ -54,11 +58,14 @@ export default function Chat() {
     })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [consent])
 
   const {
     status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, sendVoiceNote, respondContact, notice, endToEnd, setTyping, endConsultation,
-  } = useConsultation({ professionalId: id, type: 'chat', enabled: unlocked })
+  } = useConsultation({
+    professionalId: id, type: 'chat', enabled: unlocked,
+    extras: consent ? { consent: true, consent_text: consent } : undefined,
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -151,6 +158,9 @@ export default function Chat() {
   return (
     <div className="container-page py-6 sm:py-8">
       {modal}
+      {!consent && professional && (
+        <ChatConsent professionalName={professional.name} onAgree={setConsent} onCancel={() => navigate(-1)} />
+      )}
       <button
         type="button"
         onClick={() => navigate(-1)}

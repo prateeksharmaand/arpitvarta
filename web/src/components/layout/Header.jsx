@@ -11,6 +11,7 @@ import { useProSession, PRO_URL } from '../../lib/proSession'
 const primaryLinks = [
   { label: 'Home', to: '/' },
   { label: 'Professionals', to: '/professionals' },
+  { label: 'Nearby', to: '/nearby' },
 ]
 
 const trailingLinks = [

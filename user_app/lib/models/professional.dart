@@ -32,6 +32,11 @@ class Professional {
   final List<String> qualifications;
   final String? organization;
   final String? city;
+  // Nearby: office area/address and the distance from the user's chosen location (km)
+  final String? locality;
+  final String? officeAddress;
+  final double? distanceKm;
+  final bool hasLocation;
   // Per-channel availability set by the professional (chat / voice call / video call)
   final bool isChatAvailable;
   final bool isCallAvailable;
@@ -67,6 +72,10 @@ class Professional {
     this.qualifications = const [],
     this.organization,
     this.city,
+    this.locality,
+    this.officeAddress,
+    this.distanceKm,
+    this.hasLocation = false,
     this.isChatAvailable = true,
     this.isCallAvailable = true,
     this.isVideoAvailable = true,
@@ -108,6 +117,10 @@ class Professional {
       qualifications: parseList(json['qualifications']),
       organization: json['organization'],
       city: json['city'],
+      locality: json['locality'],
+      officeAddress: json['office_address'],
+      distanceKm: json['distance_km'] == null ? null : double.tryParse('${json['distance_km']}'),
+      hasLocation: json['has_location'] == true,
       isChatAvailable: json['is_chat_available'] ?? true,
       isCallAvailable: json['is_call_available'] ?? true,
       isVideoAvailable: json['is_video_available'] ?? true,
@@ -118,6 +131,18 @@ class Professional {
   /// "Cardiologist" / "Lawyers" / "Professional" — what to show under the name.
   String get titleText => professionTitle ?? categoryName ?? 'Professional';
   String get qualificationsText => qualifications.join(', ');
+  /// "Koramangala, Bangalore"
+  String? get placeText {
+    final parts = [locality, city].where((e) => e != null && e.trim().isNotEmpty).cast<String>().toList();
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+  /// "850 m away" / "3.4 km away"
+  String? get distanceText {
+    final d = distanceKm;
+    if (d == null) return null;
+    if (d < 1) return '${(d * 10).round().clamp(1, 9) * 100} m away';
+    return '${d.toStringAsFixed(d < 10 ? 1 : 0)} km away';
+  }
 
   /// Online and accepting this kind of consultation ('chat' | 'voice' | 'video').
   bool canConsult(String type) {
@@ -143,6 +168,7 @@ class Professional {
     weeklySchedule: e.containsKey('weekly_schedule') ? WeeklySchedule.fromJson(e['weekly_schedule']) : weeklySchedule,
     professionTitle: professionTitle, categoryId: categoryId, categorySlug: categorySlug, categoryName: categoryName,
     categoryIcon: categoryIcon, qualifications: qualifications, organization: organization, city: city,
+    locality: locality, officeAddress: officeAddress, distanceKm: distanceKm, hasLocation: hasLocation,
   );
 
   String get statusText {

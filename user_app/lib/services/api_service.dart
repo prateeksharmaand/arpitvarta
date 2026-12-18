@@ -150,7 +150,8 @@ class ApiService {
   }
 
   // ── Professionals ───────────────────────────────────────────────
-  static Future<List<Professional>> getProfessionals({String? category, List<int>? categoryIds, String? query, String? specialization, String? sort, bool? onlineOnly, int page = 1, int limit = 20}) async {
+  static Future<List<Professional>> getProfessionals({String? category, List<int>? categoryIds, String? query, String? specialization, String? sort, bool? onlineOnly, int page = 1, int limit = 20,
+      double? lat, double? lng, bool nearbyOnly = false, int? radiusKm}) async {
     final params = <String, String>{'page': '$page', 'limit': '$limit'};
     if (category != null && category.isNotEmpty) params['category'] = category;
     if (query != null && query.trim().isNotEmpty) params['q'] = query.trim();
@@ -158,13 +159,24 @@ class ApiService {
     if (sort != null) params['sort'] = sort;
     if (onlineOnly == true) params['online_only'] = 'true';
     if (categoryIds != null && categoryIds.isNotEmpty) params['categories'] = categoryIds.join(',');
+    // Nearby: distance from the user's chosen location
+    if (lat != null && lng != null) { params['lat'] = '$lat'; params['lng'] = '$lng'; }
+    if (nearbyOnly) params['nearby'] = 'true';
+    if (radiusKm != null) params['radius_km'] = '$radiusKm';
     final uri = Uri.parse('$baseUrl/professionals').replace(queryParameters: params);
     final r = await http.get(uri, headers: await _headers(auth: true));
     return ((await _handle(r))['data'] as List).map((e) => Professional.fromJson(e)).toList();
   }
 
-  static Future<Professional> getProfessional(String id) async {
-    final r = await http.get(Uri.parse('$baseUrl/professionals/$id'), headers: await _headers(auth: true));
+  /// Cities and areas with professionals' offices ("Search locality").
+  static Future<List<Map<String, dynamic>>> getLocations() async {
+    final r = await http.get(Uri.parse('$baseUrl/professionals/locations'), headers: await _headers());
+    return ((await _handle(r))['data'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  static Future<Professional> getProfessional(String id, {double? lat, double? lng}) async {
+    final qs = lat != null && lng != null ? '?lat=$lat&lng=$lng' : '';
+    final r = await http.get(Uri.parse('$baseUrl/professionals/$id$qs'), headers: await _headers(auth: true));
     return Professional.fromJson((await _handle(r))['data']);
   }
 

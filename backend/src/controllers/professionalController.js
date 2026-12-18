@@ -5,9 +5,30 @@ const { clientNameSql, clientAvatarSql } = require('../utils/anonymity');
 
 const PUBLIC_FILTER = `(a.is_banned = FALSE OR a.is_banned IS NULL) AND a.status = 'approved'`;
 
+// ── Location ("Nearby") ─────────────────────────────────────────────────────
+const num = (v) => (v === undefined || v === null || v === '' ? NaN : Number(v));
+/** Valid {lat, lng} from a query/body, or null. */
+function readPoint(src) {
+  const lat = num(src?.lat ?? src?.latitude);
+  const lng = num(src?.lng ?? src?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+/** Great-circle distance in km from the given point to a professional's office (SQL). */
+const distanceSql = (latParam, lngParam) => `(6371 * acos(LEAST(1, GREATEST(-1,
+  cos(radians(${latParam})) * cos(radians(a.latitude)) * cos(radians(a.longitude) - radians(${lngParam}))
+  + sin(radians(${latParam})) * sin(radians(a.latitude))))))`;
+/** Users see the distance and the address, never the exact coordinates. */
+function publicLocation(row) {
+  const { latitude, longitude, ...rest } = row;
+  rest.has_location = latitude !== null && latitude !== undefined;
+  if (rest.distance_km !== undefined && rest.distance_km !== null) rest.distance_km = Math.round(Number(rest.distance_km) * 10) / 10;
+  return rest;
+}
+
 exports.listProfessionals = async (req, res) => {
   try {
-    const { category, specialization, language, city, q, sort = 'rating', online_only, page = 1, limit = 20 } = req.query;
+    const { category, specialization, language, city, locality, q, sort = 'rating', online_only, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
 
     const where = [PUBLIC_FILTER];
@@ -27,6 +48,23 @@ exports.listProfessionals = async (req, res) => {
     if (specialization) where.push(`${add(specialization)} = ANY(a.specializations)`);
     if (language) where.push(`${add(language)} = ANY(a.languages)`);
     if (city) where.push(`a.city ILIKE ${add(`%${city}%`)}`);
+    if (locality) where.push(`a.locality ILIKE ${add(`%${locality}%`)}`);
+
+    // Nearby: ?lat=&lng= gives each professional's distance; nearby=true keeps those
+    // within radius_km (default 25, max 200); sort=distance puts the closest first.
+    const point = readPoint(req.query);
+    let distanceSelect = '';
+    let dist = null;
+    if (point) {
+      dist = distanceSql(add(point.lat), add(point.lng));
+      distanceSelect = `, CASE WHEN a.latitude IS NOT NULL THEN ${dist} END AS distance_km`;
+      if (req.query.nearby === 'true') {
+        const radius = Math.min(Math.max(num(req.query.radius_km) || 25, 1), 200);
+        where.push(`a.latitude IS NOT NULL AND ${dist} <= ${add(radius)}`);
+      }
+    } else if (req.query.nearby === 'true') {
+      where.push('a.latitude IS NOT NULL'); // a city/locality was chosen instead of a position
+    }
     if (q) {
       const term = add(`%${q}%`);
       where.push(`(a.display_name ILIKE ${term} OR a.profession_title ILIKE ${term} OR a.bio ILIKE ${term}
@@ -34,12 +72,13 @@ exports.listProfessionals = async (req, res) => {
     }
 
     const whereSql = where.join(' AND ');
-    const sortMap = { rating: 'a.is_online DESC, a.rating DESC', experience: 'a.experience_years DESC', price_low: 'a.per_minute_rate_chat ASC', price_high: 'a.per_minute_rate_chat DESC', popular: 'a.total_consultations DESC' };
+    const sortMap = { distance: dist ? `${dist} ASC NULLS LAST, a.rating DESC` : 'a.is_online DESC, a.rating DESC', rating: 'a.is_online DESC, a.rating DESC', experience: 'a.experience_years DESC', price_low: 'a.per_minute_rate_chat ASC', price_high: 'a.per_minute_rate_chat DESC', popular: 'a.total_consultations DESC' };
 
     const result = await db.query(`
       SELECT a.*, u.name, u.email,
              c.slug AS category_slug, c.name AS category_name, c.icon AS category_icon,
              (SELECT COUNT(*) FROM professional_reviews ar WHERE ar.professional_id = a.id) AS review_count_live
+             ${distanceSelect}
       FROM professionals a
       JOIN users u ON a.user_id = u.id
       LEFT JOIN categories c ON c.id = a.category_id
@@ -51,7 +90,7 @@ exports.listProfessionals = async (req, res) => {
     const countResult = await db.query(`
       SELECT COUNT(*) FROM professionals a LEFT JOIN categories c ON c.id = a.category_id WHERE ${whereSql}
     `, params.slice(0, -2));
-    res.json({ success: true, data: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
+    res.json({ success: true, data: result.rows.map(publicLocation), total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Server error' });
@@ -60,8 +99,11 @@ exports.listProfessionals = async (req, res) => {
 
 exports.getProfessional = async (req, res) => {
   try {
+    const point = readPoint(req.query);
+    const extra = point ? [point.lat, point.lng] : [];
     const result = await db.query(`
       SELECT a.*, u.name, u.email, u.avatar_url AS user_avatar_url,
+             ${point ? `CASE WHEN a.latitude IS NOT NULL THEN ${distanceSql('$2', '$3')} END AS distance_km,` : ''}
              c.slug AS category_slug, c.name AS category_name, c.icon AS category_icon,
              COALESCE(json_agg(DISTINCT ar.*) FILTER (WHERE ar.id IS NOT NULL), '[]') AS reviews
       FROM professionals a
@@ -70,13 +112,13 @@ exports.getProfessional = async (req, res) => {
       LEFT JOIN professional_reviews ar ON ar.professional_id = a.id
       WHERE a.id = $1
       GROUP BY a.id, u.name, u.email, u.avatar_url, c.slug, c.name, c.icon
-    `, [req.params.id]);
+    `, [req.params.id, ...extra]);
 
     if (!result.rows.length) return res.status(404).json({ success: false, message: 'Professional not found' });
     const pro = result.rows[0];
     delete pro.license_number; // shown only as "verified" publicly
     delete pro.documents;
-    res.json({ success: true, data: pro });
+    res.json({ success: true, data: publicLocation(pro) });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -195,7 +237,7 @@ exports.getConsultationMessages = async (req, res) => {
 };
 
 const PROFILE_FIELDS = ['display_name', 'profession_title', 'bio', 'experience_years', 'qualifications', 'license_number',
-  'organization', 'city', 'languages', 'specializations', 'expertise_areas', 'category_id',
+  'organization', 'city', 'office_address', 'locality', 'latitude', 'longitude', 'languages', 'specializations', 'expertise_areas', 'category_id',
   'per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video'];
 
 // Per-minute rates: positive rupees, capped to catch typos (e.g. 100000)
@@ -263,6 +305,19 @@ exports.updateMyProfile = async (req, res) => {
   try {
     if (['per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video'].some((k) => badRate(req.body[k]))) {
       return res.status(400).json({ success: false, message: `Rates must be numbers between ₹1 and ₹${MAX_RATE} per minute` });
+    }
+    // Office location: both coordinates or neither (null clears it)
+    const hasLat = req.body.latitude !== undefined;
+    const hasLng = req.body.longitude !== undefined;
+    if (hasLat || hasLng) {
+      const clearing = req.body.latitude === null && req.body.longitude === null;
+      if (!clearing && (!hasLat || !hasLng || !readPoint(req.body))) {
+        return res.status(400).json({ success: false, message: 'Office location is not valid. Please set it again.' });
+      }
+      if (!clearing) { req.body.latitude = Number(req.body.latitude); req.body.longitude = Number(req.body.longitude); }
+    }
+    for (const f of ['office_address', 'locality', 'city']) {
+      if (typeof req.body[f] === 'string') req.body[f] = req.body[f].trim().slice(0, f === 'office_address' ? 300 : 120) || null;
     }
     const sets = [];
     const params = [];
@@ -589,6 +644,32 @@ exports.getUserThreadMessages = async (req, res) => {
       has_more: parseInt(countResult.rows[0].count) > limit,
     });
   } catch (err) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/** GET /api/professionals/locations — cities and their areas that have professionals
+ *  with an office location, for the "Search locality" picker (with a rough centre). */
+exports.listLocations = async (_req, res) => {
+  try {
+    const r = await db.query(`
+      SELECT initcap(trim(a.city)) AS city, initcap(trim(a.locality)) AS locality,
+             AVG(a.latitude) AS lat, AVG(a.longitude) AS lng
+      FROM professionals a
+      WHERE ${PUBLIC_FILTER} AND a.latitude IS NOT NULL AND COALESCE(trim(a.city), '') <> ''
+      GROUP BY 1, 2 ORDER BY 1, 2`);
+    const cities = new Map();
+    for (const row of r.rows) {
+      if (!cities.has(row.city)) cities.set(row.city, { city: row.city, localities: [], _lat: [], _lng: [] });
+      const c = cities.get(row.city);
+      c._lat.push(Number(row.lat)); c._lng.push(Number(row.lng));
+      if (row.locality) c.localities.push({ name: row.locality, lat: Number(Number(row.lat).toFixed(3)), lng: Number(Number(row.lng).toFixed(3)) });
+    }
+    const avg = (xs) => Number((xs.reduce((t, x) => t + x, 0) / xs.length).toFixed(3));
+    const data = [...cities.values()].map(({ _lat, _lng, ...c }) => ({ ...c, lat: avg(_lat), lng: avg(_lng) }));
+    res.json({ success: true, data });
+  } catch (err) {
+    console.error('listLocations', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };

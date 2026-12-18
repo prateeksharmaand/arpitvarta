@@ -12,6 +12,7 @@ import BroadcastPage from './pages/live/BroadcastPage'
 import WalletPage from './pages/wallet/WalletPage'
 import WithdrawalPage from './pages/wallet/WithdrawalPage'
 import ChatPage from './pages/chat/ChatPage'
+import SessionsPage from './pages/sessions/SessionsPage'
 import CommunityPage from './pages/community/CommunityPage'
 import LandingPage from './pages/LandingPage'
 import AboutPage from './pages/AboutPage'
@@ -82,6 +83,7 @@ function AppRoutes() {
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/withdrawal" element={<WithdrawalPage />} />
         <Route path="/chat" element={<ChatPage />} />
+        <Route path="/sessions" element={<SessionsPage />} />
         <Route path="/community" element={<CommunityPage />} />
       </Route>
 

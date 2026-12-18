@@ -199,6 +199,12 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
+          if (s['booked_directly'] == true)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+              child: Text('Booked you directly', style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w600)),
+            ),
           _chip('${s['user_name']}'),
           _chip(_topics[s['topic']] ?? 'General'),
           if (s['language'] != null) _chip('${s['language']}'),

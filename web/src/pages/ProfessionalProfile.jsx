@@ -10,6 +10,8 @@ import { normalizeProfessional, normalizeReview } from '../lib/professionalDispl
 import { useRequireAuth } from '../context/RequireAuthContext'
 import { useFeatures } from '../lib/features'
 import { setPageMeta } from '../lib/demo'
+import BookSessionModal from '../components/booking/BookSessionModal'
+import { useUserLocation, fmtKm } from '../lib/userLocation'
 
 export default function ProfessionalProfile() {
   const { video_call_enabled: videoOn } = useFeatures()
@@ -19,15 +21,17 @@ export default function ProfessionalProfile() {
 
   const [professional, setProfessional] = useState(null)
   const [reviews, setReviews] = useState([])
+  const [bookType, setBookType] = useState(null) // offline: advance booking window for this type
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const loc = useUserLocation()
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setNotFound(false)
 
-    Promise.all([fetchProfessionalById(id), fetchProfessionalReviews(id).catch(() => [])])
+    Promise.all([fetchProfessionalById(id, loc), fetchProfessionalReviews(id).catch(() => [])])
       .then(([raw, rawReviews]) => {
         if (cancelled) return
         if (!raw) {
@@ -47,7 +51,7 @@ export default function ProfessionalProfile() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, loc])
 
   useEffect(() => {
     if (professional) {
@@ -72,17 +76,21 @@ export default function ProfessionalProfile() {
   }
 
   const { name, photo, badge, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, pricePerMinCall, pricePerMinVideo, online, bio,
-    title, categoryName, categoryIcon, categorySlug, qualifications, organization, city, consultations } = professional
+    title, categoryName, categoryIcon, categorySlug, qualifications, organization, city, locality, officeAddress, distanceKm, hasLocation, consultations } = professional
 
+  // Offline: offer an advance session with this professional instead
   function startChat() {
+    if (!online) return requireAuth(() => setBookType('chat'), `Log in to book a session with ${name}.`)
     requireAuth(() => navigate(`/chat/${id}`), `Log in to chat with ${name}.`)
   }
 
   function startCall() {
+    if (!online) return requireAuth(() => setBookType('voice'), `Log in to book a session with ${name}.`)
     requireAuth(() => navigate(`/call/${id}`), `Log in to call ${name}.`)
   }
 
   function startVideoCall() {
+    if (!online) return requireAuth(() => setBookType('video'), `Log in to book a session with ${name}.`)
     requireAuth(() => navigate(`/call/${id}?type=video`), `Log in to video call ${name}.`)
   }
 
@@ -128,10 +136,27 @@ export default function ProfessionalProfile() {
                 <span>{languages.join(', ') || '—'}</span>
                 <span>{experienceYears} yrs experience</span>
                 {consultations > 0 && <span className="flex items-center gap-1"><Users size={12} />{consultations.toLocaleString()} consultations</span>}
-                {city && <span className="flex items-center gap-1"><MapPin size={12} />{city}</span>}
+                {(locality || city) && <span className="flex items-center gap-1"><MapPin size={12} />{[locality, city].filter(Boolean).join(', ')}</span>}
+                {distanceKm != null && <span className="font-semibold text-brand">{fmtKm(distanceKm)}</span>}
               </div>
             </div>
           </Card>
+
+          {hasLocation && (officeAddress || locality) && (
+            <Card className="flex items-start gap-3">
+              <MapPin size={20} className="text-brand shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold">Office</p>
+                <p className="text-sm text-text-secondary">{[officeAddress, locality, city].filter(Boolean).join(', ')}</p>
+                {distanceKm != null && <p className="text-xs text-brand font-semibold mt-1">{fmtKm(distanceKm)}</p>}
+                <p className="text-xs text-text-muted mt-1">Consultations on CounselA are online by chat, call or video.</p>
+              </div>
+              <a className="btn-outline !py-1.5 !px-3 text-xs shrink-0" target="_blank" rel="noreferrer"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([officeAddress, locality, city].filter(Boolean).join(', '))}`}>
+                Directions
+              </a>
+            </Card>
+          )}
 
           {(qualifications.length > 0 || organization) && (
             <section className="grid sm:grid-cols-2 gap-3">
@@ -222,10 +247,17 @@ export default function ProfessionalProfile() {
                 <span className="text-sm font-normal">{pricePerMinVideo > 0 ? `₹${pricePerMinVideo}/min` : '—'}</span>
               </button>
             )}
-            <p className="text-[11px] text-text-muted text-center">Billed per minute from your wallet. End anytime.</p>
+            <p className="text-[11px] text-text-muted text-center">
+              {online
+                ? 'Billed per minute from your wallet. End anytime.'
+                : `${name} is offline right now. Tap Chat or Call to book an advance session with them.`}
+            </p>
           </Card>
         </div>
       </div>
+      {bookType && (
+        <BookSessionModal professional={{ id, name }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
+      )}
     </div>
   )
 }

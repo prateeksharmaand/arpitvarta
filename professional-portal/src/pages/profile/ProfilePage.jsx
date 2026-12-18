@@ -5,6 +5,7 @@ import { authAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import { useFeatures } from '../../lib/features'
 import { useNavigate, Link } from 'react-router-dom'
+import OfficeLocationCard from './OfficeLocationCard'
 
 export default function ProfilePage() {
   const { video_call_enabled: videoOn } = useFeatures()
@@ -163,6 +164,9 @@ export default function ProfilePage() {
       </div>
 
       <div className="space-y-6">
+      {/* Office location for "Nearby" */}
+      <OfficeLocationCard professional={professional} onSaved={fetchProfile} />
+
       {/* Rates */}
       <div className="card">
         <h3 className="font-semibold mb-4">Per Minute Rates</h3>

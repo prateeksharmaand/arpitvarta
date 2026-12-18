@@ -2,7 +2,7 @@
 // a heading, a menu of sections on the left and the section on the right.
 import { NavLink, Outlet } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { LayoutDashboard, MessageSquare, Radio, Users, Wallet, ArrowUpFromLine, UserRound, LogOut } from 'lucide-react'
+import { LayoutDashboard, MessageSquare, CalendarClock, Radio, Users, Wallet, ArrowUpFromLine, UserRound, LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { SITE_HOME } from '../../lib/site'
 import WebsiteHeader from './WebsiteHeader'
@@ -11,6 +11,7 @@ import WebsiteFooter from './WebsiteFooter'
 export const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/chat', icon: MessageSquare, label: 'Consultations' },
+  { to: '/sessions', icon: CalendarClock, label: 'Advance Sessions' },
   { to: '/live', icon: Radio, label: 'Go Live' },
   { to: '/community', icon: Users, label: 'Community' },
   { to: '/wallet', icon: Wallet, label: 'Wallet' },

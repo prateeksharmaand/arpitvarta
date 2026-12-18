@@ -2,16 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>counselapro</string>
-	</array>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>CounselA uses the microphone for voice and video consultations and to record voice notes in chat.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>CounselA uses the camera for video consultations, your profile photo and photos you share in chat.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CounselA lets you share photos and documents with your professional in chat and set a profile photo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -34,8 +24,20 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>counselapro</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>CounselA uses the camera for video consultations, your profile photo and photos you share in chat.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to show CounselA clients nearby professionals and their distance.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CounselA uses the microphone for voice and video consultations and to record voice notes in chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CounselA lets you choose photos to share in chats and for your profile.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -76,7 +78,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CounselA lets you choose photos to share in chats and for your profile.</string>
 </dict>
 </plist>

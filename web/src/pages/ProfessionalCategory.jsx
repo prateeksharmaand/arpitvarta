@@ -80,7 +80,7 @@ export default function ProfessionalCategory() {
         subtitle={
           loading
             ? 'Loading…'
-            : `${list.length} ${list.length === 1 ? 'expert' : 'experts'} available. ${meta?.description || ''}`
+            : meta?.description || ''
         }
       />
 

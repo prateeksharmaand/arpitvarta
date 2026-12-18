@@ -445,9 +445,13 @@ function initSocket(io) {
 
         // Create consultation record (a booked session is prepaid: rate 0)
         const consultation = await db.query(
-          `INSERT INTO consultations (user_id, professional_id, type, status, per_minute_rate, session_token, coupon_id, scheduled_session_id)
-           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7) RETURNING *`,
-          [userId, professional_id, type, prepaid ? 0 : pro.rate, require('uuid').v4(), couponRow?.id || null, booked?.id || null]
+          `INSERT INTO consultations (user_id, professional_id, type, status, per_minute_rate, session_token, coupon_id, scheduled_session_id,
+                                     user_consent_at, user_consent_text)
+           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9) RETURNING *`,
+          [userId, professional_id, type, prepaid ? 0 : pro.rate, require('uuid').v4(), couponRow?.id || null, booked?.id || null,
+           // Consent given on the chat screen before the request (older apps don't send it)
+           args.consent === true ? new Date() : null,
+           args.consent === true && typeof args.consent_text === 'string' ? args.consent_text.trim().slice(0, 1000) : null]
         );
         const consultationId = consultation.rows[0].id;
 

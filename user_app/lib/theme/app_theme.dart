@@ -73,6 +73,12 @@ class AppColorSet {
   Color get error       => _dark ? AppColors.error        : LightColors.error;
   Color get success     => _dark ? AppColors.success      : LightColors.success;
   Color get navy        => _dark ? AppColors.brand       : LightColors.flutterNavy;
+  // Soft lavender page behind white cards (Practo-style redesign); plain background in dark
+  Color get pageTint    => _dark ? AppColors.background : const Color(0xFFEEF0FA);
+  // Hero header gradient on Home
+  List<Color> get heroGradient => _dark
+      ? const [Color(0xFF0B1A44), Color(0xFF0A0E18)]
+      : const [Color(0xFF0B1A44), Color(0xFF1E3A8A)];
   // Text/icons on app bars: light text on the dark bar, dark text on the white light bar
   Color get onAppBar    => _dark ? AppColors.textPrimary  : LightColors.textPrimary;
   // Tabs sitting in an app bar

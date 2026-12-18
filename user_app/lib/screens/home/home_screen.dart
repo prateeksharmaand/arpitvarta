@@ -18,6 +18,11 @@ import '../../widgets/coupon_widgets.dart';
 import '../offers/coupons_screen.dart';
 import '../booking/book_session_screen.dart';
 import '../booking/my_bookings_screen.dart';
+import '../../blocs/live/live_cubit.dart';
+import '../../services/user_location.dart';
+import '../../widgets/location_sheet.dart';
+import '../live/live_screen.dart';
+import 'consult_mode_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -35,36 +40,97 @@ class _HomeScreenState extends State<HomeScreen> {
         onViewAll: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen())),
       );
 
+  void _push(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  void _openLive() {
+    final live = context.read<LiveCubit>();
+    _push(BlocProvider.value(value: live, child: const LiveScreen()));
+  }
+
+  /// The two ways in (Practo's "In-Person / Video Consultation"): find someone near you,
+  /// or consult online now — plus small tiles for bookings, live and offers.
   Widget _buildQuickActions() {
-    Widget item(IconData icon, String label, Color color, Widget screen) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+    final c = context.clr;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget big(String title, String sub, IconData icon, List<Color> colors, Color iconColor, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              margin: const EdgeInsets.symmetric(horizontal: 5),
-              decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-              child: Column(children: [
-                CircleAvatar(radius: 20, backgroundColor: color.withValues(alpha: 0.15), child: Icon(icon, color: color, size: 20)),
+              height: 150,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: dark ? null : LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                color: dark ? c.card : null,
+                borderRadius: BorderRadius.circular(22),
+                border: dark ? Border.all(color: c.border) : null,
+              ),
+              child: Stack(children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(color: c.txtPrimary, fontSize: 19, fontWeight: FontWeight.w800, height: 1.15)),
+                  const SizedBox(height: 6),
+                  Text(sub, style: TextStyle(color: c.txtSecondary, fontSize: 12, height: 1.3)),
+                ]),
+                Positioned(
+                  right: 0, bottom: 0,
+                  child: Container(
+                    width: 52, height: 52,
+                    decoration: BoxDecoration(color: dark ? c.surface : Colors.white, shape: BoxShape.circle),
+                    child: Icon(icon, color: iconColor, size: 28),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        );
+    Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              height: 104,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: c.border, width: 1.2)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 32, color: c.navy),
                 const SizedBox(height: 8),
-                Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(label, textAlign: TextAlign.center, maxLines: 2,
+                    style: TextStyle(color: c.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.15)),
               ]),
             ),
           ),
         );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(15, 20, 15, 0),
-      child: Row(children: [
-        item(Icons.event_available_rounded, 'Book a\nsession', context.clr.accent, const BookSessionScreen()),
-        item(Icons.calendar_month_rounded, 'My\nbookings', context.clr.video, const MyBookingsScreen()),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+      child: Column(children: [
+        Row(children: [
+          big('Find\nnearby', 'Professionals close to you', Icons.near_me_rounded,
+              const [Color(0xFFE3F2FC), Color(0xFFCDE8FA)], const Color(0xFF1A9BD7), () => mainTabNotifier.value = 1),
+          const SizedBox(width: 12),
+          big('Consult\nonline', 'Chat or call now', Icons.forum_rounded,
+              const [Color(0xFFE6EEFB), Color(0xFFD5E2FA)], const Color(0xFF2F6FEB), () => mainTabNotifier.value = 2),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          tile(Icons.event_available_outlined, 'Book a\nsession', () => _push(const BookSessionScreen())),
+          tile(Icons.calendar_month_outlined, 'My\nbookings', () => _push(const MyBookingsScreen())),
+          tile(Icons.live_tv_outlined, 'Live\nsessions', _openLive),
+          tile(Icons.local_offer_outlined, 'Offers', () => _push(const CouponsScreen())),
+        ]),
       ]),
     );
+  }
+
+  /// Practo asks once where you are, so "Nearby" works straight away.
+  Future<void> _maybeAskLocation() async {
+    if (!await UserLocation.shouldPrompt() || !mounted) return;
+    await UserLocation.markPrompted();
+    if (mounted) await showLocationSheet(context);
   }
 
   @override
   void initState() {
     super.initState();
     context.read<HomeCubit>().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskLocation());
   }
 
   @override
@@ -73,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final s = context.s;
 
     return Scaffold(
+      backgroundColor: context.clr.pageTint,
       body: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return RefreshIndicator(
@@ -84,25 +151,22 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: context.clr.card,
             child: CustomScrollView(
               slivers: [
+                // Navy header: location, wallet, alerts, search — then offers
                 SliverToBoxAdapter(child: _buildHeader(user, s)),
-                // Order: offers for you (all available coupons) → categories → online professionals
-                // → booking tiles → top rated.
+                // White panel: the two ways in + quick tiles
+                SliverToBoxAdapter(child: _panel(child: _buildQuickActions())),
                 SliverToBoxAdapter(child: _couponBanner()),
                 if (state is HomeLoading)
                   SliverToBoxAdapter(child: _buildShimmer())
-                else if (state is HomeError) ...[
-                  SliverToBoxAdapter(child: _buildError(s)),
-                  SliverToBoxAdapter(child: _buildQuickActions()),
-                ] else if (state is HomeLoaded) ...[
+                else if (state is HomeError)
+                  SliverToBoxAdapter(child: _buildError(s))
+                else if (state is HomeLoaded) ...[
                   SliverToBoxAdapter(child: _buildCategories(state, s)),
                   SliverToBoxAdapter(child: _buildOnlineProfessionals(state, s)),
-                  SliverToBoxAdapter(child: _buildQuickActions()),
                   SliverToBoxAdapter(child: _buildTopRated(state, s)),
-                  const SliverToBoxAdapter(child: SizedBox(height: 100)),
-                ] else ...[
-                  // HomeInitial — show nothing yet
+                ] else
                   SliverToBoxAdapter(child: _buildShimmer()),
-                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 40)),
               ],
             ),
           );
@@ -110,6 +174,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  /// White sheet with rounded top corners that overlaps the navy header (Practo-style).
+  Widget _panel({required Widget child}) => Transform.translate(
+        offset: const Offset(0, -26),
+        child: Container(
+          padding: const EdgeInsets.only(top: 6, bottom: 14),
+          decoration: BoxDecoration(
+            color: context.clr.card,
+            borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30), bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
+          ),
+          child: child,
+        ),
+      );
 
   Widget _buildError(AppStrings s) {
     return Padding(
@@ -185,50 +262,66 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeader(User? user, AppStrings s) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 0), // below the status bar / notch
-      child: Row(children: [
-        GestureDetector(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-          child: CircleAvatar(
-            radius: 20,
-            backgroundImage: user?.avatarUrl != null ? NetworkImage(user!.avatarUrl!) : null,
-            backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-            child: user?.avatarUrl == null ? Text(user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'U', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)) : null,
-          ),
-        ),
-        const SizedBox(width: 12),
-        // One line: greeting + first name, shrunk slightly if a long name still doesn't fit
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${user?.greeting ?? 'Hi'}, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
-              maxLines: 1,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.clr.txtPrimary),
+    final c = context.clr;
+    Widget roundIcon(IconData icon, VoidCallback onTap, {bool dot = false}) => GestureDetector(
+          onTap: onTap,
+          child: Stack(children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+            if (dot) Positioned(top: 6, right: 7, child: Container(width: 9, height: 9, decoration: BoxDecoration(color: c.error, shape: BoxShape.circle))),
+          ]),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: c.heroGradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
+      ),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, 46),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          // Location (Practo: "📍 Bangalore ⌄")
+          Expanded(
+            child: ValueListenableBuilder<UserPlace?>(
+              valueListenable: UserLocation.place,
+              builder: (_, place, __) => GestureDetector(
+                onTap: () => showLocationSheet(context),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.location_on_rounded, color: Colors.white, size: 26),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(place?.shortLabel ?? 'Set your location', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 28),
+                ]),
+              ),
             ),
           ),
-        ),
+          roundIcon(Icons.account_balance_wallet_outlined, () => _push(const WalletScreen())),
+          const SizedBox(width: 10),
+          roundIcon(Icons.notifications_none_rounded, () => _push(const NotificationsScreen()), dot: true),
+        ]),
+        const SizedBox(height: 6),
+        Text('${user?.greeting ?? 'Hi'}, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13.5)),
+        const SizedBox(height: 16),
+        // Search: opens the online consult list
         GestureDetector(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+          onTap: () => mainTabNotifier.value = 2,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
             child: Row(children: [
-              Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
-              const SizedBox(width: 4),
-              Text(s.wallet, style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600)),
+              const Icon(Icons.search_rounded, color: Color(0xFF334155), size: 26),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Search doctors, lawyers, CAs…', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 16))),
             ]),
           ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-          child: Stack(children: [
-            Container(padding: const EdgeInsets.all(8), child: Icon(Icons.notifications_outlined, color: context.clr.txtPrimary)),
-            Positioned(top: 6, right: 6, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: context.clr.error, shape: BoxShape.circle))),
-          ]),
         ),
       ]),
     );
@@ -270,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: () => mainTabNotifier.value = 1,
+                    onTap: () => mainTabNotifier.value = 2,
                     child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: 14)),
                   ),
                 ]),
@@ -289,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text('Browse all professionals by category', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
                   ])),
                   GestureDetector(
-                    onTap: () => mainTabNotifier.value = 1,
+                    onTap: () => mainTabNotifier.value = 2,
                     child: Text('Browse', style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
                   ),
                 ]),
@@ -351,62 +444,64 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Profession categories grid ──────────────────────────────
+  // ── Profession categories (Practo: "Find doctors by speciality") ──
   Widget _buildCategories(HomeLoaded state, AppStrings s) {
     if (state.categories.isEmpty) return const SizedBox.shrink();
+    final c = context.clr;
+    final tints = [const Color(0xFFE3F2FC), const Color(0xFFF0E4FD), const Color(0xFFE5F6EE), const Color(0xFFFFF0E0)];
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(s.browseByProfession, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
-          GestureDetector(
-            onTap: () => _openCategory(null),
-            child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: 14)),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+        child: Text('Find professionals by category', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.txtPrimary)),
+      ),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
+        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(26)),
+        child: Column(children: [
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 10, mainAxisExtent: 132),
+            itemCount: state.categories.length > 9 ? 9 : state.categories.length,
+            itemBuilder: (_, i) {
+              final cat = state.categories[i];
+              return GestureDetector(
+                onTap: () => _openCategory(cat),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: dark ? c.surface : tints[i % tints.length],
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: c.border),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(
+                      width: 60, height: 60,
+                      decoration: BoxDecoration(color: dark ? c.card : Colors.white, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Text(cat.icon, style: const TextStyle(fontSize: 30)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(cat.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
+                  ]),
+                ),
+              );
+            },
+          ),
+          TextButton(
+            onPressed: () { context.read<MarketplaceCubit>().selectCategory(null); mainTabNotifier.value = 2; },
+            child: Text('View all categories', style: TextStyle(color: c.accent, fontWeight: FontWeight.w700)),
           ),
         ]),
-      ),
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        // Fixed tile height (not an aspect ratio) so two-line names and the count fit on any width
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 118),
-        itemCount: state.categories.length > 8 ? 8 : state.categories.length, // two rows; See all for the rest
-        itemBuilder: (_, i) {
-          final c = state.categories[i];
-          return GestureDetector(
-            onTap: () => _openCategory(c.slug),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-              // Scales down instead of overflowing (large system text sizes, long names)
-              child: LayoutBuilder(
-                builder: (context, box) => Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: box.maxWidth,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(c.icon, style: const TextStyle(fontSize: 24)),
-                        const SizedBox(height: 6),
-                        Text(c.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: context.clr.txtPrimary, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
       ),
     ]);
   }
 
-  void _openCategory(String? slug) {
-    context.read<MarketplaceCubit>().selectCategory(slug);
-    mainTabNotifier.value = 1;
-  }
+  /// "How would you like to consult?" — nearby or online now
+  void _openCategory(Category cat) => _push(ConsultModeScreen(category: cat, marketplace: context.read<MarketplaceCubit>()));
 
   // ── Top rated list ──────────────────────────────────────────
   Widget _buildTopRated(HomeLoaded state, AppStrings s) {

@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 
 // Specific routes BEFORE wildcard /:id
 router.get('/', ctrl.listProfessionals);
+router.get('/locations', ctrl.listLocations); // before '/:id'
 router.post('/register', authenticate, ctrl.registerAsProfessional);
 router.patch('/availability', authenticate, ctrl.updateAvailability);
 router.get('/me', authenticate, ctrl.getMyProfile);
