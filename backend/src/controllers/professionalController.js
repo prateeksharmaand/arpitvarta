@@ -264,17 +264,24 @@ exports.registerAsProfessional = async (req, res) => {
     if ([b.per_minute_rate_chat, b.per_minute_rate_call, b.per_minute_rate_video].some(badRate)) {
       return bad(`Rates must be numbers between ₹1 and ₹${MAX_RATE} per minute`);
     }
+    // Optional office pin for "Nearby": both coordinates or neither
+    const hasPin = b.latitude != null || b.longitude != null;
+    const pin = hasPin ? readPoint(b) : null;
+    if (hasPin && !pin) return bad('Invalid office location. Drop the pin on the map again.');
+    const clip = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 
     const result = await db.query(`
       INSERT INTO professionals (user_id, display_name, profession_title, bio, experience_years, qualifications,
         license_number, organization, city, languages, specializations, expertise_areas, category_id,
-        per_minute_rate_chat, per_minute_rate_call, per_minute_rate_video)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *
+        per_minute_rate_chat, per_minute_rate_call, per_minute_rate_video,
+        office_address, locality, latitude, longitude)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *
     `, [req.user.id, b.display_name, b.profession_title || null, b.bio || null, parseInt(b.experience_years) || 0,
-        b.qualifications || [], b.license_number || null, b.organization || null, b.city || null,
+        b.qualifications || [], b.license_number || null, b.organization || null, clip(b.city, 120),
         b.languages || ['English'], b.specializations || [], b.expertise_areas || [],
         b.category_id ? parseInt(b.category_id) : null,
-        b.per_minute_rate_chat || 10, b.per_minute_rate_call || 15, b.per_minute_rate_video || 20]);
+        b.per_minute_rate_chat || 10, b.per_minute_rate_call || 15, b.per_minute_rate_video || 20,
+        clip(b.office_address, 300), clip(b.locality, 120), pin?.lat ?? null, pin?.lng ?? null]);
 
     // Mark user role as professional so login enforcement works
     await db.query(`UPDATE users SET role = 'professional' WHERE id = $1`, [req.user.id]);

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { MapPin, LocateFixed, CheckCircle2 } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import api from '../../services/api'
+import LocationPinPicker from '../../components/LocationPinPicker'
 
 // Where the professional's office is, so clients find them under "Nearby" in the
 // CounselA app and website. Clients see the address and their distance, never the
@@ -18,19 +19,8 @@ export default function OfficeLocationCard({ professional, onSaved }) {
       ? { lat: Number(professional.latitude), lng: Number(professional.longitude) }
       : null,
   )
-  const [locating, setLocating] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-
-  function locate() {
-    if (!navigator.geolocation) return toast.error('This browser cannot share its location.')
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocating(false) },
-      () => { toast.error('Could not get your location. Allow location access for this site and try again.'); setLocating(false) },
-      { enableHighAccuracy: true, timeout: 15000 },
-    )
-  }
 
   async function save(body, okMsg) {
     setSaving(true)
@@ -47,7 +37,7 @@ export default function OfficeLocationCard({ professional, onSaved }) {
 
   function submit(e) {
     e.preventDefault()
-    if (!pin) return toast.error('Set the map position first: click "Use my current location" while at your office.')
+    if (!pin) return toast.error('Drop the pin on the map at your office first.')
     if (!form.locality.trim() || !form.city.trim()) return toast.error('Enter your area and city.')
     save({ ...form, latitude: pin.lat, longitude: pin.lng }, 'Office location saved. Clients nearby can now find you.')
   }
@@ -78,20 +68,13 @@ export default function OfficeLocationCard({ professional, onSaved }) {
           <input className="input-field mt-1" maxLength={120} placeholder="e.g. Bangalore" value={form.city} onChange={set('city')} />
         </label>
       </div>
-      <div className="rounded-xl border border-border p-3 space-y-2">
-        <p className="text-sm font-medium flex items-center gap-2">
-          {pin ? <CheckCircle2 size={16} className="text-success" /> : <MapPin size={16} className="text-text-muted" />}
-          {pin ? 'Map position set' : 'Map position not set'}
-          {pin && (
-            <a className="ml-auto text-xs text-brand" target="_blank" rel="noreferrer"
-              href={`https://www.google.com/maps/search/?api=1&query=${pin.lat},${pin.lng}`}>Check on map</a>
-          )}
-        </p>
-        <p className="text-xs text-text-muted">Do this while at your office. Distances are measured from this point.</p>
-        <button type="button" onClick={locate} disabled={locating} className="btn-outline w-full flex items-center justify-center gap-2 disabled:opacity-40">
-          <LocateFixed size={16} /> {locating ? 'Finding you…' : 'Use my current location'}
-        </button>
-      </div>
+      <LocationPinPicker value={pin} onChange={setPin}
+        onPlace={(p) => setForm((f) => ({
+          ...f,
+          locality: f.locality || p.locality,
+          city: f.city || p.city,
+          office_address: f.office_address || p.address,
+        }))} />
       <button type="submit" disabled={saving} className="btn-primary w-full disabled:opacity-40">{saving ? 'Saving…' : 'Save office location'}</button>
       {pin && (
         <button type="button" onClick={remove} disabled={saving} className="w-full text-sm text-error">Remove office location</button>

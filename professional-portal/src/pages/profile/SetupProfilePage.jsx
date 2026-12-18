@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, X, Upload, FileText } from 'lucide-react'
+import { Plus, X, Upload, FileText, MapPin } from 'lucide-react'
+import LocationPinPicker from '../../components/LocationPinPicker'
 import { professionalAPI, categoryAPI, uploadAPI } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import { useFeatures } from '../../lib/features'
@@ -10,7 +11,7 @@ const LANGUAGES = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam'
 
 const EMPTY = {
   display_name: '', profession_title: '', category_id: '', bio: '', experience_years: '',
-  organization: '', city: '', license_number: '',
+  organization: '', city: '', license_number: '', office_address: '', locality: '',
   per_minute_rate_chat: 10, per_minute_rate_call: 15, per_minute_rate_video: 20,
   qualifications: [], specializations: [], languages: [], expertise_areas: [],
 }
@@ -55,6 +56,7 @@ export default function SetupProfilePage() {
   const [form, setForm] = useState(EMPTY)
   const [categories, setCategories] = useState([])
   const [documents, setDocuments] = useState([])
+  const [pin, setPin] = useState(null)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const navigate = useNavigate()
@@ -73,6 +75,9 @@ export default function SetupProfilePage() {
       return next
     })
     setDocuments(Array.isArray(professional.documents) ? professional.documents : [])
+    if (professional.latitude != null && professional.longitude != null) {
+      setPin({ lat: Number(professional.latitude), lng: Number(professional.longitude) })
+    }
   }, [professional])
 
   const selectedCategory = categories.find(c => String(c.id) === String(form.category_id))
@@ -109,12 +114,18 @@ export default function SetupProfilePage() {
       toast.error('Please fill in all required fields')
       return
     }
+    if (pin && (!form.locality.trim() || !form.city.trim())) {
+      toast.error('Enter the area and city of your office')
+      return
+    }
     setLoading(true)
     try {
       const payload = {
         ...form,
         category_id: parseInt(form.category_id),
         experience_years: parseInt(form.experience_years),
+        ...(pin ? { latitude: pin.lat, longitude: pin.lng }
+          : isEdit && professional?.latitude != null ? { latitude: null, longitude: null } : {}),
       }
       const res = isEdit ? await professionalAPI.updateMe(payload) : await professionalAPI.register(payload)
       const me = await professionalAPI.getMe().catch(() => res)
@@ -179,23 +190,54 @@ export default function SetupProfilePage() {
         {/* Basic Info */}
         <div className="card space-y-4">
           <h3 className="font-semibold text-text-primary">Public Profile</h3>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Display Name *</label>
-              <input className="input-field" placeholder="Name shown to clients" value={form.display_name}
-                onChange={e => set('display_name', e.target.value)} required />
-            </div>
-            <div>
-              <label className="block text-sm text-text-secondary mb-1.5">City</label>
-              <input className="input-field" placeholder="e.g. Pune" value={form.city}
-                onChange={e => set('city', e.target.value)} />
-            </div>
+          <div>
+            <label className="block text-sm text-text-secondary mb-1.5">Display Name *</label>
+            <input className="input-field" placeholder="Name shown to clients" value={form.display_name}
+              onChange={e => set('display_name', e.target.value)} required />
           </div>
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">Bio *</label>
             <textarea className="input-field min-h-[120px] resize-none" placeholder="Tell clients about your expertise and how you help."
               value={form.bio} onChange={e => set('bio', e.target.value)} required />
           </div>
+        </div>
+
+        {/* Office location (Nearby) */}
+        <div className="card space-y-4">
+          <div>
+            <h3 className="font-semibold flex items-center gap-2"><MapPin size={18} className="text-brand" /> Office Location</h3>
+            <p className="text-sm text-text-muted mt-1">
+              Drop a pin at your clinic or office so clients near you find you under &quot;Nearby&quot;. They see your address and
+              how far away you are, not the exact pin. Consultations stay online. Optional; skip it if you only consult online.
+            </p>
+          </div>
+          <LocationPinPicker value={pin} onChange={setPin}
+            onPlace={(p) => setForm(f => ({
+              ...f,
+              locality: f.locality || p.locality,
+              city: f.city || p.city,
+              office_address: f.office_address || p.address,
+            }))} />
+          <div>
+            <label className="block text-sm text-text-secondary mb-1.5">Office Address</label>
+            <textarea className="input-field resize-none" rows={2} maxLength={300} placeholder="Building, street"
+              value={form.office_address} onChange={e => set('office_address', e.target.value)} />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm text-text-secondary mb-1.5">Area / Locality{pin ? ' *' : ''}</label>
+              <input className="input-field" maxLength={120} placeholder="e.g. Koramangala" value={form.locality}
+                onChange={e => set('locality', e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-sm text-text-secondary mb-1.5">City{pin ? ' *' : ''}</label>
+              <input className="input-field" maxLength={120} placeholder="e.g. Bangalore" value={form.city}
+                onChange={e => set('city', e.target.value)} />
+            </div>
+          </div>
+          {pin && (
+            <button type="button" className="text-sm text-error" onClick={() => setPin(null)}>Remove pin</button>
+          )}
         </div>
 
         {/* Specializations */}
