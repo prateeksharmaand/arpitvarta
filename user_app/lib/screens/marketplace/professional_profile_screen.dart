@@ -9,7 +9,6 @@ import '../consultation/chat_screen.dart';
 import '../consultation/call_screen.dart';
 import '../consultation/consultation_start_sheet.dart';
 import '../booking/book_session_screen.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../services/user_location.dart';
 import '../../utils/weekly_schedule.dart';
 import '../wallet/wallet_screen.dart';
@@ -611,15 +610,6 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             const SizedBox(height: 6),
             Text('Consultations on CounselA are online by chat or call.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
           ])),
-          const SizedBox(width: 10),
-          OutlinedButton.icon(
-            onPressed: () => launchUrl(
-              Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent([a.officeAddress, a.placeText].whereType<String>().join(', '))}'),
-              mode: LaunchMode.externalApplication,
-            ),
-            icon: const Icon(Icons.directions_rounded, size: 18),
-            label: const Text('Directions'),
-          ),
         ])),
         const SizedBox(height: 22),
       ],

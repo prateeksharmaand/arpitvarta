@@ -151,10 +151,6 @@ export default function ProfessionalProfile() {
                 {distanceKm != null && <p className="text-xs text-brand font-semibold mt-1">{fmtKm(distanceKm)}</p>}
                 <p className="text-xs text-text-muted mt-1">Consultations on CounselA are online by chat, call or video.</p>
               </div>
-              <a className="btn-outline !py-1.5 !px-3 text-xs shrink-0" target="_blank" rel="noreferrer"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([officeAddress, locality, city].filter(Boolean).join(', '))}`}>
-                Directions
-              </a>
             </Card>
           )}
 
