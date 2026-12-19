@@ -151,7 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(child: _buildCategories(state, s)),
                 ] else
                   SliverToBoxAdapter(child: _buildShimmer()),
-                const SliverToBoxAdapter(child: SizedBox(height: 40)),
+                SliverToBoxAdapter(child: _buildDisclaimer()),
+                const SliverToBoxAdapter(child: SizedBox(height: 120)), // clear of the floating bottom bar
               ],
             ),
           );
@@ -506,6 +507,23 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
     ]);
+  }
+
+  /// Data use and privacy note at the very bottom of the home page.
+  Widget _buildDisclaimer() {
+    final grey = context.clr.txtMuted;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+      child: Text(
+        'Disclaimer: CounselA connects you with independent professionals for guidance only. '
+        'It does not replace emergency, medical or legal services — in an emergency, contact local emergency services. '
+        'We use your information, such as your profile, location and session details, only to provide and improve our services, '
+        'process payments and keep the platform safe. Your chats are private and protected, and we do not sell your personal data. '
+        'Using CounselA means you agree to our Terms of Use and Privacy Policy.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: grey, fontSize: 11.5, height: 1.45),
+      ),
+    );
   }
 
   /// "How would you like to consult?" — nearby or online now
