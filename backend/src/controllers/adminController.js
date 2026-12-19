@@ -1024,6 +1024,7 @@ const PRO_FIELDS = {
   languages: 'array', specializations: 'array', expertise_areas: 'array',
   per_minute_rate_chat: 'money', per_minute_rate_call: 'money', per_minute_rate_video: 'money',
   is_verified: 'bool', is_chat_available: 'bool', is_call_available: 'bool', is_video_available: 'bool',
+  free_chat: 'bool', free_calls: 'bool',
 };
 const USER_FIELDS = { phone: 'text', email: 'text' };
 

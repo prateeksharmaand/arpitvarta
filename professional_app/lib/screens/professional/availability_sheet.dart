@@ -117,9 +117,9 @@ class _AvailabilityPanelState extends State<AvailabilityPanel> {
         ),
       ),
       Divider(color: context.clr.border, height: 8),
-      row(key: 'chat', icon: Icons.chat_bubble_outline_rounded, title: 'Chat', subtitle: '₹${a.perMinuteRateChat.toInt()}/min', value: a.isChatAvailable, enabled: online),
-      row(key: 'call', icon: Icons.call_outlined, title: 'Voice call', subtitle: '₹${a.perMinuteRateCall.toInt()}/min', value: a.isCallAvailable, enabled: online),
-      if (FeatureFlags.videoEnabled) row(key: 'video', icon: Icons.videocam_outlined, title: 'Video call', subtitle: '₹${a.perMinuteRateVideo.toInt()}/min', value: a.isVideoAvailable, enabled: online),
+      row(key: 'chat', icon: Icons.chat_bubble_outline_rounded, title: 'Chat', subtitle: a.freeChat ? 'Free' : '₹${a.perMinuteRateChat.toInt()}/min', value: a.isChatAvailable, enabled: online),
+      row(key: 'call', icon: Icons.call_outlined, title: 'Voice call', subtitle: a.freeCalls ? 'Free' : '₹${a.perMinuteRateCall.toInt()}/min', value: a.isCallAvailable, enabled: online),
+      if (FeatureFlags.videoEnabled) row(key: 'video', icon: Icons.videocam_outlined, title: 'Video call', subtitle: a.freeCalls ? 'Free' : '₹${a.perMinuteRateVideo.toInt()}/min', value: a.isVideoAvailable, enabled: online),
       if (online && noneOn)
         Padding(
           padding: const EdgeInsets.only(top: 6),

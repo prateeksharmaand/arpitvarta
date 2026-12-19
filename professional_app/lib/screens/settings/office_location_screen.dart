@@ -69,7 +69,7 @@ class _OfficeLocationScreenState extends State<OfficeLocationScreen> {
         if (perm == LocationPermission.deniedForever) await Geolocator.openAppSettings();
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
       if (mounted) setState(() { _lat = pos.latitude; _lng = pos.longitude; });
     } catch (e) {
       _snack('Could not get your location. Please try again.');

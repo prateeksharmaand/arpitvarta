@@ -44,6 +44,8 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   int? _prepaidLeft; // seconds left in an already-paid booked session; null = pay per minute
+  bool? _freeFromServer; // billing_tick says the session is free
+  bool get _free => _freeFromServer ?? widget.professional.freeChat;
   final _messageCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final SocketService _socket = SocketService.instance;
@@ -198,6 +200,10 @@ class _ChatScreenState extends State<ChatScreen> {
         _bloc.add(ChatSystemMessage('Your booked session has started (${(prepaid / 60).ceil()} min, already paid).'));
         return; // prepaid: no per-minute charge, so no wallet balance in the bar
       } else {
+        if (_free) {
+          _bloc.add(ChatSystemMessage('Consultation started. This chat is free — you will not be charged.'));
+          return;
+        }
         _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.professional.perMinuteRateChat.toInt()}/min'));
         if (coupon != null) _bloc.add(ChatSystemMessage('🎟️ Coupon applied: $coupon'));
       }
@@ -228,6 +234,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     _socket.on('billing_tick', (data) {
       if (data is Map && data['prepaid'] == true) _prepaidLeft = (data['seconds_left'] as num?)?.toInt() ?? _prepaidLeft;
+      if (data is Map && _freeFromServer != (data['free'] == true)) setState(() => _freeFromServer = data['free'] == true);
       _bloc.add(ChatBillingTick(
         seconds: data['seconds'] as int? ?? 0,
         amountCharged: (data['amount_charged'] as num?)?.toDouble() ?? 0,
@@ -771,6 +778,10 @@ class _ChatScreenState extends State<ChatScreen> {
           Icon(Icons.verified_rounded, color: context.clr.success, size: 14),
           const SizedBox(width: 4),
           Text('Prepaid · ${_formatTime(_prepaidLeft!)} left', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
+        ] else if (_free) ...[
+          Icon(Icons.card_giftcard_rounded, color: context.clr.success, size: 14),
+          const SizedBox(width: 4),
+          Text('Free session', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
         ] else ...[
           Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
               style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),

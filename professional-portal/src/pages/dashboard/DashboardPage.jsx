@@ -277,7 +277,7 @@ export default function DashboardPage() {
                 <div>
                   <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Incoming {incomingRequest.type} consultation</p>
                   <h2 className="text-xl font-bold">{incomingRequest.user?.name || 'User'}</h2>
-                  <p className="text-text-secondary text-sm mt-1">₹{incomingRequest.rate}/min</p>
+                  <p className="text-text-secondary text-sm mt-1">{incomingRequest.is_free ? 'Free session' : `₹${incomingRequest.rate}/min`}</p>
                 </div>
                 <div className="flex gap-4 w-full mt-2">
                   <button onClick={declineRequest} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 font-semibold transition-colors">

@@ -27,6 +27,10 @@ class BillingEngine {
     this.PLATFORM_FEE_PERCENT = 20; // 20% platform commission
     this.coupon = opts.coupon || null;
     this.prepaid = opts.prepaid || null;
+    // Free session (the professional made chat/calls free): nothing is ever
+    // charged — no per-minute charge and no minimum.
+    this.free = opts.free === true;
+    if (this.free) this.ratePerMinute = 0;
     if (this.coupon?.kind === 'percent') this.capRemaining = this.coupon.cap != null ? parseFloat(this.coupon.cap) : Infinity;
     if (this.coupon?.kind === 'flat') this.flatRemaining = parseFloat(this.coupon.flat);
   }
@@ -107,7 +111,10 @@ class BillingEngine {
       seconds: this.secondsElapsed,
       amount_charged: this.totalCharged,
       ...(this.prepaid ? { seconds_left: Math.max(0, this.prepaid.maxSeconds - this.secondsElapsed), prepaid: true } : {}),
+      ...(this.free ? { free: true } : {}),
     });
+
+    if (this.free) return; // never billed
 
     if (this.prepaid) {
       // Booked session: already paid. Warn 2 minutes before the end, then close it.
@@ -235,7 +242,7 @@ class BillingEngine {
     // Charge minimum ₹1 if call was connected but less than 1 minute elapsed
     // No minimum charge for a booked (prepaid) session or when a coupon covers the first minute
     const couponCoversStart = this.coupon && this._peekDiscount(1) >= this.ratePerMinute;
-    if (!waiveMinimum && !this.prepaid && !couponCoversStart && this.secondsElapsed > 0 && this.totalCharged === 0) {
+    if (!waiveMinimum && !this.free && !this.prepaid && !couponCoversStart && this.secondsElapsed > 0 && this.totalCharged === 0) {
       try {
         const walletResult = await this.db.query(
           'SELECT id, balance FROM wallets WHERE user_id = $1', [this.userId]
@@ -323,7 +330,9 @@ class BillingEngine {
       await this.sendPush(
         [this.userId],
         'Consultation Ended',
-        `Your consultation has ended. Duration: ${durationMin} min | ₹${amount} charged.`,
+        this.free
+          ? `Your free consultation has ended. Duration: ${durationMin} min.`
+          : `Your consultation has ended. Duration: ${durationMin} min | ₹${amount} charged.`,
         { type: 'call_ended', consultation_id: this.consultationId }
       );
 
@@ -333,7 +342,7 @@ class BillingEngine {
         await this.sendPush(
           [proUser.rows[0].user_id],
           'Session Completed',
-          `Session ended. Duration: ${durationMin} min | ${earned === 'booked session' ? 'Booked session' : `${earned} earned`}.`,
+          `Session ended. Duration: ${durationMin} min | ${this.free ? 'Free session' : earned === 'booked session' ? 'Booked session' : `${earned} earned`}.`,
           { type: 'session_ended', consultation_id: this.consultationId }
         );
       }

@@ -43,6 +43,8 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
   double _chatRate = 10;
   double _callRate = 15;
   double _videoRate = 20;
+  bool _freeChat = false;
+  bool _freeCalls = false;
   bool _loading = false;
   bool _uploading = false;
 
@@ -69,6 +71,8 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
       _chatRate = p.perMinuteRateChat.clamp(1, 500).toDouble();
       _callRate = p.perMinuteRateCall.clamp(1, 500).toDouble();
       _videoRate = p.perMinuteRateVideo.clamp(1, 500).toDouble();
+      _freeChat = p.freeChat;
+      _freeCalls = p.freeCalls;
     } else {
       _nameCtrl.text = context.read<AuthProvider>().user?.name ?? '';
     }
@@ -139,6 +143,8 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
       'per_minute_rate_chat': _chatRate.round(),
       'per_minute_rate_call': _callRate.round(),
       'per_minute_rate_video': _videoRate.round(),
+      'free_chat': _freeChat,
+      'free_calls': _freeCalls,
     };
     try {
       final wasEdit = _isEdit;
@@ -277,10 +283,19 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
               ]),
               const SizedBox(height: 16),
               _section('Per Minute Rates (₹)', [
-                _rateSlider('Chat', _chatRate, (v) => setState(() => _chatRate = v)),
-                _rateSlider('Voice Call', _callRate, (v) => setState(() => _callRate = v)),
-                if (FeatureFlags.videoEnabled) _rateSlider('Video Call', _videoRate, (v) => setState(() => _videoRate = v)),
-                Text('You keep 80% of every consultation minute.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                _freeOption('Offer chat for free', 'Clients are not charged for chat with you.', _freeChat,
+                    (v) => setState(() => _freeChat = v)),
+                _freeOption(FeatureFlags.videoEnabled ? 'Offer calls for free' : 'Offer voice calls for free',
+                    FeatureFlags.videoEnabled ? 'Voice and video calls with you are not charged.' : 'Clients are not charged for calls with you.',
+                    _freeCalls, (v) => setState(() => _freeCalls = v)),
+                const SizedBox(height: 8),
+                _rateSlider('Chat', _chatRate, (v) => setState(() => _chatRate = v), free: _freeChat),
+                _rateSlider('Voice Call', _callRate, (v) => setState(() => _callRate = v), free: _freeCalls),
+                if (FeatureFlags.videoEnabled) _rateSlider('Video Call', _videoRate, (v) => setState(() => _videoRate = v), free: _freeCalls),
+                Text(_freeChat || _freeCalls
+                    ? 'Free sessions are never billed, not even the ₹1 minimum. You can change this any time.'
+                    : 'You keep 80% of every consultation minute.',
+                    style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
               ]),
               const SizedBox(height: 24),
               SizedBox(
@@ -390,11 +405,25 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
     );
   }
 
-  Widget _rateSlider(String label, double value, ValueChanged<double> onChanged) {
+  Widget _freeOption(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+    return CheckboxListTile(
+      value: value,
+      onChanged: (v) => onChanged(v == true),
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      activeColor: context.clr.accent,
+      title: Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+      subtitle: Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+    );
+  }
+
+  Widget _rateSlider(String label, double value, ValueChanged<double> onChanged, {bool free = false}) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-        Text('₹${value.toStringAsFixed(0)}/min', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
+        Text(free ? 'Free' : '₹${value.toStringAsFixed(0)}/min',
+            style: TextStyle(color: free ? context.clr.success : context.clr.accent, fontWeight: FontWeight.bold)),
       ]),
       SliderTheme(
         data: SliderTheme.of(context).copyWith(
@@ -403,7 +432,7 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
           inactiveTrackColor: context.clr.border,
           overlayColor: context.clr.accent.withValues(alpha: 0.2),
         ),
-        child: Slider(value: value, min: 1, max: 500, divisions: 499, onChanged: onChanged),
+        child: Slider(value: value, min: 1, max: 500, divisions: 499, onChanged: free ? null : onChanged),
       ),
     ]);
   }

@@ -365,7 +365,7 @@ export default function ChatPage() {
               <p className="font-semibold text-text-primary">{incomingRequest.user?.name} is requesting a consultation</p>
               <p className="text-sm text-text-muted capitalize">
                 {incomingRequest.type === 'chat' ? '💬 Chat' : incomingRequest.type === 'voice' ? '📞 Voice Call' : '📹 Video Call'}
-                {' · '}₹{incomingRequest.rate}/min
+                {' · '}{incomingRequest.is_free ? 'Free session' : `₹${incomingRequest.rate}/min`}
               </p>
             </div>
           </div>

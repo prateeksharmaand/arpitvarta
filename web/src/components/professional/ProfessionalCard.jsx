@@ -12,7 +12,7 @@ import { fmtKm } from '../../lib/userLocation'
 export default function ProfessionalCard({ professional }) {
   const navigate = useNavigate()
   const requireAuth = useRequireAuth()
-  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, online, title, categoryIcon, verified, city, locality, distanceKm, qualifications } =
+  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, freeChat, online, title, categoryIcon, verified, city, locality, distanceKm, qualifications } =
     professional
 
   const { video_call_enabled: videoOn } = useFeatures()
@@ -66,7 +66,7 @@ export default function ProfessionalCard({ professional }) {
 
       <div className="flex items-center justify-between pt-1 border-t border-divider">
         <span className="text-sm font-semibold text-brand">
-          {pricePerMin > 0 ? `₹${pricePerMin}/min` : '—'}
+          {freeChat ? 'Free' : pricePerMin > 0 ? `₹${pricePerMin}/min` : '—'}
         </span>
         <div className="flex items-center gap-2">
           <button

@@ -116,9 +116,9 @@ function RatesCard() {
   const { video_call_enabled: videoOn } = useFeatures()
   const p = professional || {}
   const rates = [
-    { icon: MessageSquare, label: 'Chat', value: p.per_minute_rate_chat },
-    { icon: Phone, label: 'Voice call', value: p.per_minute_rate_call },
-    ...(videoOn ? [{ icon: Video, label: 'Video call', value: p.per_minute_rate_video }] : []),
+    { icon: MessageSquare, label: 'Chat', value: p.per_minute_rate_chat, free: p.free_chat },
+    { icon: Phone, label: 'Voice call', value: p.per_minute_rate_call, free: p.free_calls },
+    ...(videoOn ? [{ icon: Video, label: 'Video call', value: p.per_minute_rate_video, free: p.free_calls }] : []),
   ]
   return (
     <div className="card">
@@ -127,10 +127,10 @@ function RatesCard() {
         <Link to="/profile" className="text-sm text-brand font-medium hover:underline">Edit</Link>
       </div>
       <div className="flex flex-col gap-2">
-        {rates.map(({ icon: Icon, label, value }) => (
+        {rates.map(({ icon: Icon, label, value, free }) => (
           <div key={label} className="flex items-center justify-between rounded-xl bg-surface-light px-3 py-2.5">
             <span className="flex items-center gap-2 text-sm text-text-secondary"><Icon size={16} className="text-brand" /> {label}</span>
-            <span className="text-sm font-semibold">{Number(value) > 0 ? `${rupees(value)}/min` : 'Not set'}</span>
+            <span className={`text-sm font-semibold ${free ? 'text-success' : ''}`}>{free ? 'Free' : Number(value) > 0 ? `${rupees(value)}/min` : 'Not set'}</span>
           </div>
         ))}
       </div>

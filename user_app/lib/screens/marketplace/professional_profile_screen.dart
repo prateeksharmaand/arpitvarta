@@ -189,8 +189,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
     final start = await showConsultationStartSheet(context, _pro, type);
     if (start == null || !mounted) return;
 
-    // Check wallet balance before starting
-    try {
+    // Check wallet balance before starting (not needed for a free session)
+    if (!_pro.isFree(type)) try {
       final walletData = await ApiService.getWallet();
       final balance = walletData.balance;
       final a = _pro;
@@ -446,7 +446,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                   _heroDivider(),
                   _heroStat(a.totalConsultations < 1000 ? '${a.totalConsultations}' : '${(a.totalConsultations / 1000).toStringAsFixed(1)}K', 'Clients'),
                   _heroDivider(),
-                  _heroStat('₹${a.perMinuteRateChat.toInt()}', '/min chat'),
+                  _heroStat(a.freeChat ? 'Free' : '₹${a.perMinuteRateChat.toInt()}', a.freeChat ? 'chat' : '/min chat'),
                 ]),
               ),
 
@@ -674,11 +674,11 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
 
       _sectionHeader('Consultation Rates', Icons.payments_outlined),
       const SizedBox(height: 10),
-      _AnimatedRateCard(icon: Icons.chat_bubble_outline_rounded, label: 'Chat', sublabel: 'Text consultation', rate: a.perMinuteRateChat, color: context.clr.accent, delay: 0),
+      _AnimatedRateCard(icon: Icons.chat_bubble_outline_rounded, label: 'Chat', sublabel: 'Text consultation', rate: a.perMinuteRateChat, free: a.freeChat, color: context.clr.accent, delay: 0),
       const SizedBox(height: 8),
-      _AnimatedRateCard(icon: Icons.phone_outlined, label: 'Voice Call', sublabel: 'Audio consultation', rate: a.perMinuteRateCall, color: context.clr.success, delay: 80),
+      _AnimatedRateCard(icon: Icons.phone_outlined, label: 'Voice Call', sublabel: 'Audio consultation', rate: a.perMinuteRateCall, free: a.freeCalls, color: context.clr.success, delay: 80),
       if (FeatureFlags.videoEnabled) const SizedBox(height: 8),
-      if (FeatureFlags.videoEnabled) _AnimatedRateCard(icon: Icons.videocam_outlined, label: 'Video Call', sublabel: 'Face-to-face session', rate: a.perMinuteRateVideo, color: context.clr.video, delay: 160),
+      if (FeatureFlags.videoEnabled) _AnimatedRateCard(icon: Icons.videocam_outlined, label: 'Video Call', sublabel: 'Face-to-face session', rate: a.perMinuteRateVideo, free: a.freeCalls, color: context.clr.video, delay: 160),
     ]);
   }
 
@@ -724,14 +724,14 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
             _ConsultIconBtn(
               icon: Icons.phone_rounded,
               color: a.canConsult('voice') ? context.clr.success : context.clr.txtMuted,
-              tooltip: a.canConsult('voice') ? '₹${a.perMinuteRateCall.toInt()}/min' : 'Voice call unavailable',
+              tooltip: a.canConsult('voice') ? a.rateLabel('voice') : 'Voice call unavailable',
               onTap: () => _startConsultation('voice'),
             ),
             if (FeatureFlags.videoEnabled) const SizedBox(width: 10),
             if (FeatureFlags.videoEnabled) _ConsultIconBtn(
               icon: Icons.videocam_rounded,
               color: a.canConsult('video') ? context.clr.video : context.clr.txtMuted,
-              tooltip: a.canConsult('video') ? '₹${a.perMinuteRateVideo.toInt()}/min' : 'Video call unavailable',
+              tooltip: a.canConsult('video') ? a.rateLabel('video') : 'Video call unavailable',
               onTap: () => _startConsultation('video'),
             ),
             const SizedBox(width: 12),
@@ -758,7 +758,7 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen>
                     Text(a.canConsult('chat') ? 'Chat Now' : (a.isOnline && a.isAvailable ? 'Chat Off' : 'Offline'),
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent : context.clr.txtMuted,
                         fontSize: 14, fontWeight: FontWeight.bold)),
-                    Text(!a.isOnline || !a.isAvailable ? 'Tap to book a session' : '₹${a.perMinuteRateChat.toInt()}/min',
+                    Text(!a.isOnline || !a.isAvailable ? 'Tap to book a session' : a.rateLabel('chat'),
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent.withValues(alpha: 0.7) : context.clr.txtMuted,
                         fontSize: 11)),
                   ]),
@@ -834,9 +834,10 @@ class _AnimatedRateCard extends StatefulWidget {
   final String label;
   final String sublabel;
   final double rate;
+  final bool free;
   final Color color;
   final int delay;
-  const _AnimatedRateCard({required this.icon, required this.label, required this.sublabel, required this.rate, required this.color, required this.delay});
+  const _AnimatedRateCard({required this.icon, required this.label, required this.sublabel, required this.rate, this.free = false, required this.color, required this.delay});
 
   @override State<_AnimatedRateCard> createState() => _AnimatedRateCardState();
 }
@@ -883,7 +884,7 @@ class _AnimatedRateCardState extends State<_AnimatedRateCard> with SingleTickerP
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(color: widget.color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
-              child: Text('₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: 13, fontWeight: FontWeight.bold)),
+              child: Text(widget.free ? 'Free' : '₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: 13, fontWeight: FontWeight.bold)),
             ),
           ]),
         ),

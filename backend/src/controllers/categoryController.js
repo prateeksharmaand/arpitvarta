@@ -44,7 +44,7 @@ exports.getHome = async (req, res) => {
   try {
     const proSelect = `
       SELECT a.id, a.display_name, a.profession_title, a.avatar_url, a.experience_years, a.rating, a.review_count,
-             a.per_minute_rate_chat, a.per_minute_rate_call, a.per_minute_rate_video, a.is_online, a.is_verified,
+             a.per_minute_rate_chat, a.per_minute_rate_call, a.per_minute_rate_video, a.free_chat, a.free_calls, a.is_online, a.is_verified,
              a.languages, a.specializations, a.city, a.total_consultations,
              c.slug AS category_slug, c.name AS category_name, c.icon AS category_icon
       FROM professionals a

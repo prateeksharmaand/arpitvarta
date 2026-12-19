@@ -17,6 +17,9 @@ class Professional {
   final double perMinuteRateChat;
   final double perMinuteRateCall;
   final double perMinuteRateVideo;
+  /// The professional made chat / calls (voice + video) free: never billed.
+  final bool freeChat;
+  final bool freeCalls;
   final int totalConsultations;
   final double rating;
   final int reviewCount;
@@ -57,6 +60,8 @@ class Professional {
     this.perMinuteRateChat = 10,
     this.perMinuteRateCall = 15,
     this.perMinuteRateVideo = 20,
+    this.freeChat = false,
+    this.freeCalls = false,
     this.totalConsultations = 0,
     this.rating = 0,
     this.reviewCount = 0,
@@ -102,6 +107,8 @@ class Professional {
       perMinuteRateChat: double.tryParse(json['per_minute_rate_chat']?.toString() ?? '10') ?? 10,
       perMinuteRateCall: double.tryParse(json['per_minute_rate_call']?.toString() ?? '15') ?? 15,
       perMinuteRateVideo: double.tryParse(json['per_minute_rate_video']?.toString() ?? '20') ?? 20,
+      freeChat: json['free_chat'] == true,
+      freeCalls: json['free_calls'] == true,
       totalConsultations: json['total_consultations'] ?? 0,
       rating: double.tryParse(json['rating']?.toString() ?? '0') ?? 0,
       reviewCount: json['review_count'] ?? 0,
@@ -145,6 +152,14 @@ class Professional {
   }
 
   /// Online and accepting this kind of consultation ('chat' | 'voice' | 'video').
+  /// Is this kind of session free with this professional? ('chat' | 'voice' | 'video')
+  bool isFree(String type) => type == 'chat' ? freeChat : freeCalls;
+
+  double rateFor(String type) => type == 'chat' ? perMinuteRateChat : type == 'voice' ? perMinuteRateCall : perMinuteRateVideo;
+
+  /// "Free" or "₹12/min"
+  String rateLabel(String type) => isFree(type) ? 'Free' : '₹${rateFor(type).toInt()}/min';
+
   bool canConsult(String type) {
     if (!isOnline || !isAvailable) return false;
     if (type == 'chat') return isChatAvailable;
@@ -158,7 +173,7 @@ class Professional {
     id: id, userId: userId, displayName: displayName, bio: bio, avatarUrl: avatarUrl,
     experienceYears: experienceYears, languages: languages, specializations: specializations,
     expertiseAreas: expertiseAreas, perMinuteRateChat: perMinuteRateChat, perMinuteRateCall: perMinuteRateCall,
-    perMinuteRateVideo: perMinuteRateVideo, totalConsultations: totalConsultations, rating: rating,
+    perMinuteRateVideo: perMinuteRateVideo, freeChat: freeChat, freeCalls: freeCalls, totalConsultations: totalConsultations, rating: rating,
     reviewCount: reviewCount, isVerified: isVerified, queueCount: queueCount,
     isOnline: forceOnline ?? (e['is_online'] as bool? ?? isOnline),
     isAvailable: e['is_available'] as bool? ?? isAvailable,

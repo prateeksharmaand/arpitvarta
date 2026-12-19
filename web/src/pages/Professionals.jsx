@@ -105,7 +105,7 @@ export default function Professionals() {
       }
       if (expertise && !a.expertise.includes(expertise)) return false
       if (language && !a.languages.includes(language)) return false
-      if (maxPrice > 0 && a.pricePerMin > maxPrice) return false
+      if (maxPrice > 0 && !a.freeChat && a.pricePerMin > maxPrice) return false
       if (a.experienceYears < minExperience) return false
       if (a.rating < minRating) return false
       return true

@@ -75,7 +75,7 @@ export default function ProfessionalProfile() {
     )
   }
 
-  const { name, photo, badge, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, pricePerMinCall, pricePerMinVideo, online, bio,
+  const { name, photo, badge, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, pricePerMinCall, pricePerMinVideo, freeChat, freeCalls, online, bio,
     title, categoryName, categoryIcon, categorySlug, qualifications, organization, city, locality, officeAddress, distanceKm, hasLocation, consultations } = professional
 
   // Offline: offer an advance session with this professional instead
@@ -231,16 +231,16 @@ export default function ProfessionalProfile() {
             <p className="text-sm font-semibold">Consult {name.split(' ')[0] === 'Dr.' || name.split(' ')[0] === 'Adv.' || name.split(' ')[0] === 'CA' ? name : name.split(' ')[0]}</p>
             <button type="button" onClick={startChat} className="btn-primary w-full justify-between">
               <span className="flex items-center gap-2"><MessageCircle size={18} /> Chat</span>
-              <span className="text-sm font-normal">{pricePerMin > 0 ? `₹${pricePerMin}/min` : '—'}</span>
+              <span className="text-sm font-normal">{freeChat ? 'Free' : pricePerMin > 0 ? `₹${pricePerMin}/min` : '—'}</span>
             </button>
             <button type="button" onClick={startCall} className="btn-outline w-full justify-between">
               <span className="flex items-center gap-2"><Phone size={18} /> Voice Call</span>
-              <span className="text-sm font-normal">{pricePerMinCall > 0 ? `₹${pricePerMinCall}/min` : '—'}</span>
+              <span className="text-sm font-normal">{freeCalls ? 'Free' : pricePerMinCall > 0 ? `₹${pricePerMinCall}/min` : '—'}</span>
             </button>
             {videoOn && (
               <button type="button" onClick={startVideoCall} className="btn-outline w-full justify-between">
                 <span className="flex items-center gap-2"><Video size={18} /> Video Call</span>
-                <span className="text-sm font-normal">{pricePerMinVideo > 0 ? `₹${pricePerMinVideo}/min` : '—'}</span>
+                <span className="text-sm font-normal">{freeCalls ? 'Free' : pricePerMinVideo > 0 ? `₹${pricePerMinVideo}/min` : '—'}</span>
               </button>
             )}
             <p className="text-[11px] text-text-muted text-center">

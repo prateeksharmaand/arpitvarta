@@ -92,7 +92,7 @@ class ProListCard extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text.rich(TextSpan(children: [
-              TextSpan(text: '₹${pro.perMinuteRateChat.toInt()}/min', style: TextStyle(color: c.txtPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
+              TextSpan(text: pro.rateLabel('chat'), style: TextStyle(color: c.txtPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
               TextSpan(text: '  ·  ${online ? 'Online now' : 'Offline — book a session'}',
                   style: TextStyle(color: online ? c.success : c.txtMuted, fontSize: 12.5, fontWeight: FontWeight.w600)),
             ])),

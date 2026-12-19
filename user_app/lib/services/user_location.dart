@@ -72,7 +72,17 @@ class UserLocation {
       throw 'Location permission is off for CounselA. Allow it in Settings, or search for your area.';
     }
     if (perm == LocationPermission.denied) throw 'Location permission was not given. You can search for your area instead.';
-    final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium));
+    // Never wait forever: a phone (or simulator) with no fix would leave the
+    // sheet on "Finding you…". Fall back to the last known position.
+    Position? pos;
+    try {
+      pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
+      );
+    } catch (_) {
+      pos = await Geolocator.getLastKnownPosition().catchError((_) => null);
+    }
+    if (pos == null) throw 'Could not find your location right now. Please search for your area instead.';
     return UserPlace(label: 'Current location', lat: pos.latitude, lng: pos.longitude, fromDevice: true);
   }
 }

@@ -13,6 +13,7 @@ const EMPTY = {
   display_name: '', profession_title: '', category_id: '', bio: '', experience_years: '',
   organization: '', city: '', license_number: '', office_address: '', locality: '',
   per_minute_rate_chat: 10, per_minute_rate_call: 15, per_minute_rate_video: 20,
+  free_chat: false, free_calls: false,
   qualifications: [], specializations: [], languages: [], expertise_areas: [],
 }
 
@@ -303,20 +304,38 @@ export default function SetupProfilePage() {
         {/* Rates */}
         <div className="card space-y-4">
           <h3 className="font-semibold">Per Minute Rates (₹)</h3>
+          <div className="space-y-2">
+            {[
+              { key: 'free_chat', title: 'Offer chat for free', sub: 'Clients are not charged for chat with you.' },
+              { key: 'free_calls', title: videoOn ? 'Offer calls for free' : 'Offer voice calls for free',
+                sub: videoOn ? 'Voice and video calls with you are not charged.' : 'Clients are not charged for calls with you.' },
+            ].map(({ key, title, sub }) => (
+              <label key={key} className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-brand" checked={!!form[key]}
+                  onChange={e => set(key, e.target.checked)} />
+                <span>
+                  <span className="block text-sm font-medium">{title}</span>
+                  <span className="block text-xs text-text-muted">{sub}</span>
+                </span>
+              </label>
+            ))}
+          </div>
           <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-4`}>
             {[
-              { key: 'per_minute_rate_chat', label: 'Chat' },
-              { key: 'per_minute_rate_call', label: 'Voice Call' },
-              ...(videoOn ? [{ key: 'per_minute_rate_video', label: 'Video Call' }] : []),
-            ].map(({ key, label }) => (
+              { key: 'per_minute_rate_chat', label: 'Chat', free: form.free_chat },
+              { key: 'per_minute_rate_call', label: 'Voice Call', free: form.free_calls },
+              ...(videoOn ? [{ key: 'per_minute_rate_video', label: 'Video Call', free: form.free_calls }] : []),
+            ].map(({ key, label, free }) => (
               <div key={key}>
-                <label className="block text-sm text-text-secondary mb-1.5">{label}</label>
-                <input type="number" min="1" className="input-field" value={form[key]}
+                <label className="block text-sm text-text-secondary mb-1.5">{label}{free && <span className="ml-1.5 text-success font-semibold">· Free</span>}</label>
+                <input type="number" min="1" className="input-field disabled:opacity-50" value={form[key]} disabled={free}
                   onChange={e => set(key, parseFloat(e.target.value))} />
               </div>
             ))}
           </div>
-          <p className="text-xs text-text-muted">You receive 80% of every consultation minute; the platform fee covers payments, calls and support.</p>
+          <p className="text-xs text-text-muted">{form.free_chat || form.free_calls
+            ? 'Free sessions are never billed, not even the ₹1 minimum. You can change this any time.'
+            : 'You receive 80% of every consultation minute; the platform fee covers payments, calls and support.'}</p>
         </div>
 
         <button type="submit" disabled={loading} className="btn-primary w-full">

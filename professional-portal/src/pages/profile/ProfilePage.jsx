@@ -171,9 +171,9 @@ export default function ProfilePage() {
       <div className="card">
         <h3 className="font-semibold mb-4">Per Minute Rates</h3>
         <div className={`grid ${videoOn ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
-          <RateCard label="Chat" value={professional.per_minute_rate_chat} />
-          <RateCard label="Call" value={professional.per_minute_rate_call} />
-          {videoOn && <RateCard label="Video" value={professional.per_minute_rate_video} />}
+          <RateCard label="Chat" value={professional.per_minute_rate_chat} free={professional.free_chat} />
+          <RateCard label="Call" value={professional.per_minute_rate_call} free={professional.free_calls} />
+          {videoOn && <RateCard label="Video" value={professional.per_minute_rate_video} free={professional.free_calls} />}
         </div>
       </div>
 
@@ -224,11 +224,11 @@ function Row({ label, value }) {
   )
 }
 
-function RateCard({ label, value }) {
+function RateCard({ label, value, free }) {
   return (
     <div className="bg-surface-light border border-border rounded-xl p-3 text-center">
-      <p className="text-xl font-bold text-brand">₹{value}</p>
-      <p className="text-xs text-text-muted mt-1">{label}/min</p>
+      <p className={`text-xl font-bold ${free ? 'text-success' : 'text-brand'}`}>{free ? 'Free' : `₹${value}`}</p>
+      <p className="text-xs text-text-muted mt-1">{free ? label : `${label}/min`}</p>
     </div>
   )
 }

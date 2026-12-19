@@ -20,6 +20,8 @@ class ProfessionalProfile {
   final double perMinuteRateChat;
   final double perMinuteRateCall;
   final double perMinuteRateVideo;
+  final bool freeChat;
+  final bool freeCalls; // voice and video
   final double rating;
   final int reviewCount;
   final int totalConsultations;
@@ -54,6 +56,8 @@ class ProfessionalProfile {
     this.perMinuteRateChat = 10,
     this.perMinuteRateCall = 15,
     this.perMinuteRateVideo = 20,
+    this.freeChat = false,
+    this.freeCalls = false,
     this.rating = 0,
     this.reviewCount = 0,
     this.totalConsultations = 0,
@@ -96,6 +100,8 @@ class ProfessionalProfile {
       perMinuteRateChat: double.tryParse(json['per_minute_rate_chat']?.toString() ?? '10') ?? 10,
       perMinuteRateCall: double.tryParse(json['per_minute_rate_call']?.toString() ?? '15') ?? 15,
       perMinuteRateVideo: double.tryParse(json['per_minute_rate_video']?.toString() ?? '20') ?? 20,
+      freeChat: json['free_chat'] == true,
+      freeCalls: json['free_calls'] == true,
       rating: double.tryParse(json['rating']?.toString() ?? '0') ?? 0,
       reviewCount: json['review_count'] ?? 0,
       totalConsultations: json['total_consultations'] ?? 0,
@@ -132,6 +138,8 @@ class ProfessionalProfile {
     perMinuteRateChat: perMinuteRateChat,
     perMinuteRateCall: perMinuteRateCall,
     perMinuteRateVideo: perMinuteRateVideo,
+    freeChat: freeChat,
+    freeCalls: freeCalls,
     rating: rating,
     reviewCount: reviewCount,
     totalConsultations: totalConsultations,

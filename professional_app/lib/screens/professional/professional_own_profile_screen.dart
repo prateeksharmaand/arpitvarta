@@ -345,17 +345,18 @@ class _ProfessionalOwnProfileViewState extends State<_ProfessionalOwnProfileView
         Text('Per Minute Rates', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(children: [
-          _rateItem(context, 'Chat', profile.perMinuteRateChat),
-          _rateItem(context, 'Call', profile.perMinuteRateCall),
-          if (FeatureFlags.videoEnabled) _rateItem(context, 'Video', profile.perMinuteRateVideo),
+          _rateItem(context, 'Chat', profile.perMinuteRateChat, free: profile.freeChat),
+          _rateItem(context, 'Call', profile.perMinuteRateCall, free: profile.freeCalls),
+          if (FeatureFlags.videoEnabled) _rateItem(context, 'Video', profile.perMinuteRateVideo, free: profile.freeCalls),
         ]),
       ]),
     );
   }
 
-  Widget _rateItem(BuildContext context, String label, double rate) {
+  Widget _rateItem(BuildContext context, String label, double rate, {bool free = false}) {
     return Expanded(child: Column(children: [
-      Text('₹${rate.toStringAsFixed(0)}/min', style: TextStyle(color: context.clr.accent, fontSize: 15, fontWeight: FontWeight.bold)),
+      Text(free ? 'Free' : '₹${rate.toStringAsFixed(0)}/min',
+          style: TextStyle(color: free ? context.clr.success : context.clr.accent, fontSize: 15, fontWeight: FontWeight.bold)),
       Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
     ]));
   }

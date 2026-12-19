@@ -405,11 +405,12 @@ function initSocket(io) {
         const channelCol = type === 'chat' ? 'is_chat_available' : type === 'voice' ? 'is_call_available' : 'is_video_available';
         const proResult = await db.query(
           `SELECT a.id, a.user_id, a.display_name, a.${rateCol} as rate, a.is_online, a.is_available, a.queue_count,
+                  (CASE WHEN $3 = 'chat' THEN a.free_chat ELSE a.free_calls END) AS is_free,
                   a.is_banned, a.${channelCol} AS channel_available, u.hold_until AS pro_hold_until,
                   (SELECT 1 FROM professional_blocked_users b WHERE b.professional_id = a.id AND b.user_id = $2) AS blocked,
                   (SELECT hold_until FROM users WHERE id = $2) AS user_hold_until
            FROM professionals a JOIN users u ON u.id = a.user_id WHERE a.id = $1`,
-          [professional_id, userId]
+          [professional_id, userId, type]
         );
 
         if (!proResult.rows.length) return socket.emit('error', { message: 'Professional not found' });
@@ -434,24 +435,30 @@ function initSocket(io) {
           return socket.emit('error', { message: unavailable.message, code: unavailable.reason });
         }
 
+        // Free professional (chat or calls): no charge at all — no balance check,
+        // no coupon, no ₹1 minimum. A booked session stays as booked.
+        const free = !prepaid && pro.is_free === true;
+        if (free) { couponRow = null; couponBenefit = null; }
+
         // Balance for the first minute after the coupon (booked sessions are already paid)
-        let firstMinute = rate;
+        let firstMinute = free ? 0 : rate;
         if (couponBenefit?.kind === 'free_minutes') firstMinute = 0;
         else if (couponBenefit?.kind === 'percent') firstMinute = rate - Math.min((rate * couponBenefit.percent) / 100, couponBenefit.cap ?? Infinity);
         else if (couponBenefit?.kind === 'flat') firstMinute = rate - Math.min(rate, couponBenefit.flat);
-        if (!prepaid && balance < firstMinute) {
+        if (!prepaid && !free && balance < firstMinute) {
           return socket.emit('insufficient_balance', { required: firstMinute, balance });
         }
 
         // Create consultation record (a booked session is prepaid: rate 0)
         const consultation = await db.query(
           `INSERT INTO consultations (user_id, professional_id, type, status, per_minute_rate, session_token, coupon_id, scheduled_session_id,
-                                     user_consent_at, user_consent_text)
-           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9) RETURNING *`,
-          [userId, professional_id, type, prepaid ? 0 : pro.rate, require('uuid').v4(), couponRow?.id || null, booked?.id || null,
+                                     user_consent_at, user_consent_text, is_free)
+           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+          [userId, professional_id, type, prepaid || free ? 0 : pro.rate, require('uuid').v4(), couponRow?.id || null, booked?.id || null,
            // Consent given on the chat screen before the request (older apps don't send it)
            args.consent === true ? new Date() : null,
-           args.consent === true && typeof args.consent_text === 'string' ? args.consent_text.trim().slice(0, 1000) : null]
+           args.consent === true && typeof args.consent_text === 'string' ? args.consent_text.trim().slice(0, 1000) : null,
+           free]
         );
         const consultationId = consultation.rows[0].id;
 
@@ -478,6 +485,7 @@ function initSocket(io) {
           position: queuePos.rows[0].position,
           estimated_wait: queuePos.rows[0].position * 5,
           professional: pro,
+          is_free: free,
           coupon: couponRow ? { code: couponRow.code, summary: couponBenefit.summary } : null,
           scheduled_session_id: booked?.id || null,
         });
@@ -494,7 +502,8 @@ function initSocket(io) {
               consultation_id: consultationId,
               user: socket.user,
               type,
-              rate: prepaid ? 0 : pro.rate,
+              rate: prepaid || free ? 0 : pro.rate,
+              is_free: free,
               scheduled_session_id: booked?.id || null,
               booked_minutes: booked ? Math.ceil(booked.seconds_remaining / 60) : null,
             });
@@ -650,7 +659,8 @@ function initSocket(io) {
         }
 
         // Start billing engine
-        const billing = new BillingEngine(consultation_id, consult.rows[0].per_minute_rate, db, io, sendPushNotification, { coupon: engineCoupon, prepaid });
+        const billing = new BillingEngine(consultation_id, consult.rows[0].per_minute_rate, db, io, sendPushNotification,
+          { coupon: c0.is_free ? null : engineCoupon, prepaid, free: c0.is_free === true });
         billing.start(consult.rows[0].user_id, consult.rows[0].professional_id);
         billingEngines.set(consultation_id, billing);
 

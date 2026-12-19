@@ -238,7 +238,8 @@ exports.getConsultationMessages = async (req, res) => {
 
 const PROFILE_FIELDS = ['display_name', 'profession_title', 'bio', 'experience_years', 'qualifications', 'license_number',
   'organization', 'city', 'office_address', 'locality', 'latitude', 'longitude', 'languages', 'specializations', 'expertise_areas', 'category_id',
-  'per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video'];
+  'per_minute_rate_chat', 'per_minute_rate_call', 'per_minute_rate_video', 'free_chat', 'free_calls'];
+const BOOL_FIELDS = new Set(['free_chat', 'free_calls']);
 
 // Per-minute rates: positive rupees, capped to catch typos (e.g. 100000)
 const MAX_RATE = 10000;
@@ -274,14 +275,15 @@ exports.registerAsProfessional = async (req, res) => {
       INSERT INTO professionals (user_id, display_name, profession_title, bio, experience_years, qualifications,
         license_number, organization, city, languages, specializations, expertise_areas, category_id,
         per_minute_rate_chat, per_minute_rate_call, per_minute_rate_video,
-        office_address, locality, latitude, longitude)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *
+        office_address, locality, latitude, longitude, free_chat, free_calls)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *
     `, [req.user.id, b.display_name, b.profession_title || null, b.bio || null, parseInt(b.experience_years) || 0,
         b.qualifications || [], b.license_number || null, b.organization || null, clip(b.city, 120),
         b.languages || ['English'], b.specializations || [], b.expertise_areas || [],
         b.category_id ? parseInt(b.category_id) : null,
         b.per_minute_rate_chat || 10, b.per_minute_rate_call || 15, b.per_minute_rate_video || 20,
-        clip(b.office_address, 300), clip(b.locality, 120), pin?.lat ?? null, pin?.lng ?? null]);
+        clip(b.office_address, 300), clip(b.locality, 120), pin?.lat ?? null, pin?.lng ?? null,
+        b.free_chat === true, b.free_calls === true]);
 
     // Mark user role as professional so login enforcement works
     await db.query(`UPDATE users SET role = 'professional' WHERE id = $1`, [req.user.id]);
@@ -332,6 +334,7 @@ exports.updateMyProfile = async (req, res) => {
       if (req.body[f] === undefined) continue;
       let v = req.body[f];
       if (f === 'experience_years' || f === 'category_id') v = v === null || v === '' ? null : parseInt(v, 10);
+      if (BOOL_FIELDS.has(f)) v = v === true || v === 'true';
       params.push(v);
       sets.push(`${f} = $${params.length}`);
     }

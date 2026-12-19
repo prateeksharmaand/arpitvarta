@@ -28,6 +28,8 @@ export function normalizeProfessional(raw) {
     online: !!raw.is_online,
     available: raw.is_available !== false,
     pricePerMinVideo: Number(raw.per_minute_rate_video) || 0,
+    freeChat: raw.free_chat === true,
+    freeCalls: raw.free_calls === true,
     bio: raw.bio || '',
     title: raw.profession_title || raw.category_name || 'Professional',
     categorySlug: raw.category_slug || null,

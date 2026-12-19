@@ -496,7 +496,7 @@ class _ProfessionalMainScreenState extends State<ProfessionalMainScreen> with Si
                     Text(
                         req['scheduled_session_id'] != null
                             ? 'Booked session · ${req['booked_minutes'] ?? ''} min (prepaid)'
-                            : '₹$rate/min',
+                            : req['is_free'] == true ? 'Free session' : '₹$rate/min',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: req['scheduled_session_id'] != null ? context.clr.success : context.clr.txtSecondary,

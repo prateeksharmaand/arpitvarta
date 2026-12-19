@@ -144,6 +144,8 @@ function EditProfileModal({ professional, onClose, onSaved }) {
     is_chat_available: professional.is_chat_available !== false,
     is_call_available: professional.is_call_available !== false,
     is_video_available: professional.is_video_available !== false,
+    free_chat: professional.free_chat === true,
+    free_calls: professional.free_calls === true,
   });
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setF(prev => ({ ...prev, [k]: v }));
@@ -219,6 +221,13 @@ function EditProfileModal({ professional, onClose, onSaved }) {
             {toggle('Chat available', 'is_chat_available')}
             {toggle('Voice call available', 'is_call_available')}
             {toggle('Video call available', 'is_video_available')}
+          </div>
+          <div>
+            <p className="text-xs text-text-secondary mb-1">Free sessions — never billed, not even the ₹1 minimum</p>
+            <div className="grid grid-cols-2 gap-2">
+              {toggle('Chat is free', 'free_chat')}
+              {toggle('Calls are free (voice & video)', 'free_calls')}
+            </div>
           </div>
           <p className="text-xs text-text-muted">Every change is recorded in the audit log with its before and after values.</p>
         </div>
@@ -364,7 +373,9 @@ export default function ProfessionalsPage() {
                   <div className="flex items-center gap-2">
                     {a.is_banned && <span className="text-red-400 text-xs font-bold">🚫</span>}
                     <div>
-                      <p className="font-medium text-text-primary">{a.display_name}</p>
+                      <p className="font-medium text-text-primary">{a.display_name}
+                        {(a.free_chat || a.free_calls) && <span className="ml-2 badge badge-success text-[10px]">{a.free_chat && a.free_calls ? 'Free' : a.free_chat ? 'Free chat' : 'Free calls'}</span>}
+                      </p>
                       <p className="text-text-muted text-xs">{a.email}</p>
                       {a.is_banned && a.ban_reason && (
                         <p className="text-red-400 text-xs mt-0.5">Reason: {a.ban_reason}</p>

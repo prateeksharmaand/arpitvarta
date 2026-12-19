@@ -25,6 +25,8 @@ class CallScreen extends StatefulWidget {
 
 class _CallScreenState extends State<CallScreen> {
   int? _prepaidLeft; // seconds left in an already-paid call (advance session); null = pay per minute
+  bool? _freeFromServer; // billing_tick says the session is free
+  bool get _free => _freeFromServer ?? widget.professional.freeCalls;
   final SocketService _socket = SocketService.instance;
 
   RtcEngine? _engine;
@@ -182,6 +184,7 @@ class _CallScreenState extends State<CallScreen> {
         _timerSeconds = data['seconds'];
         _totalCharged = (data['amount_charged'] as num?)?.toDouble() ?? _totalCharged;
         if (data['prepaid'] == true) _prepaidLeft = (data['seconds_left'] as num?)?.toInt() ?? _prepaidLeft;
+        _freeFromServer = data['free'] == true;
       });
     });
 
@@ -267,7 +270,7 @@ class _CallScreenState extends State<CallScreen> {
           Icon(_isVideo ? Icons.videocam_off : Icons.call_end, color: context.clr.error, size: 48),
           const SizedBox(height: 12),
           Text('Duration: ${_formatTime(_timerSeconds)}', style: TextStyle(color: context.clr.txtSecondary)),
-          Text('Total: ₹${_totalCharged.toStringAsFixed(2)}', style: TextStyle(color: context.clr.accent, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(_free ? 'Free session · no charge' : 'Total: ₹${_totalCharged.toStringAsFixed(2)}', style: TextStyle(color: context.clr.accent, fontSize: 18, fontWeight: FontWeight.bold)),
         ]),
         actions: [
           TextButton(
@@ -375,7 +378,7 @@ class _CallScreenState extends State<CallScreen> {
         Text(_isConnected ? _formatTime(_timerSeconds) : 'Connecting…', style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
         if (_isConnected) ...[
           const SizedBox(height: 8),
-          Text(_prepaidLeft != null ? 'Prepaid · ${_formatTime(_prepaidLeft!)} left' : '₹${_totalCharged.toStringAsFixed(2)} charged',
+          Text(_prepaidLeft != null ? 'Prepaid · ${_formatTime(_prepaidLeft!)} left' : _free ? 'Free session' : '₹${_totalCharged.toStringAsFixed(2)} charged',
               style: TextStyle(color: context.clr.accent, fontSize: 13)),
         ],
       ])),
@@ -422,7 +425,7 @@ class _CallScreenState extends State<CallScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(color: context.clr.mediaScrim.withValues(alpha: 0.38), borderRadius: BorderRadius.circular(20)),
               child: Text(
-                _prepaidLeft != null ? 'Prepaid session' : '₹${_isVideo ? widget.professional.perMinuteRateVideo.toInt() : widget.professional.perMinuteRateCall.toInt()}/min',
+                _prepaidLeft != null ? 'Prepaid session' : _free ? 'Free session' : '₹${_isVideo ? widget.professional.perMinuteRateVideo.toInt() : widget.professional.perMinuteRateCall.toInt()}/min',
                 style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold),
               ),
             ),

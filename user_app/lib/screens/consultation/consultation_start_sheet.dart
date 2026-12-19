@@ -35,6 +35,12 @@ Future<ConsultationStart?> showConsultationStartSheet(BuildContext context, Prof
         if (coupon != null) 'coupon_code': coupon.code,
       };
 
+  // Free with this professional: nothing to pay, so no coupon either.
+  if (professional.isFree(type)) {
+    stash(null);
+    return const ConsultationStart(null);
+  }
+
   // Any coupon usable on a chat/call? (offline: treat as none)
   var hasCoupon = false;
   try {
