@@ -283,7 +283,8 @@ exports.registerAsProfessional = async (req, res) => {
         b.category_id ? parseInt(b.category_id) : null,
         b.per_minute_rate_chat || 10, b.per_minute_rate_call || 15, b.per_minute_rate_video || 20,
         clip(b.office_address, 300), clip(b.locality, 120), pin?.lat ?? null, pin?.lng ?? null,
-        b.free_chat === true, b.free_calls === true]);
+        // Free by default for now; a professional can switch it off at sign-up or later
+        b.free_chat !== false, b.free_calls !== false]);
 
     // Mark user role as professional so login enforcement works
     await db.query(`UPDATE users SET role = 'professional' WHERE id = $1`, [req.user.id]);

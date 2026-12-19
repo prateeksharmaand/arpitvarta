@@ -43,8 +43,8 @@ class _ProfessionalSetupProfileScreenState extends State<ProfessionalSetupProfil
   double _chatRate = 10;
   double _callRate = 15;
   double _videoRate = 20;
-  bool _freeChat = false;
-  bool _freeCalls = false;
+  bool _freeChat = true; // free by default for now
+  bool _freeCalls = true;
   bool _loading = false;
   bool _uploading = false;
 

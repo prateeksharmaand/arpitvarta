@@ -13,7 +13,7 @@ const EMPTY = {
   display_name: '', profession_title: '', category_id: '', bio: '', experience_years: '',
   organization: '', city: '', license_number: '', office_address: '', locality: '',
   per_minute_rate_chat: 10, per_minute_rate_call: 15, per_minute_rate_video: 20,
-  free_chat: false, free_calls: false,
+  free_chat: true, free_calls: true, // free by default for now
   qualifications: [], specializations: [], languages: [], expertise_areas: [],
 }
 
