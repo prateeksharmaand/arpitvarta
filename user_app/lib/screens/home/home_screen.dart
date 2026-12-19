@@ -515,11 +515,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
       child: Text(
-        'Disclaimer: CounselA connects you with independent professionals for guidance only. '
-        'It does not replace emergency, medical or legal services — in an emergency, contact local emergency services. '
-        'We use your information, such as your profile, location and session details, only to provide and improve our services, '
-        'process payments and keep the platform safe. Your chats are private and protected, and we do not sell your personal data. '
-        'Using CounselA means you agree to our Terms of Use and Privacy Policy.',
+        'Guidance only, not an emergency service. We use your data only to provide our services '
+        'and never sell it. Using CounselA means you accept our Privacy Policy.',
         textAlign: TextAlign.center,
         style: TextStyle(color: grey, fontSize: 11.5, height: 1.45),
       ),
