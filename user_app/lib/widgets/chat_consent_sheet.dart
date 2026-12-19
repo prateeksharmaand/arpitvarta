@@ -13,7 +13,6 @@ String chatConsentText(String professionalName) =>
 
 const _points = <(IconData, String)>[
   (Icons.info_outline, "Advice is based only on what you share here and doesn't replace an in-person visit or examination."),
-  (Icons.local_hospital_outlined, 'In an emergency, call 112 or go to the nearest hospital. Do not wait for a reply here.'),
   (Icons.account_balance_wallet_outlined, 'Charges apply as shown, and you can end the chat at any time.'),
   (Icons.lock_outline, 'Never share passwords, OTPs or card details in the chat.'),
 ];

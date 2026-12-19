@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, Siren, Wallet, Lock, ShieldCheck } from 'lucide-react'
+import { Info, Wallet, Lock, ShieldCheck } from 'lucide-react'
 
 // Asked on the chat page before a new chat is requested. The statement the user
 // agrees to is sent with the request and stored on the consultation.
@@ -12,7 +12,6 @@ export const chatConsentText = (name) =>
 
 const POINTS = [
   [Info, "Advice is based only on what you share here and doesn't replace an in-person visit or examination."],
-  [Siren, 'In an emergency, call 112 or go to the nearest hospital. Do not wait for a reply here.'],
   [Wallet, 'Charges apply as shown, and you can end the chat at any time.'],
   [Lock, 'Never share passwords, OTPs or card details in the chat.'],
 ]
