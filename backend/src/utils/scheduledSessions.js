@@ -87,6 +87,9 @@ function decorate(s) {
   };
 }
 
+/** " ₹200 has been refunded." — nothing for a free booking. */
+const refundNote = (s, where = '') => (parseFloat(s.amount_paid) > 0 ? ` ₹${parseFloat(s.amount_paid)} has been refunded${where}.` : '');
+
 /** Refunds the user and gives the coupon back. Must run inside tx (client). */
 async function refundBooking(client, s, reason) {
   const amount = parseFloat(s.amount_paid);
@@ -131,7 +134,8 @@ async function completeSession(id, { actorType = 'system', actorId = null, note 
     await broadcast(id);
     sendPush([done.user_id], 'Session completed', `Your ${typeLabel(done.type).toLowerCase()} session is complete. Thank you!`, { type: 'scheduled_session', session_id: id });
     const a = await db.query('SELECT user_id FROM professionals WHERE id = $1', [done.professional_id]);
-    if (a.rows.length) sendPush([a.rows[0].user_id], 'Booked session completed', `₹${done.professional_earning} has been added to your earnings.`, { type: 'scheduled_session', session_id: id });
+    if (a.rows.length) sendPush([a.rows[0].user_id], 'Booked session completed',
+      done.is_free || !(done.professional_earning > 0) ? 'Your free session is complete. Thank you!' : `₹${done.professional_earning} has been added to your earnings.`, { type: 'scheduled_session', session_id: id });
   }
   return done;
 }
@@ -152,7 +156,7 @@ async function cancelSession(id, { by, actorId = null, reason = null, allowedSta
   if (s) {
     await broadcast(id, 'scheduled_session_removed');
     if (by !== 'user') {
-      sendPush([s.user_id], 'Session cancelled', `Your ${typeLabel(s.type).toLowerCase()} session on ${fmtWhen(s.scheduled_at)} was cancelled. ₹${parseFloat(s.amount_paid)} has been refunded to your wallet.`, { type: 'scheduled_session', session_id: id });
+      sendPush([s.user_id], 'Session cancelled', `Your ${typeLabel(s.type).toLowerCase()} session on ${fmtWhen(s.scheduled_at)} was cancelled.${refundNote(s, ' to your wallet')}`, { type: 'scheduled_session', session_id: id });
     }
     if (s.professional_id) {
       const a = await db.query('SELECT user_id FROM professionals WHERE id = $1', [s.professional_id]);
@@ -203,7 +207,7 @@ async function runScheduler() {
       });
       if (s) {
         await broadcast(row.id, 'scheduled_session_removed');
-        sendPush([s.user_id], 'Session could not be arranged', `Sorry, no professional was available for your ${typeLabel(s.type).toLowerCase()} session on ${fmtWhen(s.scheduled_at)}. ₹${parseFloat(s.amount_paid)} has been refunded.`, { type: 'scheduled_session', session_id: s.id });
+        sendPush([s.user_id], 'Session could not be arranged', `Sorry, no professional was available for your ${typeLabel(s.type).toLowerCase()} session on ${fmtWhen(s.scheduled_at)}.${refundNote(s)}`, { type: 'scheduled_session', session_id: s.id });
       }
     }
 
@@ -239,7 +243,7 @@ async function runScheduler() {
       });
       if (m) {
         await broadcast(s.id);
-        sendPush([m.user_id], 'Session missed', `Your ${typeLabel(m.type).toLowerCase()} session on ${fmtWhen(m.scheduled_at)} did not take place. ₹${parseFloat(m.amount_paid)} has been refunded.`, { type: 'scheduled_session', session_id: m.id });
+        sendPush([m.user_id], 'Session missed', `Your ${typeLabel(m.type).toLowerCase()} session on ${fmtWhen(m.scheduled_at)} did not take place.${refundNote(m)}`, { type: 'scheduled_session', session_id: m.id });
       }
     }
   } catch (err) {

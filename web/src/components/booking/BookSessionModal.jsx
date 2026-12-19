@@ -41,6 +41,8 @@ export default function BookSessionModal({ professional, initialType = 'chat', v
     if (!forType.some((p) => p.duration_minutes === duration)) setDuration(forType[0]?.duration_minutes ?? null)
   }, [forType, duration])
   const price = forType.find((p) => p.duration_minutes === duration)?.price
+  // Free with this professional (their free chat / free calls setting); the server checks again
+  const free = type === 'chat' ? !!professional.freeChat : !!professional.freeCalls
 
   const lead = rules.min_lead_minutes ?? 60
   const minWhen = toLocalInput(new Date(Date.now() + (lead + 5) * 60000))
@@ -52,7 +54,9 @@ export default function BookSessionModal({ professional, initialType = 'chat', v
     if (!duration || price == null) return setError('Choose a duration')
     const at = when ? new Date(when) : null
     if (!at || Number.isNaN(at.getTime())) return setError('Choose the date and time')
-    if (!window.confirm(`${TYPES.find(([t]) => t === type)[1]} · ${duration} min with ${professional.name}\n${fmtWhen(at)}\n\n₹${Math.round(price)} will be paid from your wallet. If the session does not happen, or you cancel in time, the full amount is refunded.`)) return
+    if (!window.confirm(`${TYPES.find(([t]) => t === type)[1]} · ${duration} min with ${professional.name}\n${fmtWhen(at)}\n\n${free
+      ? 'This session is free — nothing is paid from your wallet.'
+      : `₹${Math.round(price)} will be paid from your wallet. If the session does not happen, or you cancel in time, the full amount is refunded.`}`)) return
     setBooking(true)
     try {
       await api.post('/api/scheduled-sessions', {
@@ -113,7 +117,7 @@ export default function BookSessionModal({ professional, initialType = 'chat', v
                     <button key={p.id} type="button" onClick={() => setDuration(p.duration_minutes)}
                       className={`rounded-xl border px-3 py-2 text-sm text-center min-w-[88px] ${duration === p.duration_minutes ? 'border-brand bg-brand/10' : 'border-border'}`}>
                       <span className="block font-semibold text-text-primary">{p.duration_minutes} min</span>
-                      <span className="block text-xs text-brand">₹{Math.round(p.price)}</span>
+                      <span className={`block text-xs ${free ? 'text-success font-semibold' : 'text-brand'}`}>{free ? 'Free' : `₹${Math.round(p.price)}`}</span>
                     </button>
                   ))}
                 </div>
@@ -140,7 +144,7 @@ export default function BookSessionModal({ professional, initialType = 'chat', v
             {error && <p className="text-xs text-error">{error}</p>}
             <button type="submit" disabled={booking || price == null}
               className="w-full rounded-xl bg-brand text-white py-2.5 text-sm font-semibold disabled:opacity-40">
-              {booking ? 'Booking…' : price != null ? `Pay ₹${Math.round(price)} & book` : 'Book'}
+              {booking ? 'Booking…' : free ? 'Book free session' : price != null ? `Pay ₹${Math.round(price)} & book` : 'Book'}
             </button>
           </>
         )}

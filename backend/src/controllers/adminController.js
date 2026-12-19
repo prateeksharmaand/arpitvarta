@@ -1024,7 +1024,7 @@ const PRO_FIELDS = {
   languages: 'array', specializations: 'array', expertise_areas: 'array',
   per_minute_rate_chat: 'money', per_minute_rate_call: 'money', per_minute_rate_video: 'money',
   is_verified: 'bool', is_chat_available: 'bool', is_call_available: 'bool', is_video_available: 'bool',
-  free_chat: 'bool', free_calls: 'bool',
+  free_chat: 'bool', free_calls: 'bool', always_online: 'bool',
 };
 const USER_FIELDS = { phone: 'text', email: 'text' };
 
@@ -1099,12 +1099,18 @@ exports.updateProfessionalProfile = async (req, res) => {
       userParams.push(before.user_id);
       await client.query(`UPDATE users SET ${userSets.join(', ')}, updated_at = NOW() WHERE id = $${userParams.length}`, userParams);
     }
+    // Always online switched on: show them online now (unless banned / not approved)
+    if (changes.always_online?.to === true) {
+      await client.query(
+        `UPDATE professionals SET is_online = TRUE, is_available = TRUE WHERE id = $1 AND status = 'approved' AND NOT COALESCE(is_banned, FALSE)`, [id]
+      );
+    }
     await client.query('COMMIT');
 
     const after = await db.query(
       `SELECT a.*, u.name, u.email, u.phone FROM professionals a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
     );
-    if (['is_chat_available', 'is_call_available', 'is_video_available'].some(k => changes[k])) {
+    if (['is_chat_available', 'is_call_available', 'is_video_available', 'always_online'].some(k => changes[k])) {
       const a = after.rows[0];
       req.io?.emit('professional_availability', {
         professional_id: a.id, is_online: a.is_online, is_available: a.is_available,

@@ -204,7 +204,8 @@ function initSocket(io) {
 
   // Server start: nobody is connected yet, so nobody is online. Sockets that
   // reconnect re-announce themselves via set_role.
-  db.query('UPDATE professionals SET is_online = FALSE WHERE is_online = TRUE')
+  // Professionals marked always_online (demo presence) are kept online.
+  db.query('UPDATE professionals SET is_online = FALSE WHERE is_online = TRUE AND NOT always_online')
     .catch(err => console.error('[presence] reset failed:', err.message));
   closeAllOpen();
 
@@ -1141,8 +1142,9 @@ function initSocket(io) {
           offlineTimers.set(professionalId, setTimeout(async () => {
             offlineTimers.delete(professionalId);
             if (isProfessionalConnected(professionalId)) return;
-            await db.query('UPDATE professionals SET is_online = false WHERE id = $1', [professionalId]).catch(() => {});
-            await broadcastProfessionalStatus(professionalId).catch(() => {});
+            const off = await db.query('UPDATE professionals SET is_online = false WHERE id = $1 AND NOT always_online RETURNING id', [professionalId]).catch(() => ({ rows: [] }));
+            // always_online (demo presence): stays listed as online, no offline broadcast
+            if (off.rows.length) await broadcastProfessionalStatus(professionalId).catch(() => {});
             // Host app gone for good: close their live session(s) so it isn't left
             // listed as live (and taking tips) with nobody broadcasting.
             const lives = await db.query(

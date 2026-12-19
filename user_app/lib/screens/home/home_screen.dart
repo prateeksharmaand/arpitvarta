@@ -447,59 +447,64 @@ class _HomeScreenState extends State<HomeScreen> {
     return parts.first;
   }
 
-  // ── Profession categories (Practo: "Find doctors by speciality") ──
+  // ── Category banners ──────────────────────────────────────────
+  static const _banners = <({String asset, List<String> keywords, String label})>[
+    (asset: 'assets/images/banners/counselors.jpg', keywords: ['mental', 'therap', 'counsel', 'psych'], label: 'Psychological counselors and therapists'),
+    (asset: 'assets/images/banners/clinical_psychologists.jpg', keywords: ['psych', 'mental', 'clinical'], label: 'Clinical psychologists'),
+    (asset: 'assets/images/banners/career.jpg', keywords: ['career', 'coach'], label: 'Career counselors'),
+    (asset: 'assets/images/banners/relationship.jpg', keywords: ['relationship', 'mental', 'therap', 'psych'], label: 'Relationship advisors'),
+  ];
+
+  /// First category whose slug or name matches one of [keywords], in order.
+  Category? _categoryFor(List<Category> cats, List<String> keywords) {
+    for (final k in keywords) {
+      for (final cat in cats) {
+        if ('${cat.slug} ${cat.name}'.toLowerCase().contains(k)) return cat;
+      }
+    }
+    return null;
+  }
+
   Widget _buildCategories(HomeLoaded state, AppStrings s) {
-    if (state.categories.isEmpty) return const SizedBox.shrink();
     final c = context.clr;
-    final tints = [const Color(0xFFE3F2FC), const Color(0xFFF0E4FD), const Color(0xFFE5F6EE), const Color(0xFFFFF0E0)];
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-        child: Text('Find professionals by category', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.txtPrimary)),
-      ),
-      Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12),
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(26)),
-        child: Column(children: [
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 10, mainAxisExtent: 132),
-            itemCount: state.categories.length > 9 ? 9 : state.categories.length,
-            itemBuilder: (_, i) {
-              final cat = state.categories[i];
-              return GestureDetector(
-                onTap: () => _openCategory(cat),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: dark ? c.surface : tints[i % tints.length],
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: c.border),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(
-                      width: 60, height: 60,
-                      decoration: BoxDecoration(color: dark ? c.card : Colors.white, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: Text(cat.icon, style: const TextStyle(fontSize: 30)),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(cat.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
-                  ]),
-                ),
-              );
-            },
-          ),
-          TextButton(
-            onPressed: () { context.read<MarketplaceCubit>().selectCategory(null); mainTabNotifier.value = 2; },
-            child: Text('View all categories', style: TextStyle(color: c.accent, fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+        child: Row(children: [
+          Expanded(child: Text('Explore by category', maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.txtPrimary))),
+          GestureDetector(
+            onTap: () { context.read<MarketplaceCubit>().selectCategory(null); mainTabNotifier.value = 2; },
+            child: Row(children: [
+              Text('View all', style: TextStyle(color: c.accent, fontSize: 13.5, fontWeight: FontWeight.w600)),
+              Icon(Icons.arrow_forward_rounded, color: c.accent, size: 16),
+            ]),
           ),
         ]),
       ),
+      for (final b in _banners)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Semantics(
+            button: true,
+            label: b.label,
+            child: GestureDetector(
+              onTap: () {
+                final cat = _categoryFor(state.categories, b.keywords);
+                if (cat != null) {
+                  _openCategory(cat);
+                } else {
+                  context.read<MarketplaceCubit>().selectCategory(null);
+                  mainTabNotifier.value = 2;
+                }
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Image.asset(b.asset, width: double.infinity, fit: BoxFit.fitWidth),
+              ),
+            ),
+          ),
+        ),
     ]);
   }
 

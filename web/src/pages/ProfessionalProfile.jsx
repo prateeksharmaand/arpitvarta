@@ -252,7 +252,7 @@ export default function ProfessionalProfile() {
         </div>
       </div>
       {bookType && (
-        <BookSessionModal professional={{ id, name }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
+        <BookSessionModal professional={{ id, name, freeChat, freeCalls }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
       )}
     </div>
   )

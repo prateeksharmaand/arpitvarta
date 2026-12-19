@@ -260,13 +260,8 @@ class _CouponBannerState extends State<CouponBanner> {
         _coupons = list;
         _loaded = true;
       });
+      // No auto-slide: offers move only when the user swipes.
       _auto?.cancel();
-      if (list.length > 1) {
-        _auto = Timer.periodic(const Duration(seconds: 5), (_) {
-          if (!_page.hasClients || _coupons.isEmpty) return;
-          _page.animateToPage((_index + 1) % _coupons.length, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
-        });
-      }
     } catch (_) {
       if (mounted) setState(() => _loaded = true); // offline: show the empty banner
     }

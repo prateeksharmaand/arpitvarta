@@ -28,6 +28,14 @@ async function priceFor(type, duration) {
   return r.rows[0] || null;
 }
 
+/** Is this kind of session free with this professional? (their own free chat / free calls setting) */
+async function freeWith(professionalId, type) {
+  if (!professionalId) return false;
+  const r = await db.query('SELECT free_chat, free_calls FROM professionals WHERE id = $1', [professionalId]).catch(() => ({ rows: [] }));
+  const a = r.rows[0];
+  return !!a && (type === 'chat' ? a.free_chat === true : a.free_calls === true);
+}
+
 const couponFail = (res, e) => res.status(400).json({ success: false, code: e.code, message: e.message });
 
 // ── User ─────────────────────────────────────────────────────────────────────
@@ -50,10 +58,14 @@ exports.listPrices = async (_req, res) => {
 /** POST /api/scheduled-sessions/quote {type, duration_minutes, coupon_code?} */
 exports.quote = async (req, res) => {
   try {
-    const { type, duration_minutes, coupon_code } = req.body || {};
+    const { type, duration_minutes, coupon_code, professional_id } = req.body || {};
     if (type === 'video' && !(await platformSettings.videoEnabled())) return res.status(400).json({ success: false, code: 'video_disabled', message: 'Video sessions are not available right now.' });
     const p = await priceFor(type, parseInt(duration_minutes, 10));
     if (!p) return res.status(400).json({ success: false, message: 'This session option is not available' });
+    // Booked with a professional who offers this for free: nothing to pay, no coupon
+    if (await freeWith(professional_id, type)) {
+      return res.json({ success: true, data: { price: 0, discount: 0, payable: 0, coupon: null, free: true } });
+    }
     const price = parseFloat(p.price);
     let discount = 0;
     let coupon = null;
@@ -91,10 +103,12 @@ exports.create = async (req, res) => {
     if (!p) return res.status(400).json({ success: false, message: 'This session option is not available' });
     const topic = TOPICS.includes(b.topic) ? b.topic : 'other';
 
-    const price = parseFloat(p.price);
+    // Free with the chosen professional (their free chat / free calls setting)
+    const free = await freeWith(b.professional_id, type);
+    const price = free ? 0 : parseFloat(p.price);
     let coupon = null;
     let discount = 0;
-    if (b.coupon_code) {
+    if (b.coupon_code && !free) {
       try {
         const v = await coupons.validateCoupon({ code: b.coupon_code, userId: req.user.id, context: 'scheduled_session', amount: price });
         coupon = v.coupon;
@@ -140,12 +154,12 @@ exports.create = async (req, res) => {
       const ins = await client.query(
         `INSERT INTO scheduled_sessions (booking_no, user_id, type, duration_minutes, scheduled_at, language, topic, notes,
                                          price, coupon_id, discount, amount_paid, professional_share_percent,
-                                         status, professional_id, assigned_at, requested_professional_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $15) RETURNING *`,
+                                         status, professional_id, assigned_at, requested_professional_id, is_free)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $15, $17) RETURNING *`,
         [no, req.user.id, type, duration, when, b.language ? String(b.language).slice(0, 40) : null, topic,
          b.notes ? String(b.notes).slice(0, 1000) : null,
          price, coupon?.id || null, discount, payable, p.professional_share_percent,
-         chosen ? 'assigned' : 'open', chosen?.id || null, chosen ? new Date() : null]
+         chosen ? 'assigned' : 'open', chosen?.id || null, chosen ? new Date() : null, free && !!chosen]
       );
       const s = ins.rows[0];
       await debit(client, {
@@ -154,7 +168,8 @@ exports.create = async (req, res) => {
       });
       if (coupon) await coupons.redeem(client, { couponId: coupon.id, userId: req.user.id, context: 'scheduled_session', referenceId: s.id, discountAmount: discount });
       if (chosen) {
-        await S.addEvent(client, s.id, 'assigned', 'user', req.user.id, `Booked and paid with ${chosen.display_name}.`);
+        await S.addEvent(client, s.id, 'assigned', 'user', req.user.id,
+          free ? `Booked with ${chosen.display_name} (free session).` : `Booked and paid with ${chosen.display_name}.`);
       } else {
         await S.addEvent(client, s.id, 'open', 'user', req.user.id, 'Booked and paid. Waiting for a professional to accept.');
       }
@@ -163,7 +178,7 @@ exports.create = async (req, res) => {
 
     if (chosen) {
       await S.broadcast(session.id, 'scheduled_session_taken');
-      S.sendPush([chosen.user_id], 'New advance session booked with you',
+      S.sendPush([chosen.user_id], free ? 'New free advance session booked with you' : 'New advance session booked with you',
         `${S.typeLabel(type)} · ${duration} min · ${S.fmtWhen(when)}. See it in Advance sessions.`,
         { type: 'scheduled_session', session_id: session.id });
       return res.status(201).json({ success: true, data: await S.getDetail(session.id) });
@@ -391,6 +406,12 @@ exports.withdraw = async (req, res) => {
       return res.status(409).json({ success: false, message: `Sessions can be withdrawn up to ${PRO_WITHDRAW_HOURS} hours before the start. Please contact support.` });
     }
     if (s.used_seconds > 0) return res.status(409).json({ success: false, message: 'This session has already started' });
+    // A free booking was free because of this professional: cancel it instead of offering it to others
+    if (s.is_free) {
+      const c = await S.cancelSession(s.id, { by: 'professional', actorId: pro.id, reason: 'The professional withdrew from this free session.', allowedStatuses: ['assigned'] });
+      if (!c) return res.status(409).json({ success: false, message: 'This session cannot be withdrawn' });
+      return res.json({ success: true, message: 'Session withdrawn and cancelled' });
+    }
     const ok = await tx(db, async (client) => {
       const r = await client.query(
         `UPDATE scheduled_sessions SET status = 'open', professional_id = NULL, assigned_at = NULL, reminder_sent = FALSE, updated_at = NOW()

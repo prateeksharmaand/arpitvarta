@@ -12,7 +12,7 @@ import { fmtKm } from '../../lib/userLocation'
 export default function ProfessionalCard({ professional }) {
   const navigate = useNavigate()
   const requireAuth = useRequireAuth()
-  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, freeChat, online, title, categoryIcon, verified, city, locality, distanceKm, qualifications } =
+  const { id, name, photo, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, freeChat, freeCalls, online, title, categoryIcon, verified, city, locality, distanceKm, qualifications } =
     professional
 
   const { video_call_enabled: videoOn } = useFeatures()
@@ -88,7 +88,7 @@ export default function ProfessionalCard({ professional }) {
         </div>
       </div>
       {bookType && (
-        <BookSessionModal professional={{ id, name }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
+        <BookSessionModal professional={{ id, name, freeChat, freeCalls }} initialType={bookType} videoOn={videoOn} onClose={() => setBookType(null)} />
       )}
     </Card>
   )

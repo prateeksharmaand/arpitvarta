@@ -192,7 +192,7 @@ class _BookingCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(b['professional_name'] != null ? 'Professional: ${b['professional_name']}' : 'A professional will confirm your booking soon',
               style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-          Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0) ?? b['amount_paid']}',
+          Text(b['is_free'] == true ? '${b['booking_no']} · Free session' : '${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0) ?? b['amount_paid']}',
               style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
           if (b['can_join'] == true) ...[
             const SizedBox(height: 10),

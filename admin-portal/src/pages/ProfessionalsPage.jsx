@@ -146,6 +146,7 @@ function EditProfileModal({ professional, onClose, onSaved }) {
     is_video_available: professional.is_video_available !== false,
     free_chat: professional.free_chat === true,
     free_calls: professional.free_calls === true,
+    always_online: professional.always_online === true,
   });
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setF(prev => ({ ...prev, [k]: v }));
@@ -228,6 +229,10 @@ function EditProfileModal({ professional, onClose, onSaved }) {
               {toggle('Chat is free', 'free_chat')}
               {toggle('Calls are free (voice & video)', 'free_calls')}
             </div>
+          </div>
+          <div>
+            {toggle('Always show as online', 'always_online')}
+            <p className="text-xs text-text-muted mt-1">Stays online across app disconnects and server restarts. Switching it off takes effect when they next go offline.</p>
           </div>
           <p className="text-xs text-text-muted">Every change is recorded in the audit log with its before and after values.</p>
         </div>

@@ -65,8 +65,10 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
 
   List<Map<String, dynamic>> get _forType => _prices.where((p) => p['type'] == _type).toList();
   Map<String, dynamic>? get _price => _forType.where((p) => p['duration_minutes'] == _duration).firstOrNull;
-  double get _amount => ((_price?['price'] as num?) ?? 0).toDouble();
-  double get _discount => ((_coupon?.benefit['discount'] as num?) ?? 0).toDouble();
+  /// Booked with a professional who offers this kind of session for free (the server checks again).
+  bool get _free => widget.professional?.isFree(_type) ?? false;
+  double get _amount => _free ? 0 : ((_price?['price'] as num?) ?? 0).toDouble();
+  double get _discount => _free ? 0 : ((_coupon?.benefit['discount'] as num?) ?? 0).toDouble();
 
   void _pickDefaultDuration() {
     final list = _forType;
@@ -103,12 +105,14 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm booking'),
-        content: Text('${_typeLabel(_type)} · $_duration min\n${_fmtWhen(_when!)}\n\n₹${payable.toStringAsFixed(0)} will be paid from your wallet.'
+        content: Text(_free
+            ? '${_typeLabel(_type)} · $_duration min\n${_fmtWhen(_when!)}\n\nWith ${widget.professional!.displayName}. This session is free — nothing is paid from your wallet.'
+            : '${_typeLabel(_type)} · $_duration min\n${_fmtWhen(_when!)}\n\n₹${payable.toStringAsFixed(0)} will be paid from your wallet.'
             '${_discount > 0 ? ' (₹${_discount.toStringAsFixed(0)} coupon discount)' : ''}\n\n'
             '${widget.professional != null ? 'With ${widget.professional!.displayName}. ' : ''}If no professional takes it, or you cancel, the full amount is refunded.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Pay ₹${payable.toStringAsFixed(0)}')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_free ? 'Book free' : 'Pay ₹${payable.toStringAsFixed(0)}')),
         ],
       ),
     );
@@ -122,7 +126,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
         'topic': _topic,
         if (_language != null) 'language': _language,
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
-        if (_coupon != null) 'coupon_code': _coupon!.code,
+        if (_coupon != null && !_free) 'coupon_code': _coupon!.code,
         if (widget.professional != null) 'professional_id': widget.professional!.id,
       });
       if (!mounted) return;
@@ -211,7 +215,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                           ),
                           child: Column(children: [
                             Text('${p['duration_minutes']} min', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
-                            Text('₹${(p['price'] as num).toStringAsFixed(0)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)),
+                            Text(_free ? 'Free' : '₹${(p['price'] as num).toStringAsFixed(0)}', style: TextStyle(color: _free ? context.clr.success : context.clr.accent, fontWeight: FontWeight.w600)),
                           ]),
                         ),
                       ),
@@ -237,15 +241,17 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                   const SizedBox(height: 12),
                   TextField(controller: _notes, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Your question (optional)', hintText: 'What would you like to ask?')),
                   const SizedBox(height: 18),
-                  _label('Coupon'),
-                  CouponField(couponContext: 'scheduled_session', amount: _amount, onChanged: (c) => setState(() => _coupon = c)),
-                  const SizedBox(height: 16),
+                  if (!_free) ...[
+                    _label('Coupon'),
+                    CouponField(couponContext: 'scheduled_session', amount: _amount, onChanged: (c) => setState(() => _coupon = c)),
+                    const SizedBox(height: 16),
+                  ],
                   if (_price != null)
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
                       child: Column(children: [
-                        _row('Price', '₹${_amount.toStringAsFixed(0)}'),
+                        _row('Price', _free ? 'Free' : '₹${_amount.toStringAsFixed(0)}', color: _free ? context.clr.success : null),
                         if (_discount > 0) _row('Coupon', '−₹${_discount.toStringAsFixed(0)}', color: context.clr.success),
                         const Divider(),
                         _row('You pay', '₹${(_amount - _discount).toStringAsFixed(0)}', bold: true),
@@ -254,7 +260,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _booking || _price == null ? null : _book,
-                    child: _booking ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text('Book & pay ₹${(_amount - _discount).toStringAsFixed(0)}'),
+                    child: _booking ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_free ? 'Book free session' : 'Book & pay ₹${(_amount - _discount).toStringAsFixed(0)}'),
                   ),
                   const SizedBox(height: 8),
                   Text('Free cancellation up to ${(_rules['user_cancel_hours'] as num?)?.toString() ?? '1'} hour(s) before the start. Full refund if no professional accepts.',
