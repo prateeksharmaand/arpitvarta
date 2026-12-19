@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Check, X, Edit2, Ban, ShieldCheck, Eye, Search, FileText, UserCog } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, X, Ban, ShieldCheck, Eye, Search, FileText, UserCog, IndianRupee } from 'lucide-react';
 import { Tooltip } from '../components/Tooltip';
 import { format } from 'date-fns';
 import api from '../services/api';
@@ -13,6 +13,8 @@ function RatesModal({ professional, onClose, onSaved }) {
   const [chat, setChat]   = useState(professional.per_minute_rate_chat);
   const [call, setCall]   = useState(professional.per_minute_rate_call);
   const [video, setVideo] = useState(professional.per_minute_rate_video);
+  const [freeChat, setFreeChat] = useState(professional.free_chat === true);
+  const [freeCalls, setFreeCalls] = useState(professional.free_calls === true);
   const [loading, setLoading] = useState(false);
 
   const save = async () => {
@@ -23,6 +25,10 @@ function RatesModal({ professional, onClose, onSaved }) {
         per_minute_rate_call: parseFloat(call),
         per_minute_rate_video: parseFloat(video),
       });
+      // Free settings go through the profile edit (recorded in the audit log)
+      if (freeChat !== (professional.free_chat === true) || freeCalls !== (professional.free_calls === true)) {
+        await api.put(`/professionals/${professional.id}`, { free_chat: freeChat, free_calls: freeCalls });
+      }
       toast.success('Rates updated');
       onSaved();
       onClose();
@@ -36,11 +42,20 @@ function RatesModal({ professional, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
       <div className="card w-full max-w-sm">
-        <h3 className="font-semibold text-text-primary mb-4">Set Rates — {professional.display_name}</h3>
-        {[['Chat (₹/min)', chat, setChat], ['Call (₹/min)', call, setCall], ['Video (₹/min)', video, setVideo]].map(([label, val, set]) => (
+        <h3 className="font-semibold text-text-primary mb-4">Rates & free sessions — {professional.display_name}</h3>
+        <div className="space-y-2 mb-4">
+          {[['Chat is free', freeChat, setFreeChat], ['Calls are free (voice & video)', freeCalls, setFreeCalls]].map(([label, val, set]) => (
+            <label key={label} className="flex items-center justify-between gap-3 bg-surface-light border border-border rounded-xl px-3 py-2 cursor-pointer">
+              <span className="text-sm text-text-secondary">{label}</span>
+              <input type="checkbox" checked={val} onChange={(e) => set(e.target.checked)} className="accent-brand w-4 h-4" />
+            </label>
+          ))}
+          <p className="text-xs text-text-muted">Free sessions are never billed, not even the ₹1 minimum.</p>
+        </div>
+        {[['Chat (₹/min)', chat, setChat, freeChat], ['Call (₹/min)', call, setCall, freeCalls], ['Video (₹/min)', video, setVideo, freeCalls]].map(([label, val, set, free]) => (
           <div key={label} className="mb-3">
-            <label className="text-xs text-text-secondary mb-1 block">{label}</label>
-            <input type="number" className="input" value={val} onChange={(e) => set(e.target.value)} min="1" />
+            <label className="text-xs text-text-secondary mb-1 block">{label}{free && <span className="ml-1 text-success font-semibold">· Free</span>}</label>
+            <input type="number" className="input disabled:opacity-50" value={val} onChange={(e) => set(e.target.value)} min="1" disabled={free} />
           </div>
         ))}
         <div className="flex gap-2 mt-4">
@@ -418,9 +433,9 @@ export default function ProfessionalsPage() {
                         <UserCog size={14} className="text-brand" />
                       </button>
                     </Tooltip>
-                    <Tooltip content="Set per-minute rates" side="left">
+                    <Tooltip content="Rates & free sessions" side="left">
                       <button onClick={() => setRatesModal(a)} className="p-1.5 rounded-lg bg-surface-light hover:bg-border transition-colors">
-                        <Edit2 size={14} className="text-text-secondary" />
+                        <IndianRupee size={14} className="text-text-secondary" />
                       </button>
                     </Tooltip>
                     {!a.is_banned && a.status === 'pending' && (
