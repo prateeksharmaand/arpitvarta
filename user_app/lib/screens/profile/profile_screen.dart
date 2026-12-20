@@ -11,6 +11,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/anonymous_button.dart';
 import '../auth/login_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../consultation/chat_history_screen.dart';
@@ -99,17 +100,8 @@ class _AnonymousTileState extends State<_AnonymousTile> {
 
   Future<void> _set(bool value) async {
     setState(() => _saving = true);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await context.read<AuthProvider>().updateSettings({'anonymous_mode': value});
-      messenger.showSnackBar(SnackBar(content: Text(value
-          ? 'Anonymous mode is on. Professionals will not see your name or photo.'
-          : 'Anonymous mode is off. Professionals see your name and photo.')));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not change anonymous mode: $e')));
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    await setAnonymousMode(context, value);
+    if (mounted) setState(() => _saving = false);
   }
 
   @override

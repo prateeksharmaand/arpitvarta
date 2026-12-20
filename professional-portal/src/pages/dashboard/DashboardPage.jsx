@@ -47,6 +47,13 @@ export default function DashboardPage() {
       setActiveCall(c => (c && c.id === data?.consultation_id ? null : c))
     }
     socket.on('consultation_unavailable', onUnavailable)
+    // The client switched anonymous mode: show the new name at once
+    const onIdentity = (data) => {
+      const id = data?.consultation_id
+      setIncomingRequest(r => (r?.consultation_id === id ? { ...r, user: { ...r.user, name: data.name } } : r))
+      setActiveCall(c => (c?.id === id ? { ...c, user_name: data.name } : c))
+    }
+    socket.on('client_identity', onIdentity)
     socket.on('connect', () => {
       socket.emit('set_role', { role: 'professional' })
     })
@@ -59,6 +66,7 @@ export default function DashboardPage() {
     return () => {
       socket.off('new_consultation_request', handler)
       socket.off('consultation_unavailable', onUnavailable)
+      socket.off('client_identity', onIdentity)
       socket.off('connect')
     }
   }, [])

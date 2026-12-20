@@ -7,6 +7,7 @@ import { useConsultation } from '../hooks/useConsultation'
 import { useAgoraCall } from '../hooks/useAgoraCall'
 import { translateText, useI18nVersion } from '@i18n'
 import Avatar from '../components/ui/Avatar'
+import AnonymousButton from '../components/chat/AnonymousButton'
 import { setPageMeta } from '../lib/demo'
 
 function formatTime(totalSeconds) {
@@ -94,7 +95,8 @@ export default function Call() {
   const showVideoLayout = isVideo && inCallScreen
 
   const controls = (
-    <div className="flex items-center gap-5">
+    <div className="flex flex-wrap items-center justify-center gap-5">
+      <AnonymousButton professionalName={professional?.name} onDark={showVideoLayout} />
       <button
         type="button"
         onClick={toggleMute}

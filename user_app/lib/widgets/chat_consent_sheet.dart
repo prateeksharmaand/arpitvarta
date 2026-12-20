@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'anonymous_button.dart';
 
 // Asked on the chat screen before a new chat is requested. The statement the
 // user agrees to is sent with the request and stored on the consultation.
@@ -50,6 +51,8 @@ Future<String?> askChatConsent(BuildContext context, String professionalName) {
                     Expanded(child: Text(text, style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 13, height: 1.4))),
                   ]),
                 ),
+              // Before the request goes out, so the professional never sees the name
+              AnonymousStrip(professionalName: professionalName),
               const SizedBox(height: 4),
               InkWell(
                 onTap: () => setSheet(() => agreed = !agreed),

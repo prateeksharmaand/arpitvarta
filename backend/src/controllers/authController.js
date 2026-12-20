@@ -185,6 +185,17 @@ exports.updateProfile = async (req, res) => {
           sock.user.is_anonymous = u.anonymous_mode;
         }
       }
+      // Switched during a chat or call: the professional's open screen changes too
+      const live = await db.query(
+        `SELECT c.id, a.user_id AS pro_user_id FROM consultations c JOIN professionals a ON a.id = c.professional_id
+         WHERE c.user_id = $1 AND c.status IN ('queued', 'active')`,
+        [u.id]
+      ).catch(() => ({ rows: [] }));
+      for (const c of live.rows) {
+        req.io.to(`user:${c.pro_user_id}`).emit('client_identity', {
+          consultation_id: c.id, user_id: u.id, name: clientName(u), is_anonymous: u.anonymous_mode,
+        });
+      }
     }
 
     res.json({ success: true, data: result.rows[0] });

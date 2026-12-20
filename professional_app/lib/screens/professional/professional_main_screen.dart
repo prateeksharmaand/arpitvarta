@@ -31,7 +31,7 @@ class ProfessionalMainScreen extends StatefulWidget {
 class _ProfessionalMainScreenState extends State<ProfessionalMainScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // App-wide listeners for incoming requests; persistent so a chat or call
   // screen closing (which removes its own listeners) never drops them.
-  late Function(dynamic) _hRequest, _hStarted, _hEnded, _hRejected;
+  late Function(dynamic) _hRequest, _hStarted, _hEnded, _hRejected, _hIdentity;
 
   late final AnimationController _overlayCtrl;
   late final Animation<double> _overlayScale;
@@ -90,6 +90,7 @@ class _ProfessionalMainScreenState extends State<ProfessionalMainScreen> with Si
     SocketService.instance.offHandler('consultation_started', _hStarted);
     SocketService.instance.offHandler('consultation_ended', _hEnded);
     SocketService.instance.offHandler('consultation_rejected', _hRejected);
+    SocketService.instance.offHandler('client_identity', _hIdentity);
     SoundService.instance.stopRinging();
     _cubit.close();
     super.dispose();
@@ -139,7 +140,23 @@ class _ProfessionalMainScreenState extends State<ProfessionalMainScreen> with Si
           _dismissIfRinging(data, 'is no longer waiting');
         });
 
-    for (final e in {'new_consultation_request': _hRequest, 'consultation_started': _hStarted, 'consultation_ended': _hEnded, 'consultation_rejected': _hRejected}.entries) {
+    // The client switched anonymous mode while waiting or on a call: show the new name
+    socket.on(
+        'client_identity',
+        _hIdentity = (data) {
+          if (!mounted || data is! Map) return;
+          final id = data['consultation_id']?.toString();
+          Map<String, dynamic>? renamed(Map<String, dynamic>? r) => r != null && r['consultation_id']?.toString() == id
+              ? {...r, 'user': {...?(r['user'] as Map?), 'name': data['name']}}
+              : null;
+          final ringing = renamed(_cubit.state.incomingRequest);
+          if (ringing != null) _cubit.setIncomingRequest(ringing);
+          final call = renamed(_cubit.state.activeCall);
+          if (call != null) _cubit.setActiveCall(call);
+          _consultationsKey.refresh();
+        });
+
+    for (final e in {'new_consultation_request': _hRequest, 'consultation_started': _hStarted, 'consultation_ended': _hEnded, 'consultation_rejected': _hRejected, 'client_identity': _hIdentity}.entries) {
       socket.markPersistent(e.key, e.value);
     }
 
@@ -250,6 +267,7 @@ class _ProfessionalMainScreenState extends State<ProfessionalMainScreen> with Si
     final result = await _confirmAccept(id);
     _stopRingtone();
     if (!mounted) return;
+    if (_stillRinging(req)) req = _cubit.state.incomingRequest!; // the name may have changed meanwhile
     _cubit.clearIncomingRequest();
     if (!result.ok) {
       _consultationsKey.refresh();

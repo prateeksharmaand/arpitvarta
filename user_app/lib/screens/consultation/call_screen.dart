@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
 import '../../models/professional.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/call_permissions.dart';
+import '../../widgets/anonymous_button.dart';
 import 'chat_history_screen.dart';
 
 // Fallback only — the backend's /agora/token response carries the App ID it signed for
@@ -414,7 +417,17 @@ class _CallScreenState extends State<CallScreen> {
     );
   }
 
+  bool _anonSaving = false;
+
+  Future<void> _toggleAnonymous() async {
+    if (_anonSaving) return;
+    _anonSaving = true;
+    await toggleAnonymousInSession(context, widget.professional.displayName);
+    _anonSaving = false;
+  }
+
   Widget _buildControls() {
+    final anonymous = context.watch<AuthProvider>().user?.anonymousMode ?? false;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -433,6 +446,7 @@ class _CallScreenState extends State<CallScreen> {
             _ctrlBtn(Icons.mic_off, 'Mute', _isMuted, _toggleMute),
             if (_isVideo) _ctrlBtn(Icons.videocam_off, 'Camera', _isCameraOff, _toggleCamera),
             _ctrlBtn(Icons.volume_up, 'Speaker', !_isSpeakerOn, _toggleSpeaker),
+            _ctrlBtn(anonymous ? Icons.visibility_off_rounded : Icons.visibility_outlined, 'Anonymous', anonymous, _toggleAnonymous),
             GestureDetector(
               onTap: _endCall,
               child: Column(children: [

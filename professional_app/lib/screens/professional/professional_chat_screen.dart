@@ -29,6 +29,7 @@ class ProfessionalChatScreen extends StatefulWidget {
 }
 
 class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
+  late String _userName = widget.userName; // changes if the client switches anonymous mode
   bool _prepaid = false; // an advance (already paid) session: no per-minute earnings
   final _ctrl = TextEditingController();
   final _recorder = VoiceRecorder();
@@ -67,7 +68,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
       if (!mounted || !tools.welcomeEnabled || tools.welcomeMessage.trim().isEmpty) return;
       if (_cubit.state.isEnded || _cubit.professionalHasSpoken) return;
       final proName = context.read<AuthProvider>().professionalProfile?.displayName ?? '';
-      final text = ChatToolsService.fillWelcome(tools.welcomeMessage, userName: widget.userName, professionalName: proName);
+      final text = ChatToolsService.fillWelcome(tools.welcomeMessage, userName: _userName, professionalName: proName);
       if (ContactFilter.detect(text).isNotEmpty) return; // never auto-send contact details
       _cubit.sendTextMessage(text);
       _scrollBottom();
@@ -100,7 +101,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Text('Tap one to send it to ${widget.userName}.', style: TextStyle(color: ctx.clr.txtMuted, fontSize: 12)),
+              child: Text('Tap one to send it to $_userName.', style: TextStyle(color: ctx.clr.txtMuted, fontSize: 12)),
             ),
             if (savedReplies.isEmpty)
               Padding(
@@ -161,6 +162,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     SocketService.instance.off('message_blocked');
     SocketService.instance.off('contact_error');
     SocketService.instance.off('e2e_key_stale');
+    SocketService.instance.offHandler('client_identity', _onIdentity);
     _recorder.dispose();
     _ctrl.dispose();
     _scroll.dispose();
@@ -168,9 +170,16 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
     super.dispose();
   }
 
+  void _onIdentity(dynamic data) {
+    if (!mounted || data is! Map || data['consultation_id'] != widget.consultationId) return;
+    final name = data['name']?.toString() ?? '';
+    if (name.isNotEmpty) setState(() => _userName = name);
+  }
+
   void _setupSocket() {
     final socket = SocketService.instance;
     socket.joinConsultation(widget.consultationId);
+    socket.on('client_identity', _onIdentity);
     socket.on('new_message', (data) {
       if (!mounted) return;
       final msg = Map<String, dynamic>.from(data as Map);
@@ -268,7 +277,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
   Future<void> _blockUser() async {
     final userId = widget.userId;
     if (userId == null) return;
-    final blocked = await confirmAndBlockUser(context, userId: userId, userName: widget.userName);
+    final blocked = await confirmAndBlockUser(context, userId: userId, userName: _userName);
     if (blocked && mounted && !_cubit.state.isEnded) {
       _cubit.setEnded();
       SocketService.instance.professionalEndConsultation(widget.consultationId);
@@ -411,7 +420,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.userName.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' '),
+                    _userName.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' '),
                     style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   if (state.elapsed > 0)
@@ -612,7 +621,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
 
     final senderName = isMe
         ? 'You'
-        : widget.userName.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' ');
+        : _userName.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' ');
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -639,7 +648,7 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
         CircleAvatar(
           radius: 12,
           backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-          child: Text(widget.userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: 10)),
+          child: Text(_userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: 10)),
         ),
         const SizedBox(width: 8),
         Container(

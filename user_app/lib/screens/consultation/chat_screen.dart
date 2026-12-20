@@ -19,6 +19,7 @@ import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import '../../widgets/contact_request.dart';
 import '../../widgets/chat_consent_sheet.dart';
+import '../../widgets/anonymous_button.dart';
 import '../../providers/auth_provider.dart';
 import 'chat_history_screen.dart';
 
@@ -672,6 +673,11 @@ class _ChatScreenState extends State<ChatScreen> {
           resizeToAvoidBottomInset: true,
           appBar: _buildAppBar(),
           body: Column(children: [
+            // Go anonymous / show my name
+            BlocBuilder<ChatBloc, ChatState>(
+              buildWhen: (prev, curr) => prev.isEnded != curr.isEnded,
+              builder: (_, state) => state.isEnded ? const SizedBox.shrink() : AnonymousStrip(professionalName: widget.professional.displayName),
+            ),
             // Billing bar — rebuilds only on timer/charge changes
             BlocBuilder<ChatBloc, ChatState>(
               buildWhen: (prev, curr) =>

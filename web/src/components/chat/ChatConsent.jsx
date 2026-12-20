@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Info, Wallet, Lock, ShieldCheck } from 'lucide-react'
+import AnonymousButton from './AnonymousButton'
 
 // Asked on the chat page before a new chat is requested. The statement the user
 // agrees to is sent with the request and stored on the consultation.
@@ -32,6 +33,8 @@ export default function ChatConsent({ professionalName, onAgree, onCancel }) {
             </li>
           ))}
         </ul>
+        {/* Before the request goes out, so the professional never sees the name */}
+        <AnonymousButton professionalName={professionalName} />
         <label className="flex items-start gap-2 text-xs text-text-secondary leading-relaxed cursor-pointer">
           <input type="checkbox" className="mt-0.5 accent-brand" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
           <span>{chatConsentText(professionalName)}</span>

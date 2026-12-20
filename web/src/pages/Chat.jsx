@@ -13,6 +13,7 @@ import EncryptedImage from '../lib/EncryptedImage'
 import { VoiceNote, useVoiceRecorder, fmtDuration } from '../lib/VoiceNote'
 import { ContactRequestCard, ContactShareCard, contactBody } from '../components/chat/ContactRequest'
 import ChatConsent from '../components/chat/ChatConsent'
+import AnonymousButton from '../components/chat/AnonymousButton'
 
 function formatTime(totalSeconds) {
   const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0')
@@ -179,6 +180,7 @@ export default function Chat() {
               {status === 'active' ? `Live · ${formatTime(elapsedSeconds)}` : <T>{statusCopy[status] || status}</T>}
             </p>
           </div>
+          {['connecting', 'queued', 'active'].includes(status) && <AnonymousButton professionalName={professional?.name} />}
           {status === 'active' && (
             <button
               type="button"

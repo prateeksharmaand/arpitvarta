@@ -109,12 +109,24 @@ export default function ChatPage() {
       refreshList()
     }
 
+    // The client switched anonymous mode: show the new name everywhere at once
+    const onIdentity = (data) => {
+      const id = data?.consultation_id
+      const rename = (c) => (c?.id === id ? { ...c, user_name: data.name } : c)
+      setIncomingRequest(r => (r?.consultation_id === id ? { ...r, user: { ...r.user, name: data.name } } : r))
+      setSelected(rename)
+      setActiveCall(rename)
+      refreshList()
+    }
+
+    socket.on('client_identity', onIdentity)
     socket.on('new_consultation_request', onRequest)
     socket.on('consultation_started', onStarted)
     socket.on('consultation_ended', onEnded)
     socket.on('consultation_unavailable', onUnavailable)
 
     return () => {
+      socket.off('client_identity', onIdentity)
       socket.off('new_consultation_request', onRequest)
       socket.off('consultation_started', onStarted)
       socket.off('consultation_ended', onEnded)
