@@ -25,6 +25,7 @@ import '../../widgets/location_sheet.dart';
 import '../live/live_screen.dart';
 import 'consult_mode_screen.dart';
 import '../../widgets/home_hero_slider.dart';
+import '../../widgets/advance_booking_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -324,10 +325,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// "Online Professionals" — only shown when someone is online right now.
+  /// "Online Professionals"; when nobody is online, a card for booking in advance instead.
   Widget _buildOnlineProfessionals(HomeLoaded state, AppStrings s) {
     final professionals = state.onlineProfessionals;
-    if (professionals.isEmpty) return const SizedBox.shrink();
+    if (professionals.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+        child: AdvanceBookingCard(onTap: () {
+          context.read<MarketplaceCubit>().showAll(); // online and offline
+          mainTabNotifier.value = 2;
+        }),
+      );
+    }
     final c = context.clr;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),

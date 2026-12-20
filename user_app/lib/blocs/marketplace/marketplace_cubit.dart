@@ -109,6 +109,17 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
     }
   }
 
+  /// Everyone, online and offline: clears the category, search and "Online Only".
+  Future<void> showAll() async {
+    final current = state;
+    if (current is MarketplaceLoaded) {
+      emit(current.copyWith(selectedCategory: null, searchQuery: '', onlineOnly: false));
+      await _reloadFromCurrent();
+    } else {
+      await load();
+    }
+  }
+
   Future<void> toggleOnline() async {
     final current = state;
     if (current is MarketplaceLoaded) {

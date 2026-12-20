@@ -21,6 +21,7 @@ class MarketplaceScreen extends StatefulWidget {
 class _MarketplaceScreenState extends State<MarketplaceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final _searchCtrl = TextEditingController();
 
   static const _specialColors = [
     Color(0xFF2F6FEB),
@@ -51,6 +52,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -58,7 +60,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.clr.pageTint,
-      body: BlocBuilder<MarketplaceCubit, MarketplaceState>(
+      body: BlocConsumer<MarketplaceCubit, MarketplaceState>(
+        // Filters cleared from Home: empty the search box too
+        listenWhen: (prev, curr) =>
+            prev is MarketplaceLoaded && prev.searchQuery.isNotEmpty && curr is MarketplaceLoaded && curr.searchQuery.isEmpty,
+        listener: (_, __) => _searchCtrl.clear(),
         builder: (context, state) {
           final isLoading = state is MarketplaceLoading || state is MarketplaceInitial;
           final loaded = state is MarketplaceLoaded ? state : null;
@@ -207,6 +213,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
       child: Container(
         decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
         child: TextField(
+          controller: _searchCtrl,
           style: TextStyle(color: context.clr.txtPrimary),
           decoration: InputDecoration(
             hintText: context.s.searchHint,
